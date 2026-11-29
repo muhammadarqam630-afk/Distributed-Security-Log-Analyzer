@@ -13,7 +13,22 @@ import java.util.TreeMap;
 
 public class ThreatDetector {
 
-    private static final int FAILURE_THRESHOLD = 5;
+    private final int failureThreshold;
+
+public ThreatDetector() {
+    this(5);
+}
+
+public ThreatDetector(int failureThreshold) {
+
+    if (failureThreshold < 1) {
+        throw new IllegalArgumentException(
+            "Threshold must be positive"
+        );
+    }
+
+    this.failureThreshold = failureThreshold;
+}
 
     private static final int WINDOW_SECONDS = 60;
 
@@ -104,7 +119,7 @@ public class ThreatDetector {
         for (Map.Entry<String, Integer> entry
                 : ipFailures.entrySet()) {
 
-            if (entry.getValue() >= FAILURE_THRESHOLD) {
+            if (entry.getValue() >= failureThreshold) {
 
                 result.addAlert(
                     new SecurityAlert(
@@ -124,7 +139,7 @@ public class ThreatDetector {
         for (Map.Entry<String, Integer> entry
                 : usernameFailures.entrySet()) {
 
-            if (entry.getValue() >= FAILURE_THRESHOLD) {
+            if (entry.getValue() >= failureThreshold) {
 
                 result.addAlert(
                     new SecurityAlert(
@@ -174,7 +189,7 @@ public class ThreatDetector {
                 );
             }
 
-            if (maximumFailures >= FAILURE_THRESHOLD) {
+            if (maximumFailures >= failureThreshold) {
 
                 result.addAlert(
                     new SecurityAlert(
@@ -182,7 +197,7 @@ public class ThreatDetector {
                         entry.getKey(),
                         maximumFailures,
                         "HIGH",
-                        "Five or more failures within 60 seconds"
+                        "failureThreshold + \" or more failures within 60 seconds\""
                     )
                 );
             }
