@@ -1,26 +1,36 @@
-
 package com.dsla.sequential;
 
 import com.dsla.model.LogEntry;
 import com.dsla.model.AnalysisResult;
+import com.dsla.detection.ThreatDetector;
 
 import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
+import java.util.Locale;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 public class SequentialAnalyzer {
 
     private final int failureThreshold;
 
+    private static final DateTimeFormatter FORMATTER =
+            DateTimeFormatter
+                .ofPattern("uuuu-MM-dd HH:mm:ss")
+                .withResolverStyle(ResolverStyle.STRICT);
+
     public SequentialAnalyzer() {
+
         this(5);
     }
 
     public SequentialAnalyzer(int failureThreshold) {
 
         if (failureThreshold < 1) {
+
             throw new IllegalArgumentException(
-                    "Threshold must be positive"
+                "Threshold must be positive"
             );
         }
 
@@ -29,79 +39,71 @@ public class SequentialAnalyzer {
 
     public AnalysisResult analyze(List<LogEntry> logs) {
 
-        int successfulLogins = 0;
-        int failedLogins = 0;
+        return analyze(logs, 0);
+    }
 
-        Map<String, Integer> failuresByIp =
-                new HashMap<>();
+    public AnalysisResult analyze(
+            List<LogEntry> logs,
+            int invalidRecords) {
 
-        Map<String, Integer> failuresByUsername =
-                new HashMap<>();
+        if (invalidRecords < 0) {
+            throw new IllegalArgumentException(
+                "Invalid record count cannot be negative"
+            );
+        }
+
+        long startTime = System.nanoTime();
+
+        ThreatDetector detector =
+                new ThreatDetector(failureThreshold);
+
+        for (int i = 0; i < invalidRecords; i++) {
+
+            detector.recordInvalidLog();
+        }
 
         for (LogEntry log : logs) {
 
-            if (log.isSuccessfulLogin()) {
+            try {
 
-                successfulLogins++;
+                if (log == null
+                        || log.getTimestamp() == null
+                        || log.getStatus() == null) {
 
-            } else if (log.isFailedLogin()) {
+                    detector.recordInvalidLog();
 
-                failedLogins++;
+                    continue;
+                }
 
-                String ip = log.getIpAddress();
-                String username = log.getUsername();
+                LocalDateTime timestamp =
+                        LocalDateTime.parse(
+                            log.getTimestamp(),
+                            FORMATTER
+                        );
 
-                failuresByIp.put(
-                        ip,
-                        failuresByIp.getOrDefault(ip, 0) + 1
+                detector.processLog(
+                    timestamp,
+                    log.getIpAddress(),
+                    log.getUsername(),
+                    log.getStatus().toUpperCase(Locale.ROOT)
                 );
 
-                failuresByUsername.put(
-                        username,
-                        failuresByUsername.getOrDefault(
-                                username, 0) + 1
-                );
+            } catch (DateTimeParseException e) {
+
+                detector.recordInvalidLog();
             }
         }
 
-        Map<String, Integer> suspiciousIps =
-                new HashMap<>();
+        AnalysisResult result = detector.finish();
 
-        Map<String, Integer> suspiciousUsernames =
-                new HashMap<>();
+        long endTime = System.nanoTime();
 
-        for (Map.Entry<String, Integer> entry
-                : failuresByIp.entrySet()) {
-
-            if (entry.getValue() >= failureThreshold) {
-
-                suspiciousIps.put(
-                        entry.getKey(),
-                        entry.getValue()
-                );
-            }
-        }
-
-        for (Map.Entry<String, Integer> entry
-                : failuresByUsername.entrySet()) {
-
-            if (entry.getValue() >= failureThreshold) {
-
-                suspiciousUsernames.put(
-                        entry.getKey(),
-                        entry.getValue()
-                );
-            }
-        }
-
-        return new AnalysisResult(
-                logs.size(),
-                successfulLogins,
-                failedLogins,
-                failuresByIp,
-                failuresByUsername,
-                suspiciousIps,
-                suspiciousUsernames
+        result.setExecutionTimeNanos(
+            endTime - startTime
         );
+
+        result.setExecutionMode("Sequential");
+
+        return result;
     }
 }
