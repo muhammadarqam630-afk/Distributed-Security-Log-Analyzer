@@ -1,4 +1,3 @@
-
 package com.dsla.reader;
 
 import com.dsla.model.LogEntry;
@@ -16,16 +15,24 @@ public class LogReader {
 
     private final LogParser parser = new LogParser();
 
+    private int invalidRecords;
+
+    public int getInvalidRecords() {
+        return invalidRecords;
+    }
+
     public List<LogEntry> readLogs(String filePath)
             throws IOException {
 
         List<LogEntry> logs = new ArrayList<>();
 
-        int invalidRecords = 0;
+        invalidRecords = 0;
 
-        try (BufferedReader reader = Files.newBufferedReader(
-                Path.of(filePath),
-                StandardCharsets.UTF_8)) {
+        try (BufferedReader reader =
+                Files.newBufferedReader(
+                    Path.of(filePath),
+                    StandardCharsets.UTF_8
+                )) {
 
             String header = reader.readLine();
 
@@ -39,7 +46,7 @@ public class LogReader {
                     "timestamp,ip,username,status")) {
 
                 throw new IOException(
-                        "Invalid CSV header: " + header
+                    "Invalid CSV header: " + header
                 );
             }
 
@@ -50,17 +57,21 @@ public class LogReader {
                 LogEntry log = parser.parse(line);
 
                 if (log != null) {
+
                     logs.add(log);
+
                 } else {
+
                     invalidRecords++;
                 }
             }
         }
 
         if (invalidRecords > 0) {
+
             System.err.println(
-                    "Invalid records skipped: "
-                            + invalidRecords
+                "Invalid records skipped: "
+                + invalidRecords
             );
         }
 
