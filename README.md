@@ -87,3 +87,51 @@ After committing and pushing, open a Pull Request targeting `main`. Do not commi
 - Status values are uppercase `SUCCESS` or `FAILED`.
 - The dataset is synthetic and safe for coursework.
 - Keep generated/large datasets separate from the small sample dataset.
+
+## Phase 2 — Sequential Analysis Status
+
+Status: Completed
+
+### Implemented Features
+
+- CSV security log reading and parsing
+- Sequential authentication analysis
+- Invalid record handling
+- Suspicious IP detection
+- Targeted account detection
+- Time-window brute-force detection
+- Configurable failure thresholds
+- Console security reporting
+- Text file report export
+- Execution-time measurement
+
+### Testing Status
+
+- Automated tests passed: 43
+- Automated test failures: 0
+- Additional datasets validated: 6
+- Report export: Successfully tested
+
+### Contributors
+
+Muhammad Arqam:
+- Log model
+- Log parsing
+- File reading
+- Sequential processing foundation
+- Execution timer
+- Automated testing
+
+Mahnoor Fatima:
+- Security alert model
+- Detection engine
+- Security report generation
+- Testing datasets
+- Detection and reporting unit tests
+- Integration
+- Phase 2 documentation
+
+### Next Phase
+
+Introduce parallel processing using Java multithreading
+while maintaining consistent detection results.
