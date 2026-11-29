@@ -1,50 +1,48 @@
-
 package com.dsla.model;
 
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 public class AnalysisResult {
 
-    private final int totalLogs;
-    private final int successfulLogins;
-    private final int failedLogins;
+    private int totalLogs;
+    private int successfulLogins;
+    private int failedLogins;
+    private int invalidLogs;
 
-    private final Map<String, Integer> failuresByIp;
-    private final Map<String, Integer> failuresByUsername;
+    private long executionTimeNanos;
 
-    private final Map<String, Integer> suspiciousIps;
-    private final Map<String, Integer> suspiciousUsernames;
+    private String executionMode = "Sequential";
 
-    public AnalysisResult(
-            int totalLogs,
-            int successfulLogins,
-            int failedLogins,
-            Map<String, Integer> failuresByIp,
-            Map<String, Integer> failuresByUsername,
-            Map<String, Integer> suspiciousIps,
-            Map<String, Integer> suspiciousUsernames) {
+    private final List<SecurityAlert> alerts =
+            new ArrayList<>();
 
-        this.totalLogs = totalLogs;
-        this.successfulLogins = successfulLogins;
-        this.failedLogins = failedLogins;
+    public void incrementSuccessfulLogins() {
+        successfulLogins++;
+        totalLogs++;
+    }
 
-        this.failuresByIp = Collections.unmodifiableMap(
-                new TreeMap<>(failuresByIp));
+    public void incrementFailedLogins() {
+        failedLogins++;
+        totalLogs++;
+    }
 
-        this.failuresByUsername = Collections.unmodifiableMap(
-                new TreeMap<>(failuresByUsername));
+    public void incrementInvalidLogs() {
+        invalidLogs++;
+        totalLogs++;
+    }
 
-        this.suspiciousIps = Collections.unmodifiableMap(
-                new TreeMap<>(suspiciousIps));
-
-        this.suspiciousUsernames = Collections.unmodifiableMap(
-                new TreeMap<>(suspiciousUsernames));
+    public void addAlert(SecurityAlert alert) {
+        alerts.add(alert);
     }
 
     public int getTotalLogs() {
         return totalLogs;
+    }
+
+    public int getValidLogs() {
+        return successfulLogins + failedLogins;
     }
 
     public int getSuccessfulLogins() {
@@ -55,19 +53,35 @@ public class AnalysisResult {
         return failedLogins;
     }
 
-    public Map<String, Integer> getFailuresByIp() {
-        return failuresByIp;
+    public int getInvalidLogs() {
+        return invalidLogs;
     }
 
-    public Map<String, Integer> getFailuresByUsername() {
-        return failuresByUsername;
+    public List<SecurityAlert> getAlerts() {
+        return Collections.unmodifiableList(alerts);
     }
 
-    public Map<String, Integer> getSuspiciousIps() {
-        return suspiciousIps;
+    public int getTotalAlerts() {
+        return alerts.size();
     }
 
-    public Map<String, Integer> getSuspiciousUsernames() {
-        return suspiciousUsernames;
+    public long getExecutionTimeNanos() {
+        return executionTimeNanos;
+    }
+
+    public double getExecutionTimeMillis() {
+        return executionTimeNanos / 1_000_000.0;
+    }
+
+    public void setExecutionTimeNanos(long time) {
+        this.executionTimeNanos = time;
+    }
+
+    public String getExecutionMode() {
+        return executionMode;
+    }
+
+    public void setExecutionMode(String mode) {
+        this.executionMode = mode;
     }
 }
