@@ -1,5 +1,5 @@
 package com.dsla.app;
-
+import com.dsla.benchmark.BenchmarkCli;
 import com.dsla.model.LogEntry;
 import com.dsla.model.AnalysisResult;
 import com.dsla.reader.LogReader;
@@ -16,7 +16,36 @@ import java.nio.file.Path;
 public class Main {
 
     public static void main(String[] args) {
+        if (BenchmarkCli.handles(args)) {
 
+            try {
+
+                new BenchmarkCli().execute(args);
+
+            } catch (InterruptedException e) {
+
+                Thread.currentThread().interrupt();
+
+                System.err.println(
+                    "Parallel execution interrupted."
+                );
+
+                System.exit(1);
+
+            } catch (IOException
+                    | IllegalArgumentException
+                    | IllegalStateException e) {
+
+                System.err.println(
+                    "Command failed: "
+                    + e.getMessage()
+                );
+
+                System.exit(1);
+            }
+
+            return;
+        }
         String filePath = args.length > 0
                 ? args[0]
                 : "datasets/sample/auth_sample.csv";
