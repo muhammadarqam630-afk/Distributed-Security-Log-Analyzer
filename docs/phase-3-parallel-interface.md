@@ -1,132 +1,73 @@
 # Phase 3 — Parallel Analysis Interface Contract
 
-## Project
+**Project:** DSLA  
+**Core contributor:** Muhammad Arqam  
+**Integration contributor:** Mahnoor Fatima  
+**Validation:** 2 December 2026
 
-Distributed Security Log Analyzer (DSLA)
+## Ownership and compatibility
 
-## Purpose
+Arqam owns `com.dsla.parallel`: partitioning, local analysis, workers, lifecycle, reduction and the demonstration. Mahnoor integrates execution modes, reporting, synchronization demonstrations and benchmarks at the application level. Coordinate changes to shared classes before merging; retain sequential execution and Phase 2 detection/reporting conventions.
 
-Define the interfaces between the core multithreading implementation and application integration, validation and performance benchmarking.
-
-## Ownership
-
-Muhammad Arqam owns the core `com.dsla.parallel` implementation, including partitioning, workers, partial results, thread lifecycle management and result merging.
-
-Mahnoor Fatima owns application-level integration, additional validation, benchmarking and related documentation, according to the agreed Phase 3 task division.
-
-## Package
-
-`com.dsla.parallel`
-
-## Public Analyzer Interface
-
-Import:
+## Public API
 
 ```java
 import com.dsla.parallel.MultithreadedAnalyzer;
+import com.dsla.parallel.PartialAnalysisResult;
+import com.dsla.parallel.ResultMerger;
+import com.dsla.model.AnalysisResult;
+import com.dsla.model.LogEntry;
+import java.util.List;
 ```
 
-Create a Runnable-based analyzer:
+Given a `List<LogEntry> logs` from the existing reader:
 
 ```java
-MultithreadedAnalyzer analyzer =
-    new MultithreadedAnalyzer(
-        4,
-        MultithreadedAnalyzer.WorkerMode.RUNNABLE
-    );
-```
-
-Create a Thread-based analyzer:
-
-```java
-MultithreadedAnalyzer analyzer =
-    new MultithreadedAnalyzer(
-        4,
-        MultithreadedAnalyzer.WorkerMode.THREAD
-    );
-```
-
-Analyze security logs:
-
-```java
+MultithreadedAnalyzer analyzer = new MultithreadedAnalyzer(4,
+        MultithreadedAnalyzer.WorkerMode.RUNNABLE);
 AnalysisResult result = analyzer.analyze(logs);
+AnalysisResult custom = analyzer.analyze(logs, 5);
+ResultMerger.MergedStatistics statistics = analyzer.analyzeStatistics(logs);
+List<PartialAnalysisResult> partials = analyzer.analyzePartials(logs);
+int actualWorkers = analyzer.getActualThreadCount(logs.size());
 ```
 
-Analyze using a custom failure threshold:
+Use `WorkerMode.THREAD` for the Thread subclass; the one-argument constructor defaults to RUNNABLE. Each analysis call performs a fresh computation; do not time multiple calls as though they were one execution.
+
+`MergedStatistics` exposes `totalLogs()`, `successfulLogins()`, `failedLogins()`, `otherRecords()`, `failuresByIp()`, `failuresByUsername()` and `records()`. `PartialAnalysisResult` exposes partition ID, local counts, failure maps and records via getters. Both preserve read-only collections. `ResultMerger.mergeStatistics(partials)` reduces results in partition-ID order. `ResultMerger.merge(partials)` and its threshold overload replay the existing sequential analyzer on ordered records to produce the compatible final result.
+
+## Input and error contract
+
+Supply non-null records and do not mutate the input or entries during analysis. Worker count and custom failure threshold must be positive. Worker count is capped by record count, with zero active workers for an empty dataset. Worker failures must not return a successful incomplete report. Handle InterruptedException at the caller boundary and restore the interrupt flag if catching it. Invalid input accounting remains with the existing reader and detector; `otherRecords` is not an invalid CSV count.
 
 ```java
-AnalysisResult result = analyzer.analyze(logs, 5);
+try {
+    AnalysisResult result = analyzer.analyze(logs);
+    // Pass result to the existing report generator using its existing API.
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+    System.err.println("Parallel analysis interrupted.");
+}
 ```
 
-Retrieve merged parallel statistics:
+## Verified interface behavior
 
-```java
-ResultMerger.MergedStatistics statistics =
-    analyzer.analyzeStatistics(logs);
-```
+| Validation | Observed outcome |
+|---|---|
+| New core tests | 49/49 passed |
+| Existing regression tests | 43/43 passed |
+| Combined test suite | 92/92 passed; zero failures, errors or skips |
+| Packaging | BUILD SUCCESS; 4.655 s |
+| Sample Runnable workers | 1, 2, 4, 8: core equivalence true |
+| Sample Thread workers | 4: core equivalence true |
+| Sample totals | 112 records; 77 success; 35 failed; 0 other |
+| Sample suspicious maps | 4 IPs and 4 usernames |
+| Large dataset Runnable / Thread | 4 / 8 workers; both 100000 records, 80000 success, 20000 failed; core equivalence true |
+| Repeated Runnable executions | 10/10 passed |
+| Zero workers | IllegalArgumentException: Thread count must be positive |
 
-Retrieve individual worker results:
+## Benchmarking agreement
 
-```java
-List<PartialAnalysisResult> partials =
-    analyzer.analyzePartials(logs);
-```
+The complete pipeline includes partitioning, thread creation and execution, result merging and global sequential detection. CSV reading is outside the demo timing. Do not report statistics-only timings as full threat detection. Use warm-up runs, repeated measurements, comparable inputs, consistent timing boundaries and complete alert-field comparisons. The sample two-worker Runnable pipeline was observed at 10.5180 ms; large dataset pipelines at 119.4735 ms (4 Runnable) and 117.8990 ms (8 Thread). These single-run figures are functional demonstration measurements, not proof of scalable acceleration.
 
-Determine the actual number of workers:
-
-```java
-int actualWorkers =
-    analyzer.getActualThreadCount(logs.size());
-```
-
-## Input Contract
-
-The analyzer accepts a list of existing `LogEntry` objects.
-
-Input records should be produced by the existing Phase 2 LogReader. Null records are not supported. The input collection and its entries must not be modified while the analyzer is taking its snapshot.
-
-## Output Contract
-
-The complete analyzer returns the existing Phase 2 `AnalysisResult`.
-
-The statistics-only method returns merged worker counters, failure maps and ordered records.
-
-The current implementation retains original record order and delegates final threat detection to the existing sequential detector.
-
-## Supported Worker Modes
-
-- `RUNNABLE`
-- `THREAD`
-
-Both modes perform equivalent analysis.
-
-## Error Handling
-
-A non-positive requested thread count is rejected.
-
-Worker execution failures prevent the analyzer from returning an incomplete successful result.
-
-InterruptedException must be propagated or handled at the application boundary.
-
-## Compatibility Requirements
-
-- Existing sequential execution must remain available.
-- Phase 2 threat detection rules must remain unchanged.
-- Existing report generation interfaces must remain functional.
-- Cross-partition failures must not be lost.
-- Time-dependent detection must preserve the existing detector's input semantics.
-- Malformed-record reporting remains the responsibility of the existing reader and detector integration.
-
-## Performance Measurement
-
-Measure file reading, partitioning, worker execution, merging and global detection separately when possible.
-
-Do not present the statistics-only processing time as the execution time of complete threat detection.
-
-The full compatibility pipeline includes repeated sequential detection and may be slower than the original sequential implementation.
-
-## Integration Agreement
-
-Core parallel classes should not be independently rewritten by both contributors.
-
-Changes to shared interfaces must be coordinated before merging.
+See [implementation and complete measured results](phase-3-arqam-implementation.md) for all timings, worker partitions, security findings and Git history. Integration of the existing Main/report generator and final PR review have not been verified by the supplied screenshots.
