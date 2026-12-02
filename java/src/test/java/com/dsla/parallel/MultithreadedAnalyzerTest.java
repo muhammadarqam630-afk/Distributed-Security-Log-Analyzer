@@ -295,7 +295,7 @@ class MultithreadedAnalyzerTest {
         );
 
         AnalysisResult expected =
-                new SequentialAnalyzer().analyze(logs, 2);
+                new SequentialAnalyzer(2).analyze(logs);
 
         AnalysisResult actual =
                 new MultithreadedAnalyzer(2)
