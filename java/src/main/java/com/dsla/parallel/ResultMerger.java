@@ -163,10 +163,6 @@ public final class ResultMerger {
         MergedStatistics merged =
                 mergeStatistics(partials);
 
-        return new SequentialAnalyzer()
-                .analyze(
-                        merged.records(),
-                        failureThreshold
-                );
+        return new SequentialAnalyzer(failureThreshold).analyze(merged.records());
     }
 }

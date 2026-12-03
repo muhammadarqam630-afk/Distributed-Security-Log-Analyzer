@@ -301,3 +301,16 @@ The merged Arqam Phase 3 branch is `arqam/phase-3-multithreading` (PR #5). Coord
 ## Conclusion
 
 The sequential baseline and core multithreading milestone provide a tested foundation for subsequent parallel and distributed computing techniques. Both worker creation approaches preserve the observed core security results, and all 92 automated tests passed after integration into `main`. Future work will focus on integration, correctness-preserving optimization, distributed processing and reproducible evaluation.
+## Phase 3 — Java Multithreading and Performance Analysis
+
+The project supports reproducible dataset generation, Thread and Runnable workers, repeated performance benchmarking, speedup, efficiency, throughput, complete result equivalence validation and CSV/Markdown export.
+
+- Four dataset sizes: 1,000 to 1,000,000 records.
+- 32 benchmark configurations; all reported matching security results.
+- Highest speedup: 0.947617 (THREAD, 4 workers, 1 million records).
+- Highest efficiency: 88.33% (RUNNABLE, 1 worker, 1 million records).
+- No tested configuration outperformed its paired sequential baseline.
+
+Arqam developed the multithreading core. Mahnoor developed dataset generation, benchmarking, performance metrics, correctness validation, report export, application integration and associated tests.
+
+See [Phase 3 benchmarking documentation](docs/phase-03-benchmarking.md), [dataset instructions](datasets/generated/README.md) and [measured results](results/phase-03/full/benchmark-report.md).
