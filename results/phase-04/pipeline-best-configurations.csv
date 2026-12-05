@@ -1,0 +1,5 @@
+﻿"dataset","records","consumers","queue_capacity","warmups","runs","sequential_ms","parallel_ms","pipeline_ms","pipeline_stddev_ms","speedup","consumer_efficiency","worker_efficiency","throughput","results_match"
+"datasets/generated/auth_1000.csv","1000","8","8192","2","5","0.782900","2.469600","2.822300","1.415857","0.277398","3.467473","3.082199","354320.944","true"
+"datasets/generated/auth_10000.csv","10000","2","1024","2","5","7.070600","8.858600","10.583100","0.532961","0.668103","33.405146","22.270097","944902.722","true"
+"datasets/generated/auth_100000.csv","100000","2","1024","2","5","72.935800","81.989400","95.543300","0.805244","0.763380","38.168977","25.445985","1046645.866","true"
+"datasets/generated/auth_1000000.csv","1000000","2","8192","2","5","821.192900","892.723100","1104.194700","17.431324","0.743703","37.185150","24.790100","905637.384","true"
