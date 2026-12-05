@@ -902,3 +902,75 @@ Figure: worker_efficiency 100000, generated from actual benchmark measurements.
 Figure: worker_efficiency 1000000, generated from actual benchmark measurements.
 
 <!-- ACTUAL-PHASE4-RESULTS-END -->
+
+<!-- PHASE4-SCREENSHOTS-START -->
+
+## 28. Execution Screenshot Evidence
+
+### Screenshot 1: Forced Race Condition Demonstration
+
+![Forced Race Condition Demonstration](screenshots/phase-04/mahnoor-forced-race.png)
+
+**Explanation:** Demonstrates a deterministic race condition in which two attempted increments produce only one retained update.
+
+### Screenshot 2: Synchronization Counter Comparison
+
+![Synchronization Counter Comparison](screenshots/phase-04/mahnoor-counter-results.png)
+
+**Explanation:** Compares unsafe counters, synchronized methods, synchronized blocks, ReentrantLock and AtomicInteger.
+
+### Screenshot 3: Concurrent Result Automated Testing
+
+![Concurrent Result Automated Testing](screenshots/phase-04/mahnoor-concurrent-tests.png)
+
+**Explanation:** Shows automated testing of concurrent result collection and synchronization techniques.
+
+### Screenshot 4: Complete Regression Testing
+
+![Complete Regression Testing](screenshots/phase-04/mahnoor-all-tests.png)
+
+**Explanation:** Records the complete Maven regression testing results for the integrated application.
+
+### Screenshot 5: Synchronization Benchmark Results
+
+![Synchronization Benchmark Results](screenshots/phase-04/mahnoor-sync-benchmark.png)
+
+**Explanation:** Displays actual synchronization benchmark measurements, execution times and lost updates.
+
+### Screenshot 6: Producer-Consumer Execution
+
+![Producer-Consumer Execution](screenshots/phase-04/mahnoor-pipeline-execution.png)
+
+**Explanation:** Shows actual security log analysis using the producer-consumer implementation.
+
+### Screenshot 7: Queue Capacity Experiments
+
+![Queue Capacity Experiments](screenshots/phase-04/mahnoor-queue-benchmark.png)
+
+**Explanation:** Compares measured performance across different consumer counts and bounded queue capacities.
+
+### Screenshot 8: Complete Benchmark Consistency Validation
+
+![Complete Benchmark Consistency Validation](screenshots/phase-04/mahnoor-validation.png)
+
+**Explanation:** Shows benchmark aggregation and security result consistency verification.
+
+### Screenshot 9: Best Performance Configurations
+
+![Best Performance Configurations](screenshots/phase-04/mahnoor-performance-report.png)
+
+**Explanation:** Displays the best measured pipeline configurations, speedup, efficiency and throughput.
+
+### Screenshot 10: Actual Performance Graphs
+
+![Actual Performance Graphs](screenshots/phase-04/mahnoor-performance-graphs.png)
+
+**Explanation:** Shows a performance visualization generated from actual benchmark measurements.
+
+### Screenshot 11: Individual GitHub Contributions
+
+![Individual GitHub Contributions](screenshots/phase-04/mahnoor-github-commits.png)
+
+**Explanation:** Records Mahnoor's individual development branch and meaningful Git contributions.
+
+<!-- PHASE4-SCREENSHOTS-END -->
