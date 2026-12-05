@@ -260,30 +260,37 @@ class ProducerConsumerAnalyzerTest {
     }
 
     @ParameterizedTest
-    @EnumSource(ProducerConsumerAnalyzer.BufferMode.class)
-    void shouldSupportCustomThreshold(
-            ProducerConsumerAnalyzer.BufferMode mode)
-            throws InterruptedException {
+@EnumSource(ProducerConsumerAnalyzer.BufferMode.class)
+void shouldSupportCustomThreshold(
+        ProducerConsumerAnalyzer.BufferMode mode)
+        throws InterruptedException {
 
-        List<LogEntry> logs = List.of(
-                log(0, "192.168.1.10", "admin", "FAILED"),
-                log(1, "192.168.1.10", "admin", "FAILED")
-        );
+    List<LogEntry> logs = List.of(
+        log(0, "192.168.1.10", "admin", "FAILED"),
+        log(1, "192.168.1.10", "admin", "FAILED")
+    );
 
-        AnalysisResult expected =
-                new SequentialAnalyzer().analyze(logs, 2);
+    AnalysisResult expected =
+            new SequentialAnalyzer(2)
+                .analyze(logs);
 
-        AnalysisResult actual =
-                new ProducerConsumerAnalyzer(
-                        2, 1, mode
-                ).analyze(logs, 2);
+    AnalysisResult actual =
+            new ProducerConsumerAnalyzer(
+                2, 1, mode
+            ).analyze(logs, 2);
 
-        assertTrue(
-                ProducerConsumerDemo.sameCoreResults(
-                        expected, actual
-                )
-        );
-    }
+    assertTrue(
+        ProducerConsumerDemo.sameCoreResults(
+            expected, actual
+        )
+    );
+
+    assertEquals(2, actual.getTotalLogs());
+
+    assertEquals(2, actual.getFailedLogins());
+
+    assertEquals(0, actual.getInvalidLogs());
+}
 
     @ParameterizedTest
     @EnumSource(ProducerConsumerAnalyzer.BufferMode.class)
