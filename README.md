@@ -314,3 +314,41 @@ The project supports reproducible dataset generation, Thread and Runnable worker
 Arqam developed the multithreading core. Mahnoor developed dataset generation, benchmarking, performance metrics, correctness validation, report export, application integration and associated tests.
 
 See [Phase 3 benchmarking documentation](docs/phase-03-benchmarking.md), [dataset instructions](datasets/generated/README.md) and [measured results](results/phase-03/full/benchmark-report.md).
+
+## Phase 4 - Producer-Consumer Architecture
+
+**Status:** Arqam's core implementation and validation completed; synchronization and application integration are tracked separately.
+
+The new package provides a manual bounded FIFO buffer using synchronized, wait and notifyAll, an ArrayBlockingQueue alternative, configurable consumer counts and queue capacities, indexed records, poison-pill termination, cooperative cancellation, immutable worker results and exact-once record validation.
+
+### Verified results (December 5, 2026)
+
+| Metric | Result |
+|---|---:|
+| New Phase 4 tests | 76 passed |
+| Combined tests | 204 passed |
+| Failures / errors / skipped | 0 / 0 / 0 |
+| Execution configurations | 24/24 passed |
+| Repeated executions | 20/20 passed |
+| Invalid configuration checks | 4/4 passed |
+| Sample records | 112 |
+| Sample successful / failed | 77 / 35 |
+| Large dataset records | 100000 |
+| Large dataset successful / failed | 80000 / 20000 |
+
+Both buffers preserved core sequential results and graceful shutdown. Large-dataset observed speedup ranged from 0.7013 to 0.8998. The queue is bounded but input is loaded into memory; final threat detection remains sequential. Single-run timings are not conclusive benchmarks.
+
+### Run the demonstration
+
+```powershell
+mvn -f java/pom.xml clean package
+java -cp java/target/classes com.dsla.producerconsumer.ProducerConsumerDemo datasets/sample/auth_sample.csv 4 16 MANUAL
+java -cp java/target/classes com.dsla.producerconsumer.ProducerConsumerDemo datasets/sample/auth_sample.csv 4 16 BLOCKING_QUEUE
+```
+
+### Documentation
+
+- [Phase 4 Arqam implementation](docs/phase-4-arqam-implementation.md)
+- [Producer-consumer interface](docs/phase-4-producer-consumer-interface.md)
+- [Actual validation results](docs/phase-4-arqam-validation-results.md)
+
