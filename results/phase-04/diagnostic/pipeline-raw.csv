@@ -1,0 +1,9 @@
+dataset,records,consumers,queue_capacity,run,sequential_ms,parallel_ms,pipeline_ms
+"datasets/generated/auth_1000.csv",1000,1,16,1,3.381100,4.294900,6.645700
+"datasets/generated/auth_1000.csv",1000,1,16,2,2.438300,3.482500,6.974900
+"datasets/generated/auth_1000.csv",1000,2,16,1,3.212700,6.285800,11.682900
+"datasets/generated/auth_1000.csv",1000,2,16,2,2.478300,5.933300,7.101400
+"datasets/generated/auth_1000.csv",1000,4,16,1,2.160800,4.082800,9.286100
+"datasets/generated/auth_1000.csv",1000,4,16,2,3.316600,3.264600,8.464800
+"datasets/generated/auth_1000.csv",1000,8,16,1,2.056500,6.093700,12.123600
+"datasets/generated/auth_1000.csv",1000,8,16,2,1.481900,4.996700,12.249200
