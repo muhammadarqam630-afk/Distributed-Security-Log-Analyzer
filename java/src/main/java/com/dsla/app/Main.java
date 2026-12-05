@@ -6,7 +6,7 @@ import com.dsla.reader.LogReader;
 import com.dsla.sequential.SequentialAnalyzer;
 import com.dsla.metrics.ExecutionTimer;
 import com.dsla.report.ReportGenerator;
-
+import com.dsla.benchmark.phase4.Phase4Cli;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +16,38 @@ import java.nio.file.Path;
 public class Main {
 
     public static void main(String[] args) {
+        if (Phase4Cli.handles(args)) {
+
+    try {
+
+        new Phase4Cli().execute(args);
+
+    } catch (InterruptedException e) {
+
+        Thread.currentThread().interrupt();
+
+        System.err.println(
+            "Phase 4 execution interrupted."
+        );
+
+        System.exit(1);
+
+    } catch (Exception e) {
+
+        System.err.println(
+            "Phase 4 command failed: "
+            + e.getMessage()
+        );
+
+        System.exit(1);
+    }
+
+    return;
+}
+if (args.length == 1 && "--help".equals(args[0])) {
+
+    Phase4Cli.printUsage();
+}
         if (BenchmarkCli.handles(args)) {
 
             try {
