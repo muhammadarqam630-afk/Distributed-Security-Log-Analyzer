@@ -2,11 +2,11 @@
  DISTRIBUTED SECURITY LOG ANALYZER
 ========================================
 Execution Mode: Producer-Consumer
-Total Logs: 11
+Total Logs: 6
 Valid Logs: 6
 Successful Logins: 0
 Failed Logins: 6
-Invalid Logs: 5
+Invalid Logs: 0
 Total Alerts: 3
 ----------------------------------------
 SECURITY ALERTS
@@ -15,5 +15,5 @@ SECURITY ALERTS
 2. [HIGH] TARGETED_ACCOUNT | Target: admin | Failed attempts: 6 | Repeated failed logins against an account
 3. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.50 | admin | Failed attempts: 6 | failureThreshold + " or more failures within 60 seconds"
 ----------------------------------------
-Execution Time: 53.435 ms
+Execution Time: 56.114 ms
 ========================================
