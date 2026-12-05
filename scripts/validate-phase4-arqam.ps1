@@ -145,58 +145,79 @@ function Invoke-Demo(
     [string]$classPath = "java/target/classes"
 ) {
 
-    $stdout = Join-Path $tempDir "stdout.txt"
-    $stderr = Join-Path $tempDir "stderr.txt"
+    $javaPath = (Get-Command java.exe -ErrorAction Stop).Source
 
-    Remove-Item $stdout, $stderr `
-        -ErrorAction SilentlyContinue
+    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
 
-    $arguments = @(
-        "-cp",
-        "`"$classPath`"",
-        "com.dsla.producerconsumer.ProducerConsumerDemo",
-        "`"$dataset`"",
-        "$consumers",
-        "$capacity",
-        "$mode"
+    $startInfo.FileName = $javaPath
+
+    $startInfo.Arguments = (
+        '-cp "{0}" com.dsla.producerconsumer.ProducerConsumerDemo "{1}" {2} {3} {4}' -f
+        $classPath,
+        $dataset,
+        $consumers,
+        $capacity,
+        $mode
     )
 
-    $process = Start-Process `
-        -FilePath "java" `
-        -ArgumentList $arguments `
-        -WorkingDirectory $root `
-        -NoNewWindow `
-        -PassThru `
-        -RedirectStandardOutput $stdout `
-        -RedirectStandardError $stderr
+    $startInfo.WorkingDirectory = $root
+
+    $startInfo.UseShellExecute = $false
+
+    $startInfo.RedirectStandardOutput = $true
+
+    $startInfo.RedirectStandardError = $true
+
+    $startInfo.CreateNoWindow = $true
+
+    $process = New-Object System.Diagnostics.Process
+
+    $process.StartInfo = $startInfo
 
     try {
+
+        if (-not $process.Start()) {
+
+            throw "Unable to start Java process"
+        }
+
+        $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+
+        $stderrTask = $process.StandardError.ReadToEndAsync()
 
         if (-not $process.WaitForExit(120000)) {
 
             $process.Kill()
+
             $process.WaitForExit()
 
             throw "Java execution timed out: $mode/$consumers/$capacity"
         }
 
-        $process.Refresh()
+        $process.WaitForExit()
 
         $exitCode = $process.ExitCode
 
+        $stdout = $stdoutTask.GetAwaiter().GetResult()
+
+        $stderr = $stderrTask.GetAwaiter().GetResult()
+
         $lines = @(
-            Get-Content $stdout
+            ($stdout -split '\r?\n') |
+            ForEach-Object { $_.Trim() }
 
-            if (Test-Path $stderr) {
+            if (-not [string]::IsNullOrWhiteSpace($stderr)) {
 
-                Get-Content $stderr
+                ($stderr -split '\r?\n') |
+                ForEach-Object { $_.Trim() }
             }
         )
 
         return [pscustomobject]@{
 
-            ExitCode = $exitCode
-            Lines = $lines
+            ExitCode = [int]$exitCode
+
+            Lines = [string[]]$lines
         }
 
     } finally {
@@ -210,25 +231,58 @@ function Assert-Demo(
     [string]$title
 ) {
 
-    if ($result.ExitCode -ne 0 -or
+    $lines = @(
+        $result.Lines |
+        ForEach-Object { $_.ToString().Trim() }
+    )
 
-        -not ($result.Lines -match
-            '^Worker statistics match sequential: true$') -or
+    $workerMatch = $lines -contains `
+        "Worker statistics match sequential: true"
 
-        -not ($result.Lines -match
-            '^Final core results match sequential: true$') -or
+    $finalMatch = $lines -contains `
+        "Final core results match sequential: true"
 
-        -not ($result.Lines -match
-            '^Graceful shutdown: true$') -or
+    $shutdown = $lines -contains `
+        "Graceful shutdown: true"
 
-        -not ($result.Lines -match
-            '^Phase 4 demonstration completed\.$')) {
+    $completed = $lines -contains `
+        "Phase 4 demonstration completed."
 
-        Add-Output "FAILED - $title" $result.Lines
+    $exitValid = (
+        $null -ne $result.ExitCode -and
+        $result.ExitCode -eq 0
+    )
+
+    if (-not $exitValid -or
+        -not $workerMatch -or
+        -not $finalMatch -or
+        -not $shutdown -or
+        -not $completed) {
+
+        Write-Host "`nValidation diagnostics:" `
+            -ForegroundColor Red
+
+        Write-Host "Exit code: $($result.ExitCode)"
+
+        Write-Host "Exit code valid: $exitValid"
+
+        Write-Host "Worker match: $workerMatch"
+
+        Write-Host "Final match: $finalMatch"
+
+        Write-Host "Graceful shutdown: $shutdown"
+
+        Write-Host "Demonstration completed: $completed"
+
+        Add-Output "FAILED - $title" $lines
 
         throw "Validation failed: $title"
     }
+
+    Write-Host "Validation passed: $title" `
+        -ForegroundColor Green
 }
+
 
 function Record-Demo(
     [string]$label,
