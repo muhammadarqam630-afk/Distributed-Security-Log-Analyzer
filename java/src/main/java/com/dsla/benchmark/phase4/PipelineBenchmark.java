@@ -210,13 +210,34 @@ public final class PipelineBenchmark {
                         measure(operations[index]);
             }
 
-            for (TimedResult result : results) {
+            String[] analyzerNames = {
+    "Sequential",
+    "Phase 3 Multithreaded",
+    "Phase 4 Producer-Consumer"
+};
 
-                validator.requireMatch(
-                    reference,
-                    result.result()
-                );
-            }
+for (int index = 0; index < results.length; index++) {
+
+    try {
+
+        validator.requireMatch(
+            reference,
+            results[index].result()
+        );
+
+    } catch (IllegalStateException e) {
+
+        throw new IllegalStateException(
+            "Analyzer: " + analyzerNames[index]
+            + " | Dataset: " + dataset
+            + " | Consumers: " + consumers
+            + " | Queue capacity: " + capacity
+            + " | Run: " + run
+            + " | " + e.getMessage(),
+            e
+        );
+    }
+}
 
             if (run >= 0) {
 
