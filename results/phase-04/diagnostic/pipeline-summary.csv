@@ -1,0 +1,5 @@
+dataset,records,consumers,queue_capacity,warmups,runs,sequential_ms,parallel_ms,pipeline_ms,pipeline_stddev_ms,speedup,consumer_efficiency,worker_efficiency,throughput,results_match
+"datasets/generated/auth_1000.csv",1000,1,16,1,2,2.909700,3.888700,6.810300,0.164600,0.427250,42.724990,21.362495,146836.410,true
+"datasets/generated/auth_1000.csv",1000,2,16,1,2,2.845500,6.109550,9.392150,2.290750,0.302966,15.148289,10.098859,106471.894,true
+"datasets/generated/auth_1000.csv",1000,4,16,1,2,2.738700,3.673700,8.875450,0.410650,0.308570,7.714257,6.171405,112670.343,true
+"datasets/generated/auth_1000.csv",1000,8,16,1,2,1.769200,5.545200,12.186400,0.062800,0.145178,1.814728,1.613091,82058.688,true

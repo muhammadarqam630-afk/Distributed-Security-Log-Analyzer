@@ -1,0 +1,19 @@
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Producer-Consumer
+Total Logs: 9
+Valid Logs: 9
+Successful Logins: 0
+Failed Logins: 9
+Invalid Logs: 0
+Total Alerts: 3
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.20 | Failed attempts: 5 | Repeated failed logins from one IP
+2. [HIGH] TARGETED_ACCOUNT | Target: user2 | Failed attempts: 5 | Repeated failed logins against an account
+3. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.20 | user2 | Failed attempts: 5 | failureThreshold + " or more failures within 60 seconds"
+----------------------------------------
+Execution Time: 55.966 ms
+========================================

@@ -1,0 +1,53 @@
+﻿Phase 4 Experimental Environment
+Date: 2026-12-05 20:51:13
+
+CPU Information
+
+
+Name                      : Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz
+NumberOfCores             : 4
+NumberOfLogicalProcessors : 8
+
+
+
+
+Memory Information
+
+
+RAM_GB : 7.86
+
+
+
+
+Operating System
+
+
+Caption        : Microsoft Windows 11 Pro
+Version        : 10.0.26200
+OSArchitecture : 64-bit
+
+
+
+
+Java Version
+java : openjdk version "17.0.21.1" 2026-11-17
+At line:2 char:5
++     java -version 2>&1 |
++     ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (openjdk version "17.0.21.1" 2026-11-17:String) [], RemoteExce 
+   ption
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+
+Maven Version
+Apache Maven 3.10.2 (61b8bc355f4c4325463c22aa9afe4e7811a290f8)
+Maven home: C:\maven
+Java version: 17.0.21.1, vendor: Eclipse Adoptium, runtime: C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot
+Default locale: en_US, platform encoding: Cp1252, time zone: Europe/Minsk
+OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
+
+Benchmark JVM Settings
+Pipeline initial heap: 512 MB
+Pipeline maximum heap: 2 GB

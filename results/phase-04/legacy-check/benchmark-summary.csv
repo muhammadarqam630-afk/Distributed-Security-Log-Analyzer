@@ -1,0 +1,3 @@
+dataset,records,worker_mode,requested_threads,actual_threads,warmup_runs,measured_runs,sequential_mean_ms,parallel_mean_ms,sequential_median_ms,parallel_median_ms,sequential_stddev_ms,parallel_stddev_ms,speedup,efficiency_percent,time_reduction_percent,overhead_ms,sequential_records_per_second,parallel_records_per_second,results_match
+"datasets/sample/auth_sample.csv",112,"RUNNABLE",2,2,0,1,2.989600,14.894500,2.989600,14.894500,0.000000,0.000000,0.200718,10.035919,-398.210463,26.799400,37463.206,7519.554,true
+"datasets/sample/auth_sample.csv",112,"RUNNABLE",4,4,0,1,2.948200,6.677200,2.948200,6.677200,0.000000,0.000000,0.441532,11.038309,-126.483956,23.760600,37989.282,16773.498,true

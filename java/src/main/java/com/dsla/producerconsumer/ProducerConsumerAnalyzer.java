@@ -176,11 +176,8 @@ public final class ProducerConsumerAnalyzer {
             throw new InterruptedException();
         }
 
-        return new SequentialAnalyzer()
-                .analyze(
-                        result.orderedRecords(),
-                        failureThreshold
-                );
+       return new SequentialAnalyzer(failureThreshold)
+        .analyze(result.orderedRecords());
     }
 
     public int getConsumerCount() {

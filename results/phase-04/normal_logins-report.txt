@@ -1,0 +1,17 @@
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Producer-Consumer
+Total Logs: 10
+Valid Logs: 10
+Successful Logins: 8
+Failed Logins: 2
+Invalid Logs: 0
+Total Alerts: 0
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+No suspicious activity detected.
+----------------------------------------
+Execution Time: 62.591 ms
+========================================
