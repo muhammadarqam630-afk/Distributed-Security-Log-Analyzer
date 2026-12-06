@@ -3,8 +3,11 @@
 **Course:** Parallel and Distributed Computing (PDC) Lab  
 **Institution:** Air University, Kharian Campus  
 **Language:** Java 17  
-**Status:** Phases 1–2 complete; Phase 3 core multithreading merged and validated  
-**Last verified:** 2 December 2026
+**Status:** Phases 1–4 complete, merged and validated. Phase 5 Arqam's core Fork/Join implementation completed and validated; Mahnoor's optimization and integration pending.
+
+**Last verified:** 6 December 2026
+
+**Automated test coverage:** 333 tests passed — 0 failures, 0 errors, 0 skipped.
 
 ## Project overview
 
