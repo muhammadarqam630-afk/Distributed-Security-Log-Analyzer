@@ -13,5 +13,5 @@ SECURITY ALERTS
 ----------------------------------------
 1. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 5 | Repeated failed logins against an account
 ----------------------------------------
-Execution Time: 51.630 ms
+Execution Time: 50.779 ms
 ========================================
