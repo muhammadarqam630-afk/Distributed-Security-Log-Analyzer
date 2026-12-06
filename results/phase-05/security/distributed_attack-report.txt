@@ -1,0 +1,17 @@
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Fork/Join
+Total Logs: 5
+Valid Logs: 5
+Successful Logins: 0
+Failed Logins: 5
+Invalid Logs: 0
+Total Alerts: 1
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 5 | Repeated failed logins against an account
+----------------------------------------
+Execution Time: 51.630 ms
+========================================
