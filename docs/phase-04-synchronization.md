@@ -1,4 +1,4 @@
-﻿# Phase 4 â€” Race Conditions, Synchronization and Performance Analysis
+# Phase 4 â€” Race Conditions, Synchronization and Performance Analysis
 
 ## Contributor Information
 
@@ -409,10 +409,10 @@ Distributed Security Log Analyzer.
 
 The phase evaluates correctness and performance
 rather than assuming that parallel processing is
-automatically faster.
+automatically faster.code docs/phase-04-synchronization.md
 
 Actual numerical results and conclusions are included
-in the following generated documentation sections.
+in the following generated documentation sectionscode docs/phase-04-synchronization.md.
 
 <!-- ACTUAL-PHASE4-RESULTS-START -->
 
