@@ -1,0 +1,3 @@
+dataset,records,parallelism,queue_capacity,failure_threshold,threshold,median_ms,speedup
+"datasets/sample/auth_sample.csv",112,1,128,5,128,2.746900000,0.253340129
+"datasets/sample/auth_sample.csv",112,2,128,5,128,1.832150000,0.178833611
