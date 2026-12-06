@@ -997,59 +997,112 @@ Execution Time: 59.961 ms
 ## 28. Experimental Environment
 
 ```text
-Phase 5 Experimental Environment
-Recorded: 2026-12-06 15:00:47
-
-
-Name                      : Intel(R) Core(TM) i5-8350U CPU 
-                            @ 1.70GHz
-NumberOfCores             : 4
-NumberOfLogicalProcessors : 8
-
-
-
-
-
-
-RAM_GB : 7.86
-
-
-
-
-
-
-Caption        : Microsoft Windows 11 Pro
-Version        : 10.0.26300
-OSArchitecture : 64-bit
-
-
-
-
-java : openjdk version "17.0.21.1" 2026-11-17
-At line:1 char:18
-+ $environment += (java -version 2>&1 | Out-String)
-+                  ~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (openjdk versi 
-   on "17.0.21.1" 2026-11-17:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
-OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 
-17.0.21.1+2)
-OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 
-17.0.21.1+2, mixed mode, sharing)
-
-Apache Maven 3.10.2 (61b8bc355f4c4325463c22aa9afe4e7811a290f8)
-Maven home: C:\maven
-Java version: 17.0.21.1, vendor: Eclipse Adoptium, runtime: C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot
-Default locale: en_US, platform encoding: Cp1252, time zone: Europe/Minsk
-OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
-
-Python 3.15.2
-
-Tuning dataset seed: 42
-Confirmation dataset seed: 99
-Pipeline queue capacity: 128
-Failure detection threshold: 5
+Phase 5 Experimental Environment
+
+Recorded: 2026-12-06 15:00:47
+
+
+
+
+
+Name                      : Intel(R) Core(TM) i5-8350U CPU 
+
+                            @ 1.70GHz
+
+NumberOfCores             : 4
+
+NumberOfLogicalProcessors : 8
+
+
+
+
+
+
+
+
+
+
+
+
+
+RAM_GB : 7.86
+
+
+
+
+
+
+
+
+
+
+
+
+
+Caption        : Microsoft Windows 11 Pro
+
+Version        : 10.0.26300
+
+OSArchitecture : 64-bit
+
+
+
+
+
+
+
+
+
+java : openjdk version "17.0.21.1" 2026-11-17
+
+At line:1 char:18
+
++ $environment += (java -version 2>&1 | Out-String)
+
++                  ~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (openjdk versi 
+
+   on "17.0.21.1" 2026-11-17:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+ 
+
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 
+
+17.0.21.1+2)
+
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 
+
+17.0.21.1+2, mixed mode, sharing)
+
+
+
+Apache Maven 3.10.2 (61b8bc355f4c4325463c22aa9afe4e7811a290f8)
+
+Maven home: C:\maven
+
+Java version: 17.0.21.1, vendor: Eclipse Adoptium, runtime: C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot
+
+Default locale: en_US, platform encoding: Cp1252, time zone: Europe/Minsk
+
+OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
+
+
+
+Python 3.15.2
+
+
+
+Tuning dataset seed: 42
+
+Confirmation dataset seed: 99
+
+Pipeline queue capacity: 128
+
+Failure detection threshold: 5
+
 Benchmark heap: -Xms512m -Xmx2g
 ```
 
@@ -1416,3 +1469,93 @@ Figure generated from the actual recorded experiment data.
 Figure generated from the actual recorded experiment data.
 
 <!-- PHASE5-ACTUAL-END -->
+
+<!-- PHASE5-SCREENSHOTS-START -->
+
+## 30. Execution Screenshot Evidence
+
+### Screenshot 1: Scaling Tests
+
+![Scaling Tests](screenshots/phase-05/mahnoor-scaling-tests.png)
+
+**Explanation:** Advanced performance metric automated tests.
+
+### Screenshot 2: Granularity Tests
+
+![Granularity Tests](screenshots/phase-05/mahnoor-granularity-tests.png)
+
+**Explanation:** Recursive granularity and scheduling experiment tests.
+
+### Screenshot 3: All Tests
+
+![All Tests](screenshots/phase-05/mahnoor-all-tests.png)
+
+**Explanation:** Complete project regression testing.
+
+### Screenshot 4: Forkjoin Execution
+
+![Forkjoin Execution](screenshots/phase-05/mahnoor-forkjoin-execution.png)
+
+**Explanation:** Production Fork/Join security analysis and actual telemetry.
+
+### Screenshot 5: Four Mode Comparison
+
+![Four Mode Comparison](screenshots/phase-05/mahnoor-four-mode-comparison.png)
+
+**Explanation:** Measured comparison of the four security processing modes.
+
+### Screenshot 6: Threshold Experiments
+
+![Threshold Experiments](screenshots/phase-05/mahnoor-threshold-experiments.png)
+
+**Explanation:** Performance sensitivity to different task thresholds.
+
+### Screenshot 7: Threshold Optimization
+
+![Threshold Optimization](screenshots/phase-05/mahnoor-threshold-optimization.png)
+
+**Explanation:** Best observed task thresholds selected from tuning results.
+
+### Screenshot 8: Threshold Confirmation
+
+![Threshold Confirmation](screenshots/phase-05/mahnoor-threshold-confirmation.png)
+
+**Explanation:** Independent confirmation of selected task thresholds.
+
+### Screenshot 9: Work Stealing
+
+![Work Stealing](screenshots/phase-05/mahnoor-work-stealing.png)
+
+**Explanation:** Actual controlled work-stealing experiment measurements.
+
+### Screenshot 10: Task Granularity
+
+![Task Granularity](screenshots/phase-05/mahnoor-task-granularity.png)
+
+**Explanation:** Comparison of predicted decomposition and actual leaf-task counts.
+
+### Screenshot 11: Amdahl Karpflatt
+
+![Amdahl Karpflatt](screenshots/phase-05/mahnoor-amdahl-karpflatt.png)
+
+**Explanation:** Theoretical and experimental scaling analysis.
+
+### Screenshot 12: Validation
+
+![Validation](screenshots/phase-05/mahnoor-validation.png)
+
+**Explanation:** Complete tuning experiment matrix and correctness validation.
+
+### Screenshot 13: Performance Graphs
+
+![Performance Graphs](screenshots/phase-05/mahnoor-performance-graphs.png)
+
+**Explanation:** Performance graph generated from measured results.
+
+### Screenshot 14: Github Commits
+
+![Github Commits](screenshots/phase-05/mahnoor-github-commits.png)
+
+**Explanation:** Mahnoor's individual development contributions.
+
+<!-- PHASE5-SCREENSHOTS-END -->
