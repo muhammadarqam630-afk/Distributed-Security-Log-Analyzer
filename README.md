@@ -629,4 +629,95 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\validate-phas
 - [Complete actual validation results](docs/phase-5-arqam-validation-results.md)
 - [Fork/Join optimization interface](docs/phase-5-forkjoin-interface.md)
 
+## Phase 5 — Fork/Join Optimization and Performance Analysis
 
+### Fork/Join Features
+
+- Recursive task decomposition
+- Configurable task thresholds
+- Configurable pool parallelism
+- Recursive result aggregation
+- Work-stealing instrumentation
+- Task granularity analysis
+
+### Performance Evaluation
+
+- Sequential, multithreaded, producer-consumer and Fork/Join comparison
+- Consistent external timing boundaries
+- JVM warm-up executions
+- Repeated measurements and median execution times
+- Task threshold optimization
+- Independent threshold confirmation
+- Controlled uniform and skewed scheduling experiments
+- Speedup and efficiency
+- Throughput and aggregate parallel overhead
+- Amdahl's Law
+- Karp-Flatt experimental serial fraction
+- Complete security result equivalence validation
+- CSV and Markdown reports
+- Actual performance graphs
+
+### Application Commands
+
+Fork/Join security analysis:
+
+```powershell
+java -cp java/target/classes com.dsla.app.Main forkjoin datasets/sample/auth_sample.csv 4 16
+```
+
+Four-mode threshold benchmark:
+
+```powershell
+java -cp java/target/classes com.dsla.app.Main forkjoin-benchmark results/phase-05/example 2 5 "1,2,4,8" "64,256,1024,4096,16384" 128 datasets/generated/auth_10000.csv
+```
+
+Controlled work-stealing experiment:
+
+```powershell
+java -cp java/target/classes com.dsla.app.Main work-stealing results/phase-05/work-stealing 100000 2 5
+```
+
+Complete experiments:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run_phase5_benchmarks.ps1
+powershell -ExecutionPolicy Bypass -File scripts/combine_phase5_results.ps1
+powershell -ExecutionPolicy Bypass -File scripts/confirm_phase5_thresholds.ps1
+python scripts/plot_phase5.py
+```
+
+### Individual Contributions
+
+Muhammad Arqam:
+
+- Production Fork/Join analyzer
+- Recursive task decomposition
+- Pool and worker lifecycle management
+- Recursive result aggregation
+- Analyzer instrumentation
+- Core automated testing
+
+Mahnoor Fatima:
+
+- Advanced performance metrics
+- Task granularity analysis
+- Work-stealing experiments
+- Four-mode benchmarking
+- Threshold optimization
+- Independent confirmation experiments
+- Result consistency validation
+- Performance reports and graphs
+- Application integration
+- Automated integration testing and documentation
+
+### Phase 5 Documentation
+
+- [Fork/Join Optimization](docs/phase-05-optimization.md)
+- [Performance Summary](results/phase-05/phase5-summary.csv)
+- [Raw Measurements](results/phase-05/phase5-raw.csv)
+- [Selected Thresholds](results/phase-05/best-thresholds.csv)
+- [Threshold Confirmation](results/phase-05/threshold-confirmation.csv)
+- [Work-Stealing Measurements](results/phase-05/work-stealing/work-stealing-raw.csv)
+- [Automated Testing Evidence](results/phase-05/test-results.txt)
+
+All performance conclusions are based on actual recorded experiments. Selected thresholds are the best observed candidates under the tested experimental conditions.
