@@ -3,8 +3,11 @@
 **Course:** Parallel and Distributed Computing (PDC) Lab  
 **Institution:** Air University, Kharian Campus  
 **Language:** Java 17  
-**Status:** Phases 1–2 complete; Phase 3 core multithreading merged and validated  
-**Last verified:** 2 December 2026
+**Status:** Phases 1–4 complete, merged and validated. Phase 5 Arqam's core Fork/Join implementation completed and validated; Mahnoor's optimization and integration pending.
+
+**Last verified:** 6 December 2026
+
+**Automated test coverage:** 333 tests passed — 0 failures, 0 errors, 0 skipped.
 
 ## Project overview
 
@@ -589,3 +592,41 @@ existing security detection functionality.
 The next development phase will introduce the next
 parallel processing technique defined in the project
 development roadmap.
+## Phase 5 — Java Fork/Join and Recursive Parallel Processing
+
+### Arqam — Core implementation
+
+- Dedicated ForkJoinPool with configurable target parallelism and task threshold.
+- RecursiveTask divide-and-conquer aggregation and RecursiveAction ordered classification.
+- Thread-safe task/depth/worker statistics, estimated work stealing and cooperative cancellation.
+- Global structured security equivalence with the existing sequential analyzer.
+
+### Verified execution results (6 December 2026)
+
+| Metric | Result |
+|---|---:|
+| New automated tests | 92/92 |
+| Combined regression tests | 333/333 |
+| Practical configurations | 29/29 |
+| Repeated executions | 10/10 |
+| Invalid configuration checks | 6/6 |
+| Largest validated dataset | 100,000 records |
+| Structured alerts on synthetic dataset | 140 |
+
+The fastest observed 100,000-record configuration used parallelism 8 and threshold 8192: 122.5763 ms pipeline time, 175.9418 ms sequential time, 1.4354× observed speedup and 17.94% worker-normalized efficiency. These are single-run observations, not controlled benchmarks. Global detection remains sequential; Mahnoor's optimization and controlled benchmarking are separate responsibilities.
+
+### Execution
+
+```powershell
+mvn -f java/pom.xml clean package
+java -cp java/target/classes com.dsla.forkjoin.ForkJoinDemo datasets/sample/auth_sample.csv 4 16 5
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\validate-phase5-arqam.ps1"
+```
+
+### Documentation
+
+- [Arqam's implementation, results and screenshot evidence](docs/phase-5-arqam-implementation.md)
+- [Complete actual validation results](docs/phase-5-arqam-validation-results.md)
+- [Fork/Join optimization interface](docs/phase-5-forkjoin-interface.md)
+
+
