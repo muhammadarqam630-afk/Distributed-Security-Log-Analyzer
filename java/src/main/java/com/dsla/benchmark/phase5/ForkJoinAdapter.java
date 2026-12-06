@@ -20,14 +20,12 @@ public final class ForkJoinAdapter
         ForkJoinAnalyzer analyzer =
                 new ForkJoinAnalyzer(
                     parallelism,
-                    taskThreshold
+                    taskThreshold,
+                    failureThreshold
                 );
 
         ForkJoinExecutionResult execution =
-                analyzer.execute(
-                    logs,
-                    failureThreshold
-                );
+                analyzer.execute(logs, 0);
 
         return new Execution(
             execution.securityResult(),
