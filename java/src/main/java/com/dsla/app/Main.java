@@ -12,10 +12,38 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.nio.file.Path;
-
+import com.dsla.benchmark.phase5.Phase5Cli;
 public class Main {
 
     public static void main(String[] args) {
+        if (Phase5Cli.handles(args)) {
+
+    try {
+
+        new Phase5Cli().execute(args);
+
+    } catch (InterruptedException e) {
+
+        Thread.currentThread().interrupt();
+
+        System.err.println(
+            "Phase 5 execution interrupted."
+        );
+
+        System.exit(1);
+
+    } catch (Exception e) {
+
+        System.err.println(
+            "Phase 5 command failed: "
+            + e.getMessage()
+        );
+
+        System.exit(1);
+    }
+
+    return;
+}
         if (Phase4Cli.handles(args)) {
 
     try {
@@ -43,6 +71,11 @@ public class Main {
     }
 
     return;
+}
+if (args.length == 1
+        && "--help".equals(args[0])) {
+
+    Phase5Cli.printUsage();
 }
 if (args.length == 1 && "--help".equals(args[0])) {
 
