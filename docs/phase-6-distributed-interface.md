@@ -14,16 +14,26 @@ Existing Phase 1–5 functionality must be preserved.
 
 ## 2. Current implementation status
 
+The versioned binary communication protocol, distributed task
+models, concurrent worker server, executable worker CLI,
+coordinator socket client, worker endpoints, worker registry
+and distributed task partitioner are implemented.
 
-The versioned communication protocol, binary message codec, distributed task models, partial statistics, worker request handler, concurrent worker server and executable worker CLI are implemented.
+The concurrent distributed scheduler, bounded retry policy,
+worker failure handling, task reassignment and atomic
+duplicate-result acceptance are also implemented.
 
-The coordinator socket client, worker endpoint model, worker registry and distributed task partitioner are also implemented.
+The scheduler returns complete ordered task responses and
+measured attempt telemetry after successful execution.
 
-Independent localhost worker JVMs have been used for practical communication validation with sequential, multithreaded and Fork/Join processing modes.
+Independent localhost validation covers healthy worker
+processing, worker unavailability, explicit remote rejection
+and retry exhaustion.
 
-The production concurrent scheduler, automatic retries, task reassignment, production duplicate-result prevention, global security aggregation and final distributed analyzer remain subsequent development components.
+Production distributed result aggregation, complete global
+security equivalence, the final coordinator CLI and real
+two-computer LAN testing remain subsequent development stages.
 
-The implemented APIs documented below are available for team integration. Upcoming interfaces remain subject to implementation and automated testing.</WritingBlock>
 
 ## 3. Network log conversion
 
@@ -772,3 +782,46 @@ Production concurrent scheduling, bounded retries, task reassignment, worker fai
 Protocol version 1 does not provide TLS encryption or cryptographically authenticated worker identities.
 
 Communication must remain restricted to localhost or authorized laboratory networks using synthetic authentication-log datasets.
+
+## 26. Concurrent distributed scheduler
+
+Package: `com.dsla.distributed.scheduler`.
+
+```java
+RetryPolicy policy = new RetryPolicy(3, 50);
+DistributedScheduler scheduler = new DistributedScheduler(
+    registry, new WorkerClient(), 3, policy
+);
+ScheduleResult result = scheduler.schedule(tasks, logs.size());
+```
+
+Imports: `WorkerClient` and `WorkerRegistry` are in `com.dsla.distributed.coordinator`. `DistributedScheduler`, `RetryPolicy`, `ScheduleResult`, `TaskAttempt`, `TaskExecutionException` and `TaskResultLedger` are in `com.dsla.distributed.scheduler`.
+
+The schedule method accepts an ordered complete task list and the number of original input-list records (excluding reader-rejected CSV rows). It throws IOException or InterruptedException. TaskExecutionException extends IOException. Local configuration violations can throw IllegalArgumentException. One scheduling operation per instance may be active; sequential reuse is supported. The effective concurrency is capped at the number of registered endpoints and input tasks. Each endpoint has one in-flight exchange per run.
+
+## 27. Retry policy and failure telemetry
+
+`RetryPolicy(int maxAttempts, int retryDelayMs)` accepts 1-64 total attempts and 0-5000 ms retry delay. `defaults()` returns three attempts and 50 ms delay. The first attempt counts toward the budget.
+
+Retries preserve the original task object, identifier and data, rotating through registered endpoints. Timeout, protocol error, other I/O error and explicit remote failure are eligible for retries. Interruption and local programming errors are not retried. Exhaustion throws `TaskExecutionException`; `taskId()` and `attempts()` expose the exhausted task and its completed attempts. No successful partial schedule is returned.
+
+`TaskAttempt` provides `taskId()`, `taskIndex()`, `attemptNumber()`, `workerId()`, `outcome()`, `elapsedNanos()` and `elapsedMilliseconds()`. Outcomes are SUCCESS, TIMEOUT, PROTOCOL_ERROR, IO_ERROR and REMOTE_FAILURE.
+
+## 28. Result ledger and successful schedule
+
+`TaskResultLedger(List<DistributedTask> tasks, int expectedRecords)` validates complete partition coverage.
+
+`accept(TaskResponse response, String expectedWorkerId)` is synchronized. It returns true for a first valid response, false for a consistent duplicate, throws IllegalArgumentException for an unacceptable response and IllegalStateException for conflicting duplicate statistics. The expected worker ID must come from the actual assigned endpoint, not the response itself.
+
+`acceptedCount()`, `duplicateResponses()` and `finish()` expose acceptance state. `finish()` requires complete coverage and returns immutable ordered responses.
+
+`ScheduleResult` exposes `responses()`, `attempts()`, `peakConcurrentExchanges()`, `duplicateResponses()`, `elapsedNanos()`, `elapsedMilliseconds()`, `retryAttempts()`, `failedAttempts()`, `reassignments()` and `successfulWorkers()`.
+
+The scheduler returns responses in original task order; telemetry is ordered by task index and attempt number. Retry/reassignment metrics refer to completed attempts in a successful scheduling operation. Peak exchange concurrency is not remote CPU utilization. The next-stage aggregator must merge only `responses()`, never individual attempt records. Reader-invalid rows must be accounted for exactly once outside the remote task list. Full global security detection remains the next development stage.
+
+## 29. Scheduler validation evidence
+
+- [Scheduler implementation](phase-6-arqam-scheduler-implementation.md)
+- [Actual scheduler validation](phase-6-arqam-scheduler-validation.md)
+
+At-most-once result acceptance is run-local and in-memory. Remote computation may repeat after a lost response. No durable exactly-once execution, global scheduling deadline, heartbeat monitoring or cryptographic peer authentication is claimed. The independent-worker validation is restricted to authorized localhost experiments.
