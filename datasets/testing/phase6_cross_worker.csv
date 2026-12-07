@@ -1,0 +1,20 @@
+timestamp,ip,username,status
+2026-12-07 10:01:00,192.0.2.10,burst-user,FAILED
+2026-12-07 10:00:00,192.0.2.10,burst-user,FAILED
+2026-12-07 10:00:30,192.0.2.10,burst-user,FAILED
+2026-12-07 10:00:15,192.0.2.10,burst-user,FAILED
+2026-12-07 10:00:45,192.0.2.10,burst-user,FAILED
+2026-12-07 10:02:00,198.51.100.1,target-account,FAILED
+2026-12-07 10:02:01,198.51.100.2,target-account,FAILED
+2026-12-07 10:02:02,198.51.100.3,target-account,FAILED
+2026-12-07 10:02:03,198.51.100.4,target-account,FAILED
+2026-12-07 10:02:04,198.51.100.5,target-account,FAILED
+2026-12-07 10:03:00,203.0.113.10,spray-user-1,FAILED
+2026-12-07 10:03:01,203.0.113.10,spray-user-2,FAILED
+2026-12-07 10:03:02,203.0.113.10,spray-user-3,FAILED
+2026-12-07 10:03:03,203.0.113.10,spray-user-4,FAILED
+2026-12-07 10:03:04,203.0.113.10,spray-user-5,FAILED
+2026-12-07 10:04:00,192.0.2.20,normal-user,SUCCESS
+2026-12-07 10:04:01,192.0.2.20,normal-user,SUCCESS
+bad-timestamp,192.0.2.30,invalid-user,FAILED
+malformed,row
