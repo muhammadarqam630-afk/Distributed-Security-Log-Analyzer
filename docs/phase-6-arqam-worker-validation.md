@@ -2,11 +2,11 @@
 
 **Contributor:** Muhammad Arqam
 
-**Date:** 2026-12-07T10:16:30.6837142+05:00
+**Date:** 2026-12-07T10:23:37.5242349+05:00
 
 **Branch:** arqam/phase-6-distributed
 
-**Tested commit:** 1583f8bd9c40899bc00faa7cb682898fc80405f0
+**Tested commit:** e7056c516fbd935ab2769d88eb7e463e3fd2aeda
 
 ## Automated tests and application packaging
 
@@ -44,24 +44,24 @@
 [INFO] -------------------------------------------------------
 [INFO] Running com.dsla.benchmark.BenchmarkCliTest
 
-Benchmarking: C:\Users\arqam\AppData\Local\Temp\junit-5962572300104667976\test.csv
+Benchmarking: C:\Users\arqam\AppData\Local\Temp\junit-5824590023666716694\test.csv
 Records: 100
-RUNNABLE | requested=1 | actual=1 | sequential=2.046 ms | parallel=10.509 ms | speedup=0.1947 | efficiency=19.47% | validation=PASS
-RUNNABLE | requested=2 | actual=2 | sequential=0.957 ms | parallel=1.808 ms | speedup=0.5292 | efficiency=26.46% | validation=PASS
-THREAD   | requested=1 | actual=1 | sequential=0.677 ms | parallel=1.592 ms | speedup=0.4251 | efficiency=42.51% | validation=PASS
-THREAD   | requested=2 | actual=2 | sequential=0.573 ms | parallel=1.227 ms | speedup=0.4669 | efficiency=23.35% | validation=PASS
+RUNNABLE | requested=1 | actual=1 | sequential=1.277 ms | parallel=13.174 ms | speedup=0.0970 | efficiency=9.70% | validation=PASS
+RUNNABLE | requested=2 | actual=2 | sequential=0.835 ms | parallel=2.681 ms | speedup=0.3115 | efficiency=15.57% | validation=PASS
+THREAD   | requested=1 | actual=1 | sequential=0.715 ms | parallel=2.454 ms | speedup=0.2913 | efficiency=29.13% | validation=PASS
+THREAD   | requested=2 | actual=2 | sequential=0.586 ms | parallel=1.503 ms | speedup=0.3895 | efficiency=19.47% | validation=PASS
 
 Benchmark configurations: 4
-Reports saved to: C:\Users\arqam\AppData\Local\Temp\junit-5962572300104667976\reports
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.314 s -- in com.dsla.benchmark.BenchmarkCliTest
+Reports saved to: C:\Users\arqam\AppData\Local\Temp\junit-5824590023666716694\reports
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.289 s -- in com.dsla.benchmark.BenchmarkCliTest
 [INFO] Running com.dsla.benchmark.BenchmarkReportExporterTest
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in com.dsla.benchmark.BenchmarkReportExporterTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.042 s -- in com.dsla.benchmark.BenchmarkReportExporterTest
 [INFO] Running com.dsla.benchmark.BenchmarkResultTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.dsla.benchmark.BenchmarkResultTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.dsla.benchmark.BenchmarkResultTest
 [INFO] Running com.dsla.benchmark.BenchmarkRunnerTest
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in com.dsla.benchmark.BenchmarkRunnerTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.053 s -- in com.dsla.benchmark.BenchmarkRunnerTest
 [INFO] Running com.dsla.benchmark.PerformanceMetricsTest
-[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.benchmark.PerformanceMetricsTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.dsla.benchmark.PerformanceMetricsTest
 [INFO] Running com.dsla.benchmark.phase4.Phase4IntegrationTest
 ========================================
  DISTRIBUTED SECURITY LOG ANALYZER
@@ -82,22 +82,22 @@ SECURITY ALERTS
 4. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 5 | Repeated failed logins against an account
 5. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.50 | admin | Failed attempts: 5 | failureThreshold + " or more failures within 60 seconds"
 ----------------------------------------
-Execution Time: 1.201 ms
+Execution Time: 1.715 ms
 ========================================
 
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.268 s -- in com.dsla.benchmark.phase4.Phase4IntegrationTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.280 s -- in com.dsla.benchmark.phase4.Phase4IntegrationTest
 [INFO] Running com.dsla.benchmark.phase4.PipelineBenchmarkTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in com.dsla.benchmark.phase4.PipelineBenchmarkTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.070 s -- in com.dsla.benchmark.phase4.PipelineBenchmarkTest
 [INFO] Running com.dsla.benchmark.phase4.SynchronizationBenchmarkTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in com.dsla.benchmark.phase4.SynchronizationBenchmarkTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.066 s -- in com.dsla.benchmark.phase4.SynchronizationBenchmarkTest
 [INFO] Running com.dsla.benchmark.phase5.ForkJoinReportExporterTest
 [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.064 s -- in com.dsla.benchmark.phase5.ForkJoinReportExporterTest
 [INFO] Running com.dsla.benchmark.phase5.FourModeBenchmarkTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in com.dsla.benchmark.phase5.FourModeBenchmarkTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.030 s -- in com.dsla.benchmark.phase5.FourModeBenchmarkTest
 [INFO] Running com.dsla.benchmark.phase5.GranularityAnalyzerTest
 [INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.dsla.benchmark.phase5.GranularityAnalyzerTest
 [INFO] Running com.dsla.benchmark.phase5.Phase5IntegrationTest
-Records=1000 | p=2 | threshold=128 | ForkJoin=2.7796 ms | speedup=0.1600 | validation=PASS
+Records=1000 | p=2 | threshold=128 | ForkJoin=3.7168 ms | speedup=0.1172 | validation=PASS
 Configurations completed: 1
 ========================================
  DISTRIBUTED SECURITY LOG ANALYZER
@@ -128,10 +128,10 @@ SECURITY ALERTS
 14. [HIGH] TARGETED_ACCOUNT | Target: target_5 | Failed attempts: 10 | Repeated failed logins against an account
 15. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.50 | admin | Failed attempts: 5 | failureThreshold + " or more failures within 60 seconds"
 ----------------------------------------
-Execution Time: 2.884 ms
+Execution Time: 2.274 ms
 ========================================
 
-Steal count: 4
+Steal count: 3
 Leaf tasks: 8
 Security validation: PASS
 Invalid records skipped: 1
@@ -150,145 +150,145 @@ SECURITY ALERTS
 ----------------------------------------
 No suspicious activity detected.
 ----------------------------------------
-Execution Time: 0.539 ms
+Execution Time: 0.564 ms
 ========================================
 
 Steal count: 1
 Leaf tasks: 1
 Security validation: PASS
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.212 s -- in com.dsla.benchmark.phase5.Phase5IntegrationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.258 s -- in com.dsla.benchmark.phase5.Phase5IntegrationTest
 [INFO] Running com.dsla.benchmark.phase5.ScalingMetricsTest
 [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.dsla.benchmark.phase5.ScalingMetricsTest
 [INFO] Running com.dsla.benchmark.phase5.ThresholdOptimizerTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.dsla.benchmark.phase5.ThresholdOptimizerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.dsla.benchmark.phase5.ThresholdOptimizerTest
 [INFO] Running com.dsla.benchmark.phase5.WorkStealingExperimentTest
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in com.dsla.benchmark.phase5.WorkStealingExperimentTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.036 s -- in com.dsla.benchmark.phase5.WorkStealingExperimentTest
 [INFO] Running com.dsla.benchmark.ResultValidatorTest
-[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.dsla.benchmark.ResultValidatorTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.dsla.benchmark.ResultValidatorTest
 [INFO] Running com.dsla.concurrent.ConcurrentAnalysisResultTest
-[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.054 s -- in com.dsla.concurrent.ConcurrentAnalysisResultTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in com.dsla.concurrent.ConcurrentAnalysisResultTest
 [INFO] Running com.dsla.dataset.DatasetGeneratorTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.091 s -- in com.dsla.dataset.DatasetGeneratorTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.092 s -- in com.dsla.dataset.DatasetGeneratorTest
 [INFO] Running com.dsla.distributed.DistributedTaskTest
-[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.dsla.distributed.DistributedTaskTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.dsla.distributed.DistributedTaskTest
 [INFO] Running com.dsla.distributed.MalformedMessageTest
-[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.042 s -- in com.dsla.distributed.MalformedMessageTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in com.dsla.distributed.MalformedMessageTest
 [INFO] Running com.dsla.distributed.MessageCodecTest
-[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.072 s -- in com.dsla.distributed.MessageCodecTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in com.dsla.distributed.MessageCodecTest
 [INFO] Running com.dsla.distributed.NetworkLogRecordTest
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.dsla.distributed.NetworkLogRecordTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.dsla.distributed.NetworkLogRecordTest
 [INFO] Running com.dsla.distributed.PartialStatisticsTest
-[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.dsla.distributed.PartialStatisticsTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.dsla.distributed.PartialStatisticsTest
 [INFO] Running com.dsla.distributed.ProcessingModeTest
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.dsla.distributed.ProcessingModeTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.dsla.distributed.ProcessingModeTest
 [INFO] Running com.dsla.distributed.ProtocolConstantsTest
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.dsla.distributed.ProtocolConstantsTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.dsla.distributed.ProtocolConstantsTest
 [INFO] Running com.dsla.distributed.TaskResponseTest
-[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.dsla.distributed.TaskResponseTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.dsla.distributed.TaskResponseTest
 [INFO] Running com.dsla.distributed.WorkerAnalyzerTest
-[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.072 s -- in com.dsla.distributed.WorkerAnalyzerTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in com.dsla.distributed.WorkerAnalyzerTest
 [INFO] Running com.dsla.distributed.WorkerRequestHandlerTest
 [WORKER test-worker] task=- PROTOCOL_REJECTED
 [WORKER test-worker] task=- PROTOCOL_REJECTED
-[WORKER test-worker] task=fe0ec2aa-54dd-4310-bbbf-2f5078284911 mode=FORK_JOIN records=1 successful=false processingMs=0.0362
+[WORKER test-worker] task=cb22d6d8-db99-4b5e-8c35-5e053ad236c3 mode=FORK_JOIN records=1 successful=false processingMs=0.028099
 [WORKER test-worker] task=- PROTOCOL_REJECTED
-[WORKER test-worker] task=d8a6bf52-c73d-4768-bf80-5181eb321349 mode=MULTITHREADED records=1 successful=true processingMs=0.6859
-[WORKER test-worker] task=49cb070e-6e01-4ee4-9e22-8712f5a6c26c mode=SEQUENTIAL records=1 successful=true processingMs=0.0624
+[WORKER test-worker] task=ba00ebf7-8df5-4660-9d79-a3b642c06dd0 mode=MULTITHREADED records=1 successful=true processingMs=0.632999
+[WORKER test-worker] task=ebd8a009-0d94-45cf-889e-618d1f2bad0c mode=SEQUENTIAL records=1 successful=true processingMs=0.062901
 [WORKER test-worker] task=- CONNECTION_TIMEOUT
-[WORKER test-worker] task=43c31b30-0c6b-4772-a100-0cbb2440d0ca mode=FORK_JOIN records=1 successful=true processingMs=1.0487
-[WORKER test-worker] task=fa6376ec-72c2-4ca6-88e1-5a885ee7da9d mode=SEQUENTIAL records=1 successful=true processingMs=0.0897
-[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.310 s -- in com.dsla.distributed.WorkerRequestHandlerTest
+[WORKER test-worker] task=3adf215f-50e5-4a65-9ad0-704273c0c9ce mode=FORK_JOIN records=1 successful=true processingMs=0.4451
+[WORKER test-worker] task=e8c76a3f-fe31-4b72-929b-af9386f7e5e7 mode=SEQUENTIAL records=1 successful=true processingMs=0.040601
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.308 s -- in com.dsla.distributed.WorkerRequestHandlerTest
 [INFO] Running com.dsla.distributed.WorkerServerTest
 [WORKER test-server] task=- CONNECTION_FAILED
 [WORKER test-server] task=- CONNECTION_FAILED
-[WORKER test-server] task=1ae8bb08-08e1-4b35-ad99-82db3c80a5da mode=SEQUENTIAL records=2 successful=true processingMs=0.048599
-[WORKER test-server] task=99d2266d-2290-4a32-9a2e-90be88577c28 mode=SEQUENTIAL records=2 successful=true processingMs=0.0513
+[WORKER test-server] task=0258f24a-c4db-438d-b371-ae5996753a60 mode=SEQUENTIAL records=2 successful=true processingMs=0.0503
+[WORKER test-server] task=bfe352e2-22dc-4a90-be49-8c64a9c7b8b8 mode=SEQUENTIAL records=2 successful=true processingMs=0.0942
 [WORKER test-server] task=- PROTOCOL_REJECTED
 [WORKER test-server] task=- PROTOCOL_REJECTED
-[WORKER test-server] task=6c584ab2-f4ca-4f20-b9fa-20b36c657b2b mode=SEQUENTIAL records=2 successful=true processingMs=0.0581
+[WORKER test-server] task=61a249a5-1377-4e22-92f4-1c40e55cc0c5 mode=SEQUENTIAL records=2 successful=true processingMs=0.0477
 [WORKER test-server] task=- PROTOCOL_REJECTED
-[WORKER test-server] task=f1acc1ae-e3a5-463e-a793-c39f6574c2b8 mode=SEQUENTIAL records=2 successful=true processingMs=0.0664
-[WORKER test-server] task=7ca09f70-ceb5-4536-a275-0d539be50ab5 mode=MULTITHREADED records=2 successful=true processingMs=0.4584
-[WORKER test-server] task=aaf9a08e-ff1c-4172-b371-ab8282400b42 mode=FORK_JOIN records=2 successful=true processingMs=0.681101
+[WORKER test-server] task=bce6e87f-16f1-4e0a-9cd3-6324fa71df13 mode=SEQUENTIAL records=2 successful=true processingMs=0.0523
+[WORKER test-server] task=83a2dcb3-8df9-49f6-b950-9d8d8806b844 mode=MULTITHREADED records=2 successful=true processingMs=0.5235
+[WORKER test-server] task=0994181a-8a4e-4758-a91f-142b6619804f mode=FORK_JOIN records=2 successful=true processingMs=1.058
 [WORKER test-server] task=- PROTOCOL_REJECTED
-[WORKER test-server] task=9591455c-6026-4754-a66f-35c10ea68340 mode=SEQUENTIAL records=2 successful=true processingMs=0.0467
-[WORKER test-server] task=75ea9cfe-b517-4a03-b6fb-4ebed3ecee94 mode=FORK_JOIN records=2 successful=true processingMs=0.6777
-[WORKER test-server] task=251d2cd3-c3a1-4d46-a9bd-bb7751a6782c mode=FORK_JOIN records=2 successful=true processingMs=0.8121
-[WORKER test-server] task=e39b5f52-c5fa-406e-a26d-a0af952326d1 mode=FORK_JOIN records=2 successful=true processingMs=0.692399
-[WORKER test-server] task=8348f3ea-e2ba-45c9-b067-9a3549252381 mode=FORK_JOIN records=2 successful=true processingMs=0.921
-[WORKER test-server] task=bc011554-9bbc-4ffd-8a04-26074b3cfc26 mode=FORK_JOIN records=2 successful=true processingMs=1.6919
-[WORKER test-server] task=3b0e561c-5b43-481d-b9f8-f99ada9d5fa5 mode=FORK_JOIN records=2 successful=true processingMs=1.0974
-[WORKER test-server] task=abb14f76-1177-4184-a756-2c5618715a5e mode=FORK_JOIN records=2 successful=true processingMs=1.435
-[WORKER test-server] task=9a3a5043-6d6a-44c4-838e-35d5ee9d8af0 mode=FORK_JOIN records=2 successful=true processingMs=1.764799
-[WORKER test-server] task=5dcabb6b-1897-41fb-838b-71338a41f94a mode=SEQUENTIAL records=2 successful=true processingMs=0.0795
-[WORKER test-server] task=a66618a6-9b31-422f-8ff5-042002c31c38 mode=SEQUENTIAL records=2 successful=true processingMs=0.0491
-[WORKER test-server] task=9d0ffcfc-2891-42a3-ba57-d6970a66e980 mode=SEQUENTIAL records=2 successful=true processingMs=0.0657
-[WORKER test-server] task=86dc391e-6ab4-4e68-8c0c-68e02841aaa4 mode=SEQUENTIAL records=2 successful=true processingMs=0.041201
-[WORKER test-server] task=a018735e-0879-4efd-9b75-42ce742ef335 mode=SEQUENTIAL records=2 successful=true processingMs=0.0366
+[WORKER test-server] task=7b94be55-2402-4292-9c39-bc3ee12a5748 mode=SEQUENTIAL records=2 successful=true processingMs=0.0464
+[WORKER test-server] task=3aaae962-1b78-4dcc-813c-4843f2d5f3e8 mode=FORK_JOIN records=2 successful=true processingMs=0.618399
+[WORKER test-server] task=fbc909d1-2b7a-4487-be60-362c63af1d88 mode=FORK_JOIN records=2 successful=true processingMs=0.8729
+[WORKER test-server] task=32e5ebae-a8dc-483b-ad71-41e22b0690df mode=FORK_JOIN records=2 successful=true processingMs=0.609899
+[WORKER test-server] task=09821b62-4bd4-4e13-b8a3-40a0dd7ae443 mode=FORK_JOIN records=2 successful=true processingMs=1.0889
+[WORKER test-server] task=5b06d057-89d1-4d25-926e-9bf3eb83a90f mode=FORK_JOIN records=2 successful=true processingMs=0.9492
+[WORKER test-server] task=72e1e31e-21a8-4099-aa95-3056ef273fc8 mode=FORK_JOIN records=2 successful=true processingMs=0.9388
+[WORKER test-server] task=437f9533-84e4-43c5-a569-400f7d65751e mode=FORK_JOIN records=2 successful=true processingMs=1.123199
+[WORKER test-server] task=d746d53d-bf22-45ae-8e42-56a679739ef8 mode=FORK_JOIN records=2 successful=true processingMs=1.1426
+[WORKER test-server] task=62684b57-c35e-4e05-a547-b765622977e1 mode=SEQUENTIAL records=2 successful=true processingMs=0.0477
+[WORKER test-server] task=25af5a19-850c-42d6-aa23-6b060e826aa4 mode=SEQUENTIAL records=2 successful=true processingMs=0.0721
+[WORKER test-server] task=084508a1-c8d0-4ae5-a31e-76188e51bf63 mode=SEQUENTIAL records=2 successful=true processingMs=0.046199
+[WORKER test-server] task=e4172611-519d-4a92-a42e-61d1b6c1281e mode=SEQUENTIAL records=2 successful=true processingMs=0.052399
+[WORKER test-server] task=d006e0c6-4f7f-4b42-8db3-809b87b59333 mode=SEQUENTIAL records=2 successful=true processingMs=0.0433
 [WORKER test-server] task=- CONNECTION_TIMEOUT
-[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.534 s -- in com.dsla.distributed.WorkerServerTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.441 s -- in com.dsla.distributed.WorkerServerTest
 [INFO] Running com.dsla.forkjoin.ForkJoinAnalyzerTest
-[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.191 s -- in com.dsla.forkjoin.ForkJoinAnalyzerTest
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.190 s -- in com.dsla.forkjoin.ForkJoinAnalyzerTest
 [INFO] Running com.dsla.forkjoin.ForkJoinConfigurationTest
-[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.dsla.forkjoin.ForkJoinConfigurationTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.dsla.forkjoin.ForkJoinConfigurationTest
 [INFO] Running com.dsla.forkjoin.ForkJoinPartialResultTest
-[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.dsla.forkjoin.ForkJoinPartialResultTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.forkjoin.ForkJoinPartialResultTest
 [INFO] Running com.dsla.forkjoin.ForkJoinPoolManagerTest
-[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.dsla.forkjoin.ForkJoinPoolManagerTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in com.dsla.forkjoin.ForkJoinPoolManagerTest
 [INFO] Running com.dsla.forkjoin.ForkJoinTaskStatisticsTest
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.dsla.forkjoin.ForkJoinTaskStatisticsTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.forkjoin.ForkJoinTaskStatisticsTest
 [INFO] Running com.dsla.forkjoin.LogAnalysisTaskTest
-[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.dsla.forkjoin.LogAnalysisTaskTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in com.dsla.forkjoin.LogAnalysisTaskTest
 [INFO] Running com.dsla.forkjoin.LogClassificationActionTest
-[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.dsla.forkjoin.LogClassificationActionTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in com.dsla.forkjoin.LogClassificationActionTest
 [INFO] Running com.dsla.metrics.ExecutionTimerTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.dsla.metrics.ExecutionTimerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.dsla.metrics.ExecutionTimerTest
 [INFO] Running com.dsla.model.LogEntryTest
 [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in com.dsla.model.LogEntryTest
 [INFO] Running com.dsla.parallel.AnalysisRunnableTest
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.dsla.parallel.AnalysisRunnableTest
 [INFO] Running com.dsla.parallel.AnalysisThreadTest
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.dsla.parallel.AnalysisThreadTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.dsla.parallel.AnalysisThreadTest
 [INFO] Running com.dsla.parallel.LogPartitionerTest
-[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.dsla.parallel.LogPartitionerTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.dsla.parallel.LogPartitionerTest
 [INFO] Running com.dsla.parallel.MultithreadedAnalyzerTest
-[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in com.dsla.parallel.MultithreadedAnalyzerTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.042 s -- in com.dsla.parallel.MultithreadedAnalyzerTest
 [INFO] Running com.dsla.parallel.PartialAnalysisResultTest
 [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.dsla.parallel.PartialAnalysisResultTest
 [INFO] Running com.dsla.parallel.ResultMergerTest
-[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.dsla.parallel.ResultMergerTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.dsla.parallel.ResultMergerTest
 [INFO] Running com.dsla.parallel.ThreadLifecycleManagerTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in com.dsla.parallel.ThreadLifecycleManagerTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.dsla.parallel.ThreadLifecycleManagerTest
 [INFO] Running com.dsla.parser.LogParserTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.dsla.parser.LogParserTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.dsla.parser.LogParserTest
 [INFO] Running com.dsla.Phase2IntegrationTest
 Invalid records skipped: 1
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.dsla.Phase2IntegrationTest
 [INFO] Running com.dsla.producerconsumer.BufferContractTest
 [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in com.dsla.producerconsumer.BufferContractTest
 [INFO] Running com.dsla.producerconsumer.BufferCoordinationTest
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.dsla.producerconsumer.BufferCoordinationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in com.dsla.producerconsumer.BufferCoordinationTest
 [INFO] Running com.dsla.producerconsumer.ProducerConsumerAnalyzerTest
-[INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.238 s -- in com.dsla.producerconsumer.ProducerConsumerAnalyzerTest
+[INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.256 s -- in com.dsla.producerconsumer.ProducerConsumerAnalyzerTest
 [INFO] Running com.dsla.producerconsumer.ProducerConsumerWorkerTest
-[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in com.dsla.producerconsumer.ProducerConsumerWorkerTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.producerconsumer.ProducerConsumerWorkerTest
 [INFO] Running com.dsla.producerconsumer.QueueMessageTest
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.dsla.producerconsumer.QueueMessageTest
 [INFO] Running com.dsla.producerconsumer.WorkerCoordinatorTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.dsla.producerconsumer.WorkerCoordinatorTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.dsla.producerconsumer.WorkerCoordinatorTest
 [INFO] Running com.dsla.reader.LogReaderTest
 Invalid records skipped: 1
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in com.dsla.reader.LogReaderTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.dsla.reader.LogReaderTest
 [INFO] Running com.dsla.ReportGeneratorTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.dsla.ReportGeneratorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in com.dsla.ReportGeneratorTest
 [INFO] Running com.dsla.sequential.SequentialAnalyzerTest
 [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.dsla.sequential.SequentialAnalyzerTest
 [INFO] Running com.dsla.synchronization.ConcurrentFailureMapTest
 [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.036 s -- in com.dsla.synchronization.ConcurrentFailureMapTest
 [INFO] Running com.dsla.synchronization.CounterTest
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in com.dsla.synchronization.CounterTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.068 s -- in com.dsla.synchronization.CounterTest
 [INFO] Running com.dsla.ThreatDetectorTest
-[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.dsla.ThreatDetectorTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.dsla.ThreatDetectorTest
 [INFO] 
 [INFO] Results:
 [INFO] 
@@ -300,8 +300,8 @@ Invalid records skipped: 1
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  12.505 s
-[INFO] Finished at: 2026-12-07T10:16:44+05:00
+[INFO] Total time:  12.654 s
+[INFO] Finished at: 2026-12-07T10:23:51+05:00
 [INFO] ------------------------------------------------------------------------
 ```
 
@@ -309,9 +309,9 @@ Invalid records skipped: 1
 
 | Test class | Tests | Failures | Errors | Skipped | Time (s) |
 |---|---:|---:|---:|---:|---:|
-| WorkerAnalyzerTest | 16 | 0 | 0 | 0 | 0.072 |
-| WorkerRequestHandlerTest | 10 | 0 | 0 | 0 | 0.31 |
-| WorkerServerTest | 18 | 0 | 0 | 0 | 2.534 |
+| WorkerAnalyzerTest | 16 | 0 | 0 | 0 | 0.051 |
+| WorkerRequestHandlerTest | 10 | 0 | 0 | 0 | 0.308 |
+| WorkerServerTest | 18 | 0 | 0 | 0 | 2.441 |
 
 - Worker tests passed: 44
 - Distributed tests passed: 137
@@ -324,9 +324,9 @@ Invalid records skipped: 1
 
 | Worker | Address | Port | Process ID | TCP connected |
 |---|---|---:|---:|---|
-| validation-worker-1 | 127.0.0.1 | 5001 | 33568 | True |
-| validation-worker-2 | 127.0.0.1 | 5002 | 10876 | True |
-| validation-worker-3 | 127.0.0.1 | 5003 | 18868 | True |
+| validation-worker-1 | 127.0.0.1 | 5001 | 40860 | True |
+| validation-worker-2 | 127.0.0.1 | 5002 | 23164 | True |
+| validation-worker-3 | 127.0.0.1 | 5003 | 39636 | True |
 
 ## Worker startup output
 
@@ -337,7 +337,7 @@ Invalid records skipped: 1
  DSLA PHASE 6 - DISTRIBUTED WORKER
 ========================================
 Worker ID: validation-worker-1
-Process ID: 33568
+Process ID: 40860
 Protocol version: 1
 Bind address: 127.0.0.1
 Listening port: 5001
@@ -352,7 +352,6 @@ Security: trusted laboratory network only
 Transport: TCP, no TLS or peer authentication
 WORKER READY
 Press Ctrl+C to stop the worker.
-[WORKER validation-worker-1] task=- PROTOCOL_REJECTED
 ```
 
 ### validation-worker-2
@@ -362,7 +361,7 @@ Press Ctrl+C to stop the worker.
  DSLA PHASE 6 - DISTRIBUTED WORKER
 ========================================
 Worker ID: validation-worker-2
-Process ID: 10876
+Process ID: 23164
 Protocol version: 1
 Bind address: 127.0.0.1
 Listening port: 5002
@@ -377,7 +376,6 @@ Security: trusted laboratory network only
 Transport: TCP, no TLS or peer authentication
 WORKER READY
 Press Ctrl+C to stop the worker.
-[WORKER validation-worker-2] task=- PROTOCOL_REJECTED
 ```
 
 ### validation-worker-3
@@ -387,7 +385,7 @@ Press Ctrl+C to stop the worker.
  DSLA PHASE 6 - DISTRIBUTED WORKER
 ========================================
 Worker ID: validation-worker-3
-Process ID: 18868
+Process ID: 39636
 Protocol version: 1
 Bind address: 127.0.0.1
 Listening port: 5003
@@ -402,7 +400,6 @@ Security: trusted laboratory network only
 Transport: TCP, no TLS or peer authentication
 WORKER READY
 Press Ctrl+C to stop the worker.
-[WORKER validation-worker-3] task=- PROTOCOL_REJECTED
 ```
 
 ## Validation scope
