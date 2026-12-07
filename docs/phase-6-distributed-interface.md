@@ -14,25 +14,27 @@ Existing Phase 1–5 functionality must be preserved.
 
 ## 2. Current implementation status
 
-The versioned binary communication protocol, distributed task
-models, concurrent worker server, executable worker CLI,
-coordinator socket client, worker endpoints, worker registry
-and distributed task partitioner are implemented.
+The versioned binary communication protocol, distributed
+task models, concurrent worker server, executable worker
+CLI, coordinator socket client, worker endpoints, worker
+registry and task partitioner are implemented.
 
-The concurrent distributed scheduler, bounded retry policy,
-worker failure handling, task reassignment and atomic
-duplicate-result acceptance are also implemented.
+The concurrent scheduler, bounded retry policy, worker
+failure handling, task reassignment and atomic duplicate
+result acceptance are implemented.
 
-The scheduler returns complete ordered task responses and
-measured attempt telemetry after successful execution.
+The production distributed result aggregator, global
+threat detection, execution configuration, distributed
+analyzer and coordinator CLI are implemented.
 
-Independent localhost validation covers healthy worker
-processing, worker unavailability, explicit remote rejection
-and retry exhaustion.
+Independent localhost validation covers complete
+structured security equivalence, attacks spanning
+workers, worker unavailability, remote processing
+rejection and retry exhaustion.
 
-Production distributed result aggregation, complete global
-security equivalence, the final coordinator CLI and real
-two-computer LAN testing remain subsequent development stages.
+Complete large-dataset experiments, real two-computer
+LAN testing, centralized README updates and final
+repository integration remain subsequent stages.
 
 
 ## 3. Network log conversion
@@ -825,3 +827,77 @@ The scheduler returns responses in original task order; telemetry is ordered by 
 - [Actual scheduler validation](phase-6-arqam-scheduler-validation.md)
 
 At-most-once result acceptance is run-local and in-memory. Remote computation may repeat after a lost response. No durable exactly-once execution, global scheduling deadline, heartbeat monitoring or cryptographic peer authentication is claimed. The independent-worker validation is restricted to authorized localhost experiments.
+
+## 30. Distributed execution configuration
+
+Package: `com.dsla.distributed.analysis`.
+
+```java
+DistributedConfiguration config = new DistributedConfiguration(
+    1024, ProcessingMode.FORK_JOIN, 4, 128, 5, 3,
+    new RetryPolicy(3, 50), 2000, 15000, 30000
+);
+```
+
+Constructor order: partition size, worker processing mode, worker parallelism, recursive task threshold, security failure threshold, maximum coordinator concurrency, retry policy, connection timeout, read timeout and operation timeout. Timeouts are in milliseconds. Defaults are the values above. Registry endpoints must be configured separately. The security threshold belongs to configuration, not the reader-invalid argument.
+
+## 31. Production distributed analyzer
+
+Imports: `DistributedConfiguration`, `DistributedAnalyzer`, `DistributedExecutionResult` and `DistributedResultAggregator` are in `com.dsla.distributed.analysis`; `WorkerRegistry` is in `com.dsla.distributed.coordinator`; `ProcessingMode` is in `com.dsla.distributed.model`; `RetryPolicy` and `ScheduleResult` are in `com.dsla.distributed.scheduler`.
+
+```java
+WorkerRegistry registry = WorkerRegistry.parse(
+    "arqam-worker-a@127.0.0.1:5001,arqam-worker-b@127.0.0.1:5002"
+);
+DistributedAnalyzer analyzer = new DistributedAnalyzer(config, registry);
+DistributedExecutionResult execution = analyzer.execute(logs, readerInvalidRecords);
+AnalysisResult result = execution.securityResult();
+```
+
+`execute(logs)` assumes zero reader-invalid rows. `analyze(logs)` and `analyze(logs, readerInvalidRecords)` return the existing AnalysisResult. All execution methods may throw IOException or InterruptedException. TaskExecutionException extends IOException and exposes exhausted task UUID and attempt history. Local configuration/invariant violations may throw unchecked exceptions. A successful partial analysis is not returned after exhaustion. Sequential reuse is supported; do not invoke the same analyzer concurrently.
+
+## 32. Aggregation contract
+
+```java
+DistributedResultAggregator.Aggregation aggregation =
+    new DistributedResultAggregator().aggregate(
+        tasks, schedule.responses(), logs.size(), readerInvalidRecords, config.failureThreshold());
+```
+
+The input responses must be the complete successful scheduler response list in original task order. The aggregator rechecks complete partition coverage, successful response identities/ranges/modes, matching thresholds and record counts. It rejects repeated or missing response entries. Worker identity verification belongs to the scheduler/client. It merges remote counts/maps and uses the existing ThreatDetector on original failed-event history because protocol version 1 lacks timestamps. The detector's failed count and maps must match the remote reduction. Reader-invalid rows are added once. It exposes `securityResult()`, `mergedStatistics()`, `mergeNanos()` and `globalDetectionNanos()`.
+
+## 33. Execution and benchmark telemetry
+
+`DistributedExecutionResult` exposes:
+
+- `configuration()`, `securityResult()`, `mergedStatistics()`, `schedule()`
+- `readerInvalidRecords()`, `inputRecords()`, `taskCount()`
+- `partitionNanos()`, `mergeNanos()`, `globalDetectionNanos()`, `totalExecutionNanos()`
+- `partitionMilliseconds()`, `schedulingMilliseconds()`, `mergeMilliseconds()`, `globalDetectionMilliseconds()`, `aggregationMilliseconds()`, `totalExecutionMilliseconds()`
+
+`execution.schedule()` provides actual retries, reassignments, failed attempts, successful worker IDs, peak concurrent exchanges, duplicate response count, accepted responses and attempt telemetry as documented in Sections 26-28. Input-record count excludes reader-rejected rows. AnalysisResult retains mutable methods for backward compatibility; treat completed results as read-only.
+
+For comparable benchmarks, load the dataset once, keep the same input and threshold for all modes, time the complete execute operation, and use the existing ResultValidator outside the measured interval:
+
+```java
+AnalysisResult expected = new SequentialAnalyzer(config.failureThreshold()).analyze(logs, readerInvalidRecords);
+new ResultValidator().requireMatch(expected, execution.securityResult());
+```
+
+Do not use worker processing duration alone as end-to-end runtime; do not merge individual attempt results. Optional sequential verification and report writing are outside the analyzer's execution timing. The coordinator's global failed-event pass is included. No speedup or exactly-once computation is implied by these APIs.
+
+## 34. Production coordinator CLI
+
+```powershell
+$registry = "arqam-worker-a@127.0.0.1:5001,arqam-worker-b@127.0.0.1:5002"
+java -cp java/target/classes com.dsla.distributed.cli.CoordinatorMain --dataset datasets/sample/auth_sample.csv --workers $registry --mode FORK_JOIN --partition-size 16 --verify --attempts
+```
+
+Workers must already be running with matching identities. Use `--help` for all settings. `--verify` enables full structured sequential equivalence verification; without it, the CLI does not claim a reference comparison. `--report <path>` exports the security report after successful analysis/verification. The CLI returns nonzero on uncaught failure and does not print the success marker. Use a fresh output path for failure tests so previous reports cannot be mistaken for new output.
+
+## 35. Integration validation and limitations
+
+- [Integration implementation](phase-6-arqam-integration-implementation.md)
+- [Actual integration validation](phase-6-arqam-integration-validation.md)
+
+The validation stage uses actual independent JVMs on localhost and compares all structured security fields. Run-local at-most-once result acceptance is preserved. Protocol v1 remains restricted to trusted laboratory networks; there is no TLS, cryptographic authentication or Byzantine-worker protection. Real LAN and large-dataset performance experiments remain pending.
