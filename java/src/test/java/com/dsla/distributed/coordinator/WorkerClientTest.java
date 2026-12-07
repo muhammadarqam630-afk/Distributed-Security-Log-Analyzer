@@ -31,7 +31,21 @@ import static org.junit.jupiter.api.Assertions.*;
 class WorkerClientTest {
 
     private static final InetAddress LOCAL =
-            InetAddress.getLoopbackAddress();
+            ipv4Loopback();
+
+    private static InetAddress ipv4Loopback() {
+
+        try {
+
+            return InetAddress.getByAddress(
+                    new byte[]{127, 0, 0, 1}
+            );
+
+        } catch (java.net.UnknownHostException e) {
+
+            throw new IllegalStateException(e);
+        }
+    }
 
     private static final String WORKER_ID =
             "client-test-worker";
@@ -892,4 +906,40 @@ class WorkerClientTest {
             peer.awaitSuccess();
         }
     }
+
+    @Test
+    void exchangesUsingRegisteredEndpoint()
+            throws Exception {
+
+        try (WorkerServer server = worker(4)) {
+
+            server.start();
+
+            var endpoint =
+                    new com.dsla.distributed.model.WorkerEndpoint(
+                            WORKER_ID,
+                            LOCAL.getHostAddress(),
+                            server.port()
+                    );
+
+            var originalTask = task();
+
+            var response = client().exchange(
+                    endpoint,
+                    originalTask
+            );
+
+            assertTrue(response.successful());
+
+            assertTrue(
+                    response.matchesTask(originalTask)
+            );
+
+            assertEquals(
+                    statistics(),
+                    response.statistics()
+            );
+        }
+    }
 }
+
