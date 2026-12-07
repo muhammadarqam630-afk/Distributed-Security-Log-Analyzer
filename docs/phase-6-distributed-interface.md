@@ -233,3 +233,117 @@ A successful distributed execution must contain no missing or duplicated accepte
 - [Actual protocol test results](phase-6-arqam-protocol-test-results.md)
 
 Worker server and coordinator interface details will be added after their implementation is verified.
+
+## 13. Implemented worker processing interface
+
+```java
+WorkerAnalyzer analyzer = new WorkerAnalyzer(4);
+
+PartialStatistics statistics = analyzer.analyze(task);
+```
+
+The constructor argument specifies the maximum permitted task parallelism.
+
+The analyze method may throw InterruptedException or reject unsupported task configurations.
+
+The supported processing modes are SEQUENTIAL, MULTITHREADED and FORK_JOIN.
+
+## 14. Implemented worker request handler
+
+```java
+WorkerRequestHandler handler =
+    new WorkerRequestHandler(
+        "worker-a",
+        analyzer,
+        15000
+    );
+```
+
+The handler processes one task per connected socket:
+
+```java
+WorkerRequestHandler.Outcome outcome =
+    handler.handle(socket);
+```
+
+The handler owns and closes the supplied socket.
+
+Available outcomes are SUCCESS, TASK_FAILED, PROTOCOL_REJECTED, CONNECTION_TIMEOUT, CONNECTION_FAILED and INTERRUPTED.
+
+## 15. Implemented worker server
+
+```java
+WorkerServer server = new WorkerServer(
+    "worker-a",
+    InetAddress.getLoopbackAddress(),
+    5001,
+    2,
+    8,
+    4,
+    15000,
+    30000,
+    5000
+);
+
+server.start();
+```
+
+Constructor arguments:
+
+| Argument | Meaning |
+|---|---|
+| Worker ID | Worker identifier returned in responses |
+| Bind address | Explicit listening address |
+| Port | TCP listening port; zero requests automatic allocation |
+| Handler count | Maximum concurrent connection handlers |
+| Queue capacity | Maximum queued connections |
+| Maximum parallelism | Local task-processing limit |
+| Read timeout | Socket read inactivity timeout in milliseconds |
+| Connection deadline | Maximum socket lifetime in milliseconds |
+| Shutdown grace | Graceful shutdown period in milliseconds |
+
+Available lifecycle methods:
+
+- `start()`
+- `port()`
+- `workerId()`
+- `isRunning()`
+- `awaitStopped()`
+- `snapshot()`
+- `close()`
+- `isTerminated()`
+
+WorkerServer implements AutoCloseable and is single-use.
+
+The snapshot exposes accepted connections, successful tasks, failed connections, rejected connections, malformed protocol messages, read timeouts, deadline closures, active handlers, peak handlers, queued connections and open connections.
+
+Snapshot counters are diagnostic and may be observed while updates are in progress.
+
+## 16. Worker CLI
+
+```powershell
+java -cp java/target/classes com.dsla.distributed.cli.WorkerMain 127.0.0.1 5001 worker-a 2 8 4 15000 30000 5000
+```
+
+Independent workers must use different listening ports on the same computer.
+
+For authorized LAN deployment, bind to the appropriate actual local network address.
+
+Do not use public internet exposure.
+
+## 17. Coordinator integration requirements
+
+The coordinator must open a connection, send exactly one task frame, read exactly one response frame and close the connection.
+
+It must validate the response UUID, assigned range, mode, success flag and result invariants.
+
+The same task identifier must be preserved during retries.
+
+Connection failure or deadline expiry must never be interpreted as successful analysis.
+
+The coordinator's retry scheduler and duplicate-result prevention remain upcoming implementation components.
+
+## 18. Worker validation evidence
+
+- [Worker implementation documentation](phase-6-arqam-worker-implementation.md)
+- [Actual worker validation results](phase-6-arqam-worker-validation.md)
