@@ -1,4 +1,4 @@
-34param(
+param(
     [Parameter(Mandatory=$true)]
     [ValidateSet('Healthy','Offline','Rejected','Exhausted','Finalize')]
     [string]$Scenario,
