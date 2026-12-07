@@ -14,11 +14,16 @@ Existing Phase 1–5 functionality must be preserved.
 
 ## 2. Current implementation status
 
-The communication models and binary codec are implemented in the distributed package.
 
-The worker server, coordinator client and distributed scheduler are subsequent development components.
+The versioned communication protocol, binary message codec, distributed task models, partial statistics, worker request handler, concurrent worker server and executable worker CLI are implemented.
 
-The public interfaces in Sections 3–8 are the implemented protocol foundation. Section 9 describes the intended integration interfaces, which are subject to final implementation verification.
+The coordinator socket client, worker endpoint model, worker registry and distributed task partitioner are also implemented.
+
+Independent localhost worker JVMs have been used for practical communication validation with sequential, multithreaded and Fork/Join processing modes.
+
+The production concurrent scheduler, automatic retries, task reassignment, production duplicate-result prevention, global security aggregation and final distributed analyzer remain subsequent development components.
+
+The implemented APIs documented below are available for team integration. Upcoming interfaces remain subject to implementation and automated testing.</WritingBlock>
 
 ## 3. Network log conversion
 
@@ -347,3 +352,423 @@ The coordinator's retry scheduler and duplicate-result prevention remain upcomin
 
 - [Worker implementation documentation](phase-6-arqam-worker-implementation.md)
 - [Actual worker validation results](phase-6-arqam-worker-validation.md)
+
+## 19. Implemented coordinator socket client
+
+**Package:** `com.dsla.distributed.coordinator`
+
+The WorkerClient establishes TCP connections with independent worker processes, sends distributed tasks and receives validated responses.
+
+### Client configuration
+
+```java
+WorkerClient client = new WorkerClient(
+    2000,
+    15000,
+    30000
+);
+```
+
+The constructor arguments specify:
+
+1. Connection timeout in milliseconds.
+2. Read inactivity timeout in milliseconds.
+3. Overall operation deadline in milliseconds.
+
+The default constructor uses the same configuration.
+
+### Communication using a registered endpoint
+
+```java
+TaskResponse response =
+    client.exchange(endpoint, task);
+```
+
+### Communication using a resolved socket address
+
+```java
+TaskResponse response =
+    client.exchange(
+        socketAddress,
+        expectedWorkerId,
+        task
+    );
+```
+
+Both operations may throw IOException or InterruptedException.
+
+ProtocolException and SocketTimeoutException are specialized IOException types.
+
+A valid unsuccessful TaskResponse represents a structured remote processing failure.
+
+The caller must inspect the successful flag before accepting the returned statistics.
+
+WorkerClient does not automatically retry requests.
+
+### Available configuration methods
+
+- `connectTimeoutMs()`
+- `readTimeoutMs()`
+- `operationTimeoutMs()`
+
+### Response validation
+
+The client verifies:
+
+- Task UUID.
+- Original starting record index.
+- Assigned record count.
+- Requested processing mode.
+- Expected worker identifier.
+- Protocol-level response invariants.
+
+Worker identity verification is an application-level consistency check rather than cryptographic authentication.
+
+## 20. Worker endpoint configuration
+
+**Package:** `com.dsla.distributed.model`
+
+WorkerEndpoint represents an immutable and validated worker identity, IPv4 address and TCP port.
+
+### Direct construction
+
+```java
+WorkerEndpoint endpoint =
+    new WorkerEndpoint(
+        "arqam-worker-a",
+        "127.0.0.1",
+        5001
+    );
+```
+
+### Configuration parsing
+
+```java
+WorkerEndpoint endpoint =
+    WorkerEndpoint.parse(
+        "arqam-worker-a@127.0.0.1:5001"
+    );
+```
+
+The supported configuration format is:
+
+`worker-id@IPv4-address:port`
+
+### Available methods
+
+- `workerId()`
+- `host()`
+- `port()`
+- `socketAddress()`
+- `addressKey()`
+- `toString()`
+
+### Validation requirements
+
+- Worker identifiers must contain between 1 and 64 permitted characters.
+- IPv4 addresses must contain four valid numeric components.
+- TCP ports must be between 1 and 65535.
+- Unspecified and multicast addresses are rejected.
+- Ambiguous IPv4 components with leading zeros are rejected.
+
+The current implementation supports numeric IPv4 addresses.
+
+Hostname-based and IPv6 configurations are not implemented in this stage.
+
+The expected worker identifier must exactly match the identifier returned by WorkerMain.
+
+## 21. Worker registry
+
+**Package:** `com.dsla.distributed.coordinator`
+
+WorkerRegistry maintains an immutable and ordered collection of configured worker endpoints.
+
+### Registry creation
+
+```java
+WorkerRegistry registry =
+    WorkerRegistry.parse(
+        "arqam-worker-a@127.0.0.1:5001,"
+        + "arqam-worker-b@127.0.0.1:5002,"
+        + "arqam-worker-c@127.0.0.1:5003"
+    );
+```
+
+Alternatively, construct the registry using a list of WorkerEndpoint objects.
+
+```java
+WorkerRegistry registry =
+    new WorkerRegistry(endpoints);
+```
+
+### Available methods
+
+| Method | Responsibility |
+|---|---|
+| `endpoints()` | Return immutable endpoint list |
+| `size()` | Return registered worker count |
+| `get(index)` | Retrieve worker by index |
+| `containsWorker(workerId)` | Check registered worker identity |
+| `requireWorker(workerId)` | Retrieve worker by identifier |
+| `cyclicEndpoint(index)` | Select worker cyclically |
+
+### Registry constraints
+
+- Minimum registered workers: 1.
+- Maximum registered workers: 64.
+- Duplicate worker identifiers are rejected.
+- Duplicate network endpoints are rejected.
+- Registration order is preserved.
+- External modification of the registry is prevented.
+
+### Cyclic selection example
+
+| Task index | Selected worker |
+|---:|---|
+| 0 | Worker A |
+| 1 | Worker B |
+| 2 | Worker C |
+| 3 | Worker A |
+| 4 | Worker B |
+| 5 | Worker C |
+
+Registry membership represents configuration rather than verified network availability.
+
+Cyclic selection is not a complete dynamic load-balancing strategy.
+
+## 22. Distributed task partitioning
+
+**Package:** `com.dsla.distributed.scheduler`
+
+TaskPartitioner divides authentication-log records into contiguous, non-overlapping distributed tasks.
+
+### Creating distributed tasks
+
+```java
+List<DistributedTask> tasks =
+    TaskPartitioner.partition(
+        logs,
+        1024,
+        ProcessingMode.FORK_JOIN,
+        4,
+        128,
+        5
+    );
+```
+
+### Method parameters
+
+| Parameter | Meaning |
+|---|---|
+| logs | Original input-list records |
+| 1024 | Distributed partition size |
+| ProcessingMode.FORK_JOIN | Worker processing mode |
+| 4 | Worker-side parallelism |
+| 128 | Recursive Fork/Join threshold |
+| 5 | Security failure threshold |
+
+### Partitioning guarantees
+
+- Unique task identifiers.
+- Contiguous record ranges.
+- Preservation of original record ordering.
+- No missing record positions.
+- No overlapping record ranges.
+- Preservation of null and malformed input-list records.
+- Preservation of requested processing configuration.
+- Immutable returned task list.
+
+The maximum supported partition size is 4096 records.
+
+Empty datasets produce no remote tasks.
+
+Reader-rejected CSV records remain separately accounted for at the coordinator.
+
+### Coverage verification
+
+```java
+TaskPartitioner.verifyCoverage(
+    tasks,
+    logs.size()
+);
+```
+
+This verification checks complete ordered range coverage and unique task identifiers.
+
+It rejects missing, duplicated, overlapping and incorrectly ordered task definitions.
+
+### Partitioning example
+
+For 112 input records and a partition size of 30:
+
+| Task | Start index | Exclusive end index | Records |
+|---|---:|---:|---:|
+| 1 | 0 | 30 | 30 |
+| 2 | 30 | 60 | 30 |
+| 3 | 60 | 90 | 30 |
+| 4 | 90 | 112 | 22 |
+| Total | | | 112 |
+
+## 23. Scheduler integration requirements
+
+The upcoming production distributed scheduler must:
+
+- Preserve original task identifiers and contents during retries.
+- Execute distributed tasks using bounded concurrency.
+- Apply bounded retry attempts.
+- Distinguish remote processing failures from communication failures.
+- Reassign eligible failed tasks to alternative workers.
+- Prevent duplicate accepted responses.
+- Validate successful responses before aggregation.
+- Record actual worker assignments and attempt outcomes.
+- Handle unavailable worker processes.
+- Preserve complete record coverage.
+- Release communication and scheduling resources.
+- Fail explicitly when complete task coverage cannot be established.
+
+Remote execution may occur more than once when communication fails after worker processing.
+
+However, each task result must be accepted and aggregated at most once by the coordinator.
+
+Cyclic worker selection must not be treated as a complete dynamic load-balancing or worker-health monitoring strategy.
+
+The production scheduler and retry mechanisms remain subsequent development components.
+
+## 24. Practical communication probe
+
+An executable validation utility is available at:
+
+`com.dsla.distributed.coordinator.WorkerClientProbe`
+
+### Source file
+
+`java/src/test/java/com/dsla/distributed/coordinator/WorkerClientProbe.java`
+
+The probe is compiled into the Maven test classes directory.
+
+### Application compilation
+
+```powershell
+mvn -f java/pom.xml clean package
+```
+
+Complete compilation before starting independent worker processes.
+
+### Start Worker A
+
+Execute in a separate PowerShell terminal:
+
+```powershell
+java -cp java/target/classes com.dsla.distributed.cli.WorkerMain 127.0.0.1 5001 arqam-worker-a
+```
+
+### Start Worker B
+
+Execute in another PowerShell terminal:
+
+```powershell
+java -cp java/target/classes com.dsla.distributed.cli.WorkerMain 127.0.0.1 5002 arqam-worker-b
+```
+
+### Start Worker C
+
+Execute in another PowerShell terminal:
+
+```powershell
+java -cp java/target/classes com.dsla.distributed.cli.WorkerMain 127.0.0.1 5003 arqam-worker-c
+```
+
+All workers must display WORKER READY before coordinator execution.
+
+### Coordinator configuration
+
+```powershell
+$cp = "java/target/classes;java/target/test-classes"
+
+$registry = "arqam-worker-a@127.0.0.1:5001,arqam-worker-b@127.0.0.1:5002,arqam-worker-c@127.0.0.1:5003"
+```
+
+### Sequential remote processing
+
+```powershell
+java -cp $cp com.dsla.distributed.coordinator.WorkerClientProbe datasets/sample/auth_sample.csv $registry SEQUENTIAL 16
+```
+
+### Multithreaded remote processing
+
+```powershell
+java -cp $cp com.dsla.distributed.coordinator.WorkerClientProbe datasets/sample/auth_sample.csv $registry MULTITHREADED 16
+```
+
+### Fork/Join remote processing
+
+```powershell
+java -cp $cp com.dsla.distributed.coordinator.WorkerClientProbe datasets/sample/auth_sample.csv $registry FORK_JOIN 16
+```
+
+### Automated practical validation
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\validate-phase6-coordinator.ps1"
+```
+
+### Validation responsibilities
+
+The communication probe verifies:
+
+- Complete original record coverage.
+- Successful communication with independent worker JVMs.
+- Correct task and worker identities.
+- Unique accepted task responses.
+- Individual remote partition statistics.
+- Combined partial statistics.
+- Equivalence with sequential statistical analysis.
+
+The probe dispatches tasks sequentially.
+
+It is not the production concurrent distributed coordinator.
+
+Probe loop durations include local correctness verification and must not be interpreted as controlled distributed performance measurements.
+
+Stop all independent worker processes using Ctrl+C after completing validation.
+
+## 25. Coordinator validation evidence
+
+### Implementation documentation
+
+[Coordinator client and distributed task partitioning implementation](phase-6-arqam-coordinator-implementation.md)
+
+### Actual execution results
+
+[Actual coordinator validation results](phase-6-arqam-coordinator-validation.md)
+
+### Automated test coverage
+
+| Test class | Tests |
+|---|---:|
+| WorkerClientTest | 20 |
+| WorkerEndpointTest | 10 |
+| WorkerRegistryTest | 13 |
+| TaskPartitionerTest | 18 |
+| Total new coordinator tests | 61 |
+
+The validation targets for this development stage are:
+
+- 198 dedicated Phase 6 automated tests.
+- 576 combined regression tests.
+- Three independent localhost worker JVMs.
+- Nine practical communication configurations.
+- Complete partial statistical equivalence.
+- Zero missing or duplicated accepted task responses in the probe.
+
+Actual execution outcomes and measured durations are recorded in the linked validation report.
+
+### Remaining implementation requirements
+
+Production concurrent scheduling, bounded retries, task reassignment, worker failure handling, duplicate-result prevention, complete structured global security aggregation and real two-computer LAN validation remain upcoming development stages.
+
+### Security limitations
+
+Protocol version 1 does not provide TLS encryption or cryptographically authenticated worker identities.
+
+Communication must remain restricted to localhost or authorized laboratory networks using synthetic authentication-log datasets.
