@@ -1,6 +1,6 @@
 
 package com.dsla.distributed.coordinator;
-
+import com.dsla.distributed.model.WorkerEndpoint;
 import com.dsla.distributed.model.DistributedTask;
 import com.dsla.distributed.model.TaskResponse;
 
@@ -96,7 +96,20 @@ public final class WorkerClient {
 
         return operationTimeoutMs;
     }
+public TaskResponse exchange(
+        WorkerEndpoint endpoint,
+        DistributedTask task)
+        throws IOException,
+               InterruptedException {
 
+    Objects.requireNonNull(endpoint);
+
+    return exchange(
+            endpoint.socketAddress(),
+            endpoint.workerId(),
+            task
+    );
+}
     public TaskResponse exchange(
             InetSocketAddress endpoint,
             String expectedWorkerId,
