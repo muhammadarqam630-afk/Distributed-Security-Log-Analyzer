@@ -14,28 +14,7 @@ Existing Phase 1–5 functionality must be preserved.
 
 ## 2. Current implementation status
 
-The versioned binary communication protocol, distributed
-task models, concurrent worker server, executable worker
-CLI, coordinator socket client, worker endpoints, worker
-registry and task partitioner are implemented.
-
-The concurrent scheduler, bounded retry policy, worker
-failure handling, task reassignment and atomic duplicate
-result acceptance are implemented.
-
-The production distributed result aggregator, global
-threat detection, execution configuration, distributed
-analyzer and coordinator CLI are implemented.
-
-Independent localhost validation covers complete
-structured security equivalence, attacks spanning
-workers, worker unavailability, remote processing
-rejection and retry exhaustion.
-
-Complete large-dataset experiments, real two-computer
-LAN testing, centralized README updates and final
-repository integration remain subsequent stages.
-
+Arqam's TCP protocol, worker server, coordinator client, partitioner, scheduler, retry and result ledger, global aggregation, production analyzer and CLI are implemented. Saved validation covers localhost integration, large datasets and physical LAN execution and recovery. Existing public API sections are retained. Mahnoor's separate optimization and benchmarking integration remains subject to her own development and validation.
 
 ## 3. Network log conversion
 
@@ -901,3 +880,11 @@ Workers must already be running with matching identities. Use `--help` for all s
 - [Actual integration validation](phase-6-arqam-integration-validation.md)
 
 The validation stage uses actual independent JVMs on localhost and compares all structured security fields. Run-local at-most-once result acceptance is preserved. Protocol v1 remains restricted to trusted laboratory networks; there is no TLS, cryptographic authentication or Byzantine-worker protection. Real LAN and large-dataset performance experiments remain pending.
+
+<!-- BEGIN DSLA-ARQAM-LAN -->
+## 36. Physical LAN validation and integration handoff
+
+The existing configuration, scheduler, analyzer and coordinator APIs in Sections 19-35 remain unchanged. The Arqam implementation has recorded localhost large-dataset validation and two-computer LAN execution and recovery evidence. See [final implementation index](phase-6-arqam-final.md) and [LAN validation report](phase-6-arqam-lan-validation.md).
+
+Mahnoor can use DistributedAnalyzer.execute(logs, readerInvalidRecords) and DistributedExecutionResult for controlled benchmarking. Compare equivalent timing boundaries, exclude optional reference verification from measured analyzer time, and retain the global detection cost. Fixed retry rotation and one exchange per endpoint are current scheduler constraints; adaptive allocation is not implied. Existing worker IDs must match the registry. Do not expose the unauthenticated protocol publicly.
+<!-- END DSLA-ARQAM-LAN -->
