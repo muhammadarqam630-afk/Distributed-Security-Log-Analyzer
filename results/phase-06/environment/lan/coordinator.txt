@@ -1,0 +1,81 @@
+﻿===== DSLA PHASE 6 EXPERIMENTAL ENVIRONMENT =====
+Topology: lan
+Role: coordinator
+Recorded: 2026-12-08 16:36:22
+
+===== COMPUTER INFORMATION =====
+
+
+Manufacturer              : Dell Inc.
+Model                     : Latitude 5490
+NumberOfProcessors        : 1
+NumberOfLogicalProcessors : 8
+RAM_GB                    : 7.86
+
+
+
+
+
+===== PROCESSOR =====
+
+
+Name                      : Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz
+NumberOfCores             : 4
+NumberOfLogicalProcessors : 8
+MaxClockSpeed             : 1896
+
+
+
+
+
+===== OPERATING SYSTEM =====
+
+
+Caption        : Microsoft Windows 11 Pro
+Version        : 10.0.26300
+OSArchitecture : 64-bit
+
+
+
+
+
+===== JAVA VERSION =====
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+
+===== MAVEN VERSION =====
+Apache Maven 3.10.2 (61b8bc355f4c4325463c22aa9afe4e7811a290f8)
+Maven home: C:\maven
+Java version: 17.0.21.1, vendor: Eclipse Adoptium, runtime: C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot
+Default locale: en_US, platform encoding: Cp1252, time zone: Europe/Minsk
+OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
+
+===== NETWORK PROFILE =====
+
+
+InterfaceAlias   : Wi-Fi
+NetworkCategory  : Private
+IPv4Connectivity : Internet
+IPv6Connectivity : NoTraffic
+
+
+
+
+
+===== ACTIVE NETWORK ADAPTERS =====
+
+Name  InterfaceDescription                Status LinkSpeed
+----  --------------------                ------ ---------
+Wi-Fi Intel(R) Dual Band Wireless-AC 8265 Up     585 Mbps 
+
+
+
+
+===== GIT BRANCH =====
+mahnoor/phase-6-benchmarking
+
+===== GIT COMMIT HASH =====
+9ab8d4091a8254e58de650100d9c19d097b863fd
+
+===== END OF ENVIRONMENT REPORT =====

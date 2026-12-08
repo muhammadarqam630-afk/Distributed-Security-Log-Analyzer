@@ -1,0 +1,23 @@
+﻿===== LOCALHOST BENCHMARK VALIDATION =====
+Recorded: 12/08/2026 12:12:16
+Configurations: 126
+Summary files: 126
+Raw files: 126
+Attempt files: 126
+Summary rows: 630
+Measured executions: 3150
+Invalid summary results: 0
+Invalid raw results: 0
+
+===== EXECUTION MODE COVERAGE =====
+
+Name              Count
+----              -----
+SEQUENTIAL          630
+MULTITHREADED       630
+PRODUCER_CONSUMER   630
+FORK_JOIN           630
+DISTRIBUTED         630
+
+
+

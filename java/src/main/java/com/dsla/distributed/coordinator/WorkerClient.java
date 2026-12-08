@@ -1,4 +1,3 @@
-
 package com.dsla.distributed.coordinator;
 import com.dsla.distributed.model.WorkerEndpoint;
 import com.dsla.distributed.model.DistributedTask;
@@ -53,9 +52,9 @@ public final class WorkerClient {
         );
     }
 
-    // Package-private constructor for controlled
+    // Socket factory constructor for instrumentation and controlled
     // connection-failure testing.
-    WorkerClient(
+    public WorkerClient(
             int connectTimeoutMs,
             int readTimeoutMs,
             int operationTimeoutMs,

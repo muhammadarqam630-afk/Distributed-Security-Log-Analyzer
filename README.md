@@ -741,3 +741,94 @@ Stop the worker with Ctrl+C. Use only synthetic datasets and authorized private 
 
 See the [Phase 6 implementation and validation index](docs/phase-6-arqam-final.md), [physical LAN report](docs/phase-6-arqam-lan-validation.md), and [shared API contract](docs/phase-6-distributed-interface.md). This section describes Arqam's contribution, not completion of Mahnoor's independent benchmarking work or later MPI/CUDA stages.
 <!-- END DSLA-ARQAM-PHASE6 -->
+## Phase 6 — Distributed Computing and Network Optimization
+
+### Contributors
+
+- Muhammad Arqam — Distributed computing architecture and production implementation.
+- Mahnoor Fatima — Distributed optimization, network benchmarking, performance analysis and application integration.
+
+### Overview
+
+Phase 6 extends the Distributed Security Log Analyzer into a Java TCP-based distributed computing system. Authentication logs can be partitioned and processed across multiple worker processes running on the same computer or different physical computers connected through a LAN.
+
+### Implemented Features
+
+- TCP-based coordinator-worker architecture.
+- Distributed task partitioning.
+- Binary communication protocol.
+- Global result aggregation and threat detection.
+- Equal and weighted workload allocation.
+- Heterogeneous worker capacity calibration.
+- Worker-local sequential processing.
+- Worker-local multithreaded processing.
+- Worker-local Fork/Join processing.
+- Network latency and throughput measurement.
+- Communication and coordination overhead analysis.
+- Distributed speedup and efficiency calculation.
+- Worker-based and thread-based efficiency.
+- Workload imbalance analysis.
+- Worker retry and task reassignment mechanisms.
+- Duplicate-result prevention.
+- Bounded failure handling.
+- Resumable benchmark execution.
+- Automated distributed integration and fault tolerance tests.
+
+### Processing Modes
+
+The benchmarking framework compares five processing approaches:
+
+| Mode | Description |
+|---|---|
+| Sequential | Single-threaded local execution |
+| Multithreaded | Parallel processing using Java threads |
+| Producer–Consumer | Concurrent processing using bounded queues |
+| Fork/Join | Recursive task decomposition and work stealing |
+| Distributed | TCP-based processing across multiple workers |
+
+### Experimental Results
+
+| Measurement | Completed |
+|---|---:|
+| Network measurements | 360 |
+| Localhost benchmark configurations | 126 |
+| Real LAN benchmark configurations | 84 |
+| Total benchmark configurations | 210 |
+| Measured benchmark executions | 5,250 |
+| Performance summary rows | 1,050 |
+| Reported security result mismatches | 0 |
+| Physical computers used for LAN experiments | 2 |
+
+The benchmark framework uses JVM warm-up iterations, repeated measurements and median execution times to support consistent performance comparisons.
+
+### Benchmark Recovery
+
+During the real LAN benchmark, an unexpected retry interrupted one configuration. Resumable benchmark execution was implemented to preserve previously completed configurations and continue the remaining experiments.
+
+All 84 LAN configurations were subsequently completed.
+
+### Documentation and Results
+
+- [Phase 6 Benchmarking Documentation](docs/phase-06-benchmarking.md)
+- [Production Integration Contract](docs/phase-06-integration-contract.md)
+- [Network Performance Summary](results/phase-06/network-summary.csv)
+- [Combined Performance Summary](results/phase-06/combined-summary.csv)
+- [Raw Benchmark Measurements](results/phase-06/combined-raw.csv)
+- [Distributed Configurations](results/phase-06/distributed-configurations.csv)
+- [Localhost Validation](results/phase-06/localhost/validation.txt)
+- [LAN Validation](results/phase-06/lan/validation.txt)
+- [LAN Benchmark Recovery](results/phase-06/lan/recovery.md)
+- [Performance Graphs](results/phase-06/graphs/)
+- [Automated Test Results](results/phase-06/test-results.txt)
+
+### Experimental Limitations
+
+Separate manual fault tolerance experiments and physical worker disconnection experiments were omitted from the revised experimental scope. Automated fault tolerance tests remain part of the implementation.
+
+The remote worker hardware environment report could not be transferred from Arqam's computer. The localhost and LAN coordinator environment reports remain available.
+
+Distributed computing performance depends on dataset size, network latency, serialization costs, worker capacity, communication overhead and local processing parallelism. Distributed execution does not necessarily outperform sequential execution for every workload.
+
+### Conclusion
+
+Phase 6 establishes the distributed processing foundation of the project and provides actual localhost and LAN performance measurements. The implementation integrates distributed computation with global security analysis while preserving the existing local processing modes.

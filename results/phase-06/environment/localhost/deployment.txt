@@ -1,0 +1,63 @@
+﻿===== LOCALHOST DEPLOYMENT =====
+Recorded: 12/08/2026 12:02:04
+Physical computers: 1
+Topology: TCP Loopback
+Coordinator: Mahnoor's PC
+
+===== WORKER CONFIGURATION =====
+local1	127.0.0.1	9201	1
+local2	127.0.0.1	9202	1
+local3	127.0.0.1	9203	1
+local4	127.0.0.1	9204	1
+
+===== ACTUAL LISTENING WORKERS =====
+
+LocalAddress LocalPort  State OwningProcess
+------------ ---------  ----- -------------
+127.0.0.1         9204 Listen         20232
+127.0.0.1         9203 Listen         12112
+127.0.0.1         9202 Listen          4084
+127.0.0.1         9201 Listen         19192
+
+
+
+
+===== ACTUAL JAVA PROCESSES =====
+
+
+ProcessId   : 13348
+CommandLine : c:\Users\UNI\.vscode\extensions\redhat.java-1.58.0-win32-x64\jre\25.0.4.1-win32-x86_64\bin\java 
+              -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=0 --add-modules=ALL-SYSTEM --add-opens 
+              java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.fs=ALL-UNNAMED 
+              -Declipse.application=org.eclipse.jdt.ls.core.id1 -Dosgi.bundles.defaultStartLevel=4 
+              -Declipse.product=org.eclipse.jdt.ls.core.product -Djava.import.generatesMetadataFilesAtProjectRoot=false 
+              -Dm2e.project.cache.size=50 -DDetectVMInstallationsJob.disabled=true -Dfile.encoding=utf8 -XX:+UseParallelGC 
+              -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx2G -Xms100m -Xlog:disable 
+              -javaagent:c:\Users\UNI\.vscode\extensions\redhat.java-1.58.0-win32-x64\lombok\lombok-1.18.39-4050.jar 
+              -XX:+HeapDumpOnOutOfMemoryError 
+              -XX:HeapDumpPath=c:\Users\UNI\AppData\Roaming\Code\User\workspaceStorage\a177b50bc11c15764a61176b6ec5f5ec\redhat.java 
+              -Daether.dependencyCollector.impl=bf -jar c:\Users\UNI\.vscode\extensions\redhat.java-1.58.0-win32-x64\server\plugins\org.ecli
+              pse.equinox.launcher_1.8.0.v20260804-1928.jar -configuration 
+              c:\Users\UNI\AppData\Roaming\Code\User\globalStorage\redhat.java\1.58.0\config_win -data 
+              c:\Users\UNI\AppData\Roaming\Code\User\workspaceStorage\a177b50bc11c15764a61176b6ec5f5ec\redhat.java\jdt_ws 
+              --pipe=\\.\pipe\lsp-87d9edfb85ef83a6e978cee5478983d1-sock
+
+ProcessId   : 4084
+CommandLine : "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe" -cp java/target/classes 
+              com.dsla.distributed.cli.WorkerMain 127.0.0.1 9202 local2 2 8 4 15000 30000 5000
+
+ProcessId   : 12112
+CommandLine : "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe" -cp java/target/classes 
+              com.dsla.distributed.cli.WorkerMain 127.0.0.1 9203 local3 2 8 4 15000 30000 5000
+
+ProcessId   : 20232
+CommandLine : "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe" -cp java/target/classes 
+              com.dsla.distributed.cli.WorkerMain 127.0.0.1 9204 local4 2 8 4 15000 30000 5000
+
+ProcessId   : 19192
+CommandLine : "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe" -Xms256m -Xmx1g -cp java/target/classes 
+              com.dsla.distributed.cli.WorkerMain 127.0.0.1 9201 local1 2 8 4 15000 30000 5000
+
+
+
+

@@ -11,11 +11,43 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import com.dsla.benchmark.phase6.Phase6Cli;
 import java.nio.file.Path;
 import com.dsla.benchmark.phase5.Phase5Cli;
 public class Main {
 
     public static void main(String[] args) {
+        if (Phase6Cli.handles(args)) {
+
+    try {
+
+        new Phase6Cli().execute(args);
+
+    } catch (InterruptedException e) {
+
+        Thread.currentThread().interrupt();
+
+        System.err.println(
+            "Phase 6 execution interrupted."
+        );
+
+        System.exit(1);
+
+    } catch (Exception e) {
+
+        System.err.println(
+            "Phase 6 command failed: "
+            + e.getMessage()
+        );
+
+        System.exit(1);
+    }
+
+    return;
+}
+        if (args.length == 1 && "--help".equals(args[0])) {
+            Phase6Cli.printUsage();
+        }
         if (Phase5Cli.handles(args)) {
 
     try {

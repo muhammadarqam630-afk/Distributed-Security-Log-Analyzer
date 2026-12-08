@@ -1,0 +1,12 @@
+﻿===== DSLA PHASE 6 - LAN VALIDATION =====
+Recorded: 12/08/2026 16:52:26
+Configurations: 84
+Summary files: 84
+Raw files: 84
+Attempt files: 84
+Summary rows: 420
+Measured executions: 2100
+Summary mismatches: 0
+Raw mismatches: 0
+Unexpected retry or rejected attempt rows: 0
+ALL LAN EXPERIMENTS PASSED
