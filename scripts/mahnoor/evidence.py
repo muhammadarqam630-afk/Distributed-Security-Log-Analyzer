@@ -51,7 +51,15 @@ def normalize(rows, expected_engine=None):
         positive(r['elapsed_ns'])
         for key in ('non_compute_residual_ns','payload_bytes'):
             if r[key]!='':nonnegative(r[key])
-    return [{k:r[k] for k in FIELDS} for r in rows]
+    normalized=[]
+    for r in rows:
+        row={k:r[k] for k in FIELDS}
+        for name in ('run','records','threshold','warmups','runs','units'):
+            row[name]=str(int(row[name]))
+        if row['unit_kind'] not in ('thread','worker','rank','gpu'):
+            raise ValueError('Unsupported processing unit')
+        normalized.append(row)
+    return normalized
 
 def group_summary(rows):
     rows=normalize(rows); groups=collections.defaultdict(list)
@@ -69,7 +77,7 @@ def group_summary(rows):
             return statistics.median(vals) if vals else ''
         summary.append({**d,'median_ms':median/1e6,'records_per_second':int(d['records'])*1e9/median,'median_non_compute_residual_ns':optional('non_compute_residual_ns'),'median_payload_bytes':optional('payload_bytes'),'security_sha256':rr[0]['security_sha256'],'speedup':'','efficiency':'','comparison_status':'NO MATCHED BASELINE'})
     baselines={}
-    match=['dataset_sha256','threshold','environment','timing_scope','warmups','runs','security_sha256']
+    match=['dataset_sha256','records','threshold','environment','timing_scope','warmups','runs','security_sha256']
     for row in summary:
         if row['engine']=='SEQUENTIAL':
             key=tuple(row[x] for x in match)
@@ -91,8 +99,16 @@ def mpi_rows(d, environment, reference):
     if {int(r['run']) for r in raw}!=set(range(1,n+1)) or any(int(r['ranks'])!=p for r in raw):raise ValueError('Invalid MPI raw coverage')
     if len({r['records'] for r in raw})!=1:raise ValueError('Inconsistent MPI record count')
     for r in raw:
-        actual=sum(int(x['records']) for x in ranks if x['run']==r['run'])
-        if actual!=int(r['records']):raise ValueError('MPI record coverage mismatch (comparison uses clean input)')
+        rank_rows=[x for x in ranks if int(x['run'])==int(r['run'])]
+        counts=[int(x['records']) for x in rank_rows]
+        if any(v<0 for v in counts) or sum(counts)!=int(r['records']):raise ValueError('MPI record coverage mismatch (comparison uses clean input)')
+        # Legacy fixtures may omit optional detail. Actual Phase 7 exports all these fields.
+        detail=('tasks','compute_ns','payload_bytes','p2p_call_ns')
+        if any(k in x for x in rank_rows for k in detail):
+            if any(k not in x or int(x[k])<0 for x in rank_rows for k in detail):raise ValueError('Invalid MPI rank telemetry')
+            maximum=max(int(x['compute_ns']) for x in rank_rows)
+            if int(r['max_rank_compute_ns'])!=maximum or int(r['payload_bytes'])!=sum(int(x['payload_bytes']) for x in rank_rows) or int(r['non_compute_residual_ns'])!=max(0,int(r['mpi_ns'])-maximum):raise ValueError('MPI aggregate telemetry mismatch')
+            if any((int(x['records'])==0)!=(int(x['tasks'])==0) for x in rank_rows):raise ValueError('MPI empty-rank task mismatch')
         if r['security_sha256']!=reference:raise ValueError('MPI digest differs from independently computed sequential reference')
     normalized=[dict(engine='MPI',run=r['run'],records=r['records'],dataset_sha256=meta['dataset_sha256'],threshold=meta['threshold'],environment=environment,timing_scope='parsed_to_global',warmups=meta['warmups'],runs=meta['runs'],units=meta['ranks'],unit_kind='rank',elapsed_ns=r['mpi_ns'],non_compute_residual_ns=r['non_compute_residual_ns'],payload_bytes=r['payload_bytes'],security_sha256=r['security_sha256'],results_match=r['results_match']) for r in raw]
     return normalize(normalized,'MPI'),meta
@@ -107,7 +123,10 @@ def cuda_inventory(repo, out):
                 status='ARCHIVED SOURCE; NOT NORMALIZED'
                 # The strict exchange format is optional and is checked separately.
                 if p.name=='raw.csv' and rows and set(FIELDS)<=rows[0].keys():
-                    candidate=normalize(rows,'CUDA');group_summary(candidate);strict.extend(candidate);status='SCHEMA VALID; CROSS-ENGINE CHECK PENDING'
+                    if all(r['engine']=='CUDA' for r in rows):
+                        candidate=normalize(rows,'CUDA');group_summary(candidate);strict.extend(candidate);status='SCHEMA VALID; CROSS-ENGINE CHECK PENDING'
+                    else:
+                        status='NON-CUDA COMPARISON SOURCE; NOT IMPORTED AS GPU DATA'
                 files.append(dict(source=str(p.relative_to(repo)).replace('\\','/'),sha256=sha(p),rows=len(rows),columns=';'.join(columns),status=status))
                 # Preserve original column names/units and original config row, not inferred semantics.
                 if p.name=='median.csv':
@@ -133,6 +152,10 @@ def audit_cuda_pairs(repo,out):
         try:
             mr,rr=read(median),read(raw)
             if not mr or not rr:raise ValueError('Empty raw or median file')
+            from cuda_audit import supports, audit
+            if supports(rr,mr):
+                audits.extend(dict(source=src,**r) for r in audit(rr,mr))
+                continue
             columns=set(rr[0]);metrics={}
             for col in mr[0]:
                 if not re.search(r'(^|_)(ns|us|ms|seconds|bytes|mbps|gbps|speedup|throughput)(_|$)',col.lower()):continue
