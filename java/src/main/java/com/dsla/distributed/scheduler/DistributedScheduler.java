@@ -13,6 +13,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.ArrayDeque;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -36,6 +39,8 @@ public final class DistributedScheduler {
     private final TaskTransport transport;
     private final int maxConcurrentTasks;
     private final RetryPolicy retryPolicy;
+    private final Map<UUID, String> preferredWorkers;
+    private final Set<UUID> replayForAudit;
     private final java.util.concurrent.atomic.AtomicBoolean running =
             new java.util.concurrent.atomic.AtomicBoolean();
 
@@ -47,7 +52,17 @@ public final class DistributedScheduler {
     /** Injection point for deterministic transport tests. */
     public DistributedScheduler(WorkerRegistry registry, TaskTransport transport,
                                 int maxConcurrentTasks, RetryPolicy retryPolicy) {
+        this(registry, transport, maxConcurrentTasks, retryPolicy, Map.of(), Set.of());
+    }
+
+    /** Optional placement hints and explicit acceptance-boundary duplicate replay for validation. */
+    public DistributedScheduler(WorkerRegistry registry, TaskTransport transport,
+                                int maxConcurrentTasks, RetryPolicy retryPolicy,
+                                Map<UUID,String> preferredWorkers, Set<UUID> replayForAudit) {
         this.registry = Objects.requireNonNull(registry);
+        this.preferredWorkers = Map.copyOf(preferredWorkers);
+        this.replayForAudit = Set.copyOf(replayForAudit);
+        for (String id : this.preferredWorkers.values()) registry.requireWorker(id);
         this.transport = Objects.requireNonNull(transport);
         this.retryPolicy = Objects.requireNonNull(retryPolicy);
         if (maxConcurrentTasks < 1 || maxConcurrentTasks > 64) {
@@ -81,6 +96,16 @@ public final class DistributedScheduler {
         TaskResultLedger ledger = new TaskResultLedger(tasks, expectedRecords);
         if (tasks.isEmpty()) return new ScheduleResult(List.of(), List.of(), 0, 0, elapsed(started));
 
+        // Dispatch preferred workers in interleaved order, retaining original task indices.
+        List<Integer> order = new ArrayList<>();
+        if (preferredWorkers.isEmpty()) {
+            for (int i=0;i<tasks.size();i++) order.add(i);
+        } else {
+            List<ArrayDeque<Integer>> queues = new ArrayList<>();
+            for (int i=0;i<registry.size();i++) queues.add(new ArrayDeque<>());
+            for (int i=0;i<tasks.size();i++) queues.get(initialWorker(tasks.get(i),i)).add(i);
+            while (order.size()<tasks.size()) for (var queue:queues) if (!queue.isEmpty()) order.add(queue.remove());
+        }
         int window = Math.min(tasks.size(), Math.min(maxConcurrentTasks, registry.size()));
         Semaphore[] permits = new Semaphore[registry.size()];
         for (int i = 0; i < permits.length; i++) permits[i] = new Semaphore(1, true);
@@ -98,7 +123,7 @@ public final class DistributedScheduler {
             int next = 0;
             try {
                 while (next < window) {
-                    inFlight.add(submit(completions, tasks, next++, permits, active, peak));
+                    inFlight.add(submit(completions, tasks, order.get(next++), permits, active, peak));
                 }
                 while (!inFlight.isEmpty()) {
                     Future<Completion> done = completions.take();
@@ -120,9 +145,14 @@ public final class DistributedScheduler {
                     if (!ledger.accept(completed.response(), completed.workerId())) {
                         throw new IllegalStateException("Unexpected duplicate scheduler completion");
                     }
+                    // Deliberate replay of a real received result, not a second wire message.
+                    if (replayForAudit.contains(completed.response().taskId())
+                            && ledger.accept(completed.response(), completed.workerId())) {
+                        throw new IllegalStateException("Duplicate accepted");
+                    }
                     telemetry.addAll(completed.attempts());
                     if (next < tasks.size()) {
-                        inFlight.add(submit(completions, tasks, next++, permits, active, peak));
+                        inFlight.add(submit(completions, tasks, order.get(next++), permits, active, peak));
                     }
                 }
             } finally {
@@ -142,6 +172,12 @@ public final class DistributedScheduler {
         return completions.submit(() -> executeTask(tasks.get(index), index, permits, active, peak));
     }
 
+    private int initialWorker(DistributedTask task, int index) {
+        String preferred = preferredWorkers.get(task.taskId());
+        if (preferred == null) return index % registry.size();
+        return registry.endpoints().indexOf(registry.requireWorker(preferred));
+    }
+
     private Completion executeTask(DistributedTask task, int index, Semaphore[] permits,
                                    AtomicInteger active, AtomicInteger peak)
             throws IOException, InterruptedException {
@@ -149,7 +185,7 @@ public final class DistributedScheduler {
         IOException lastCause = null;
         for (int number = 1; number <= retryPolicy.maxAttempts(); number++) {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedException("Task cancelled");
-            int workerIndex = (int) (((long) index + number - 1) % registry.size());
+            int workerIndex = (int) (((long) initialWorker(task,index) + number - 1) % registry.size());
             WorkerEndpoint worker = registry.get(workerIndex);
             Semaphore permit = permits[workerIndex];
             permit.acquire();
