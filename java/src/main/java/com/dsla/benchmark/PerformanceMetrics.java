@@ -91,13 +91,13 @@ public final class PerformanceMetrics {
 
         validateMeasurements(values);
 
-        double total = 0;
-
+        // Scale before summing so finite inputs cannot overflow their mean.
+        double scale = java.util.Arrays.stream(values).max().orElseThrow();
+        double scaledTotal = 0;
         for (double value : values) {
-            total += value;
+            scaledTotal += value / scale;
         }
-
-        return total / values.length;
+        return scale * Math.min(1.0, scaledTotal / values.length);
     }
 
     public static double median(double[] values) {
@@ -123,17 +123,13 @@ public final class PerformanceMetrics {
             double[] values) {
 
         double mean = average(values);
-
+        double scale = java.util.Arrays.stream(values).max().orElseThrow();
         double sum = 0;
-
         for (double value : values) {
-
-            double difference = value - mean;
-
+            double difference = (value - mean) / scale;
             sum += difference * difference;
         }
-
-        return Math.sqrt(sum / values.length);
+        return scale * Math.sqrt(Math.min(1.0, sum / values.length));
     }
 
     private static void validateMeasurements(
