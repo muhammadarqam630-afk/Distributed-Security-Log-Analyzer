@@ -44,7 +44,10 @@ public class Main {
     }
 
     return;
-}Phase6Cli.printUsage();
+}
+        if (args.length == 1 && "--help".equals(args[0])) {
+            Phase6Cli.printUsage();
+        }
         if (Phase5Cli.handles(args)) {
 
     try {
