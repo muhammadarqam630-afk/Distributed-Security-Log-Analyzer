@@ -1,0 +1,9 @@
+device=multicore
+command=""C:\mpj\bin\mpjrun.bat" -np 4 -dev multicore -cp C:\Users\UNI\Distributed-Security-Log-Analyzer\java\target\mpi-classes com.dsla.mpi.MpiMain C:\Users\UNI\Distributed-Security-Log-Analyzer\datasets\sample\auth_sample.csv C:\Users\UNI\Distributed-Security-Log-Analyzer\results\phase-12\mahnoor\run-20261208-202747-4c4bcb\mpi-adapter\unified 1024 5 1 2 equal"
+MPJ Express (0.44) is started in the multicore configuration
+DSLA_MPI_ITERATION_PASS iteration=0 ranks=4 records=112
+DSLA_MPI_ITERATION_PASS iteration=1 ranks=4 records=112
+DSLA_MPI_ITERATION_PASS iteration=2 ranks=4 records=112
+DSLA_MPI_PASS ranks=4 runs=2
+
+MPI LAUNCH VERIFIED: C:\Users\UNI\Distributed-Security-Log-Analyzer\results\phase-12\mahnoor\run-20261208-202747-4c4bcb\mpi-adapter\unified
