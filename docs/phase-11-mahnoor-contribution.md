@@ -1,0 +1,5 @@
+# Phase 11 — Results and individual contributions
+
+The finalization script generates a session-specific results report, requirement traceability table and individual contribution report under `results/phase-12/mahnoor/run-*/documentation/`. All plotted data comes from locally executed or imported real source CSV files. Original reports from Arqam and Phases 1–7 remain intact. Review actual summary counts and any rejected import rows before claiming completion. The presentation template is populated from the observed run rather than prefilled with invented performance numbers.
+
+Mahnoor's individual contributions span sample data and threat-rule documentation, benchmarking and synchronization, Fork/Join optimization, socket-based distributed benchmarking, MPI implementation, GPU-independent CUDA evidence validation, Java MPI process integration, final performance comparison and submission traceability. Use Git author history to establish actual attribution. Arqam's CUDA implementation and GPU execution are credited to Arqam. The verified multicore MPI phase does not demonstrate network-distributed MPI.
