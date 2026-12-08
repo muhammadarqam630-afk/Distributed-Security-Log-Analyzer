@@ -17,6 +17,11 @@ import com.dsla.benchmark.phase5.Phase5Cli;
 public class Main {
 
     public static void main(String[] args) {
+        // DSLA CUDA dispatch (Arqam)
+        if (args.length > 0 && "cuda".equals(args[0])) {
+            com.dsla.cuda.CudaCli.main(java.util.Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
         if (Phase6Cli.handles(args)) {
 
     try {
