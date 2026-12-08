@@ -23,6 +23,11 @@ public record CudaNativeResult(ForkJoinPartialResult statistics, int gridSize, i
             int n=integer(counts[0]), s=integer(counts[1]), f=integer(counts[2]), v=integer(counts[3]), g=integer(counts[4]), b=integer(counts[5]);
             if(n!=input.logs.size()||b!=cfg.blockSize()||(cfg.gridSize()!=0&&g!=cfg.gridSize())||
                     (cfg.gridSize()==0&&g!=Math.min(65535,Math.max(1,(n+b-1)/b)))) throw new IllegalArgumentException("CUDA response does not match request");
+            // Reject inconsistent classification at the native protocol boundary, before exposing statistics.
+            if (s != input.expectedSuccessful || v != input.expectedInvalid
+                    || f != n - input.expectedSuccessful - input.expectedInvalid) {
+                throw new IllegalArgumentException("CUDA classification counts differ from encoded input");
+            }
             var ip=map(r.readLine(),input.ips); var user=map(r.readLine(),input.users);
             if(!"END".equals(r.readLine())||r.readLine()!=null) throw new IllegalArgumentException("Incomplete or trailing CUDA output");
             return new CudaNativeResult(new ForkJoinPartialResult(n,s,f,v,ip,user),g,b,
