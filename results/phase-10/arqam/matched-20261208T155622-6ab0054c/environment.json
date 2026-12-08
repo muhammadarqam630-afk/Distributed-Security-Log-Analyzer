@@ -1,0 +1,20 @@
+{
+  "environment": "gpu-host-20261208T155622-6ab0054c",
+  "hostname": "DESKTOP-FBQGIAI",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "logical_processors": 12,
+  "revision": "c2ee479aae3c19e3552fb2d1a4ea68b0082698fa",
+  "java": "openjdk version \"17.0.21.1\" 2026-11-17\nOpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)\nOpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)",
+  "exe_sha256": "2529c9a4e64bff27d416d032997063c9bbf3a98500de582703eae48bca6498c8",
+  "settings": {
+    "exe": "native\\cuda\\build\\dsla_cuda.exe",
+    "sizes": "[1000, 10000, 100000]",
+    "runs": "5",
+    "warmups": "2",
+    "threads": "4",
+    "ranks": "4",
+    "workers": "2"
+  },
+  "hardware": "{\"Name\":\"12th Gen Intel(R) Core(TM) i5-12450H\",\"NumberOfCores\":8,\"NumberOfLogicalProcessors\":12}\n{\"TotalPhysicalMemory\":16851132416}",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU, 610.62, 6141 MiB"
+}

@@ -1,0 +1,27 @@
+========================================
+ DSLA PHASE 6 - DISTRIBUTED WORKER
+========================================
+Worker ID: bench1
+Process ID: 36908
+Protocol version: 1
+Bind address: 127.0.0.1
+Listening port: 60383
+Concurrent handlers: 2
+Queue capacity: 8
+Maximum task parallelism: 4
+Read timeout (ms): 15000
+Connection deadline (ms): 30000
+Shutdown grace period (ms): 5000
+Supported modes: SEQUENTIAL, MULTITHREADED, FORK_JOIN
+Security: trusted laboratory network only
+Transport: TCP, no TLS or peer authentication
+WORKER READY
+Press Ctrl+C to stop the worker.
+[WORKER bench1] task=- PROTOCOL_REJECTED
+[WORKER bench1] task=49b22729-38a0-4e4f-8d20-d9c72d21fd1d mode=SEQUENTIAL records=500 successful=true processingMs=30.6844
+[WORKER bench1] task=596bfae0-8f1f-465c-bd7e-1b64eb05ce7c mode=SEQUENTIAL records=500 successful=true processingMs=17.2704
+[WORKER bench1] task=127f862f-2a79-470b-9894-6f913d282850 mode=SEQUENTIAL records=500 successful=true processingMs=33.7797
+[WORKER bench1] task=bcb49fab-11b7-4459-a22c-c84d2c152d83 mode=SEQUENTIAL records=500 successful=true processingMs=3.8324
+[WORKER bench1] task=fa42da7e-bec8-4833-984e-d59661e6a56d mode=SEQUENTIAL records=500 successful=true processingMs=2.3628
+[WORKER bench1] task=4bc9e2eb-d593-4ff5-929a-31cd7e950c96 mode=SEQUENTIAL records=500 successful=true processingMs=2.8594
+[WORKER bench1] task=ed270da5-ac48-42ce-af14-b2fee5f0363d mode=SEQUENTIAL records=500 successful=true processingMs=1.6781

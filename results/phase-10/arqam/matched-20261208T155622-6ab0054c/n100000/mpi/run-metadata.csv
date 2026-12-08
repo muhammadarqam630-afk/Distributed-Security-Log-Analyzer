@@ -1,0 +1,2 @@
+device,dataset_sha256,dataset,ranks,chunk,threshold,warmups,runs,weights,launcher_wall_seconds,hosts
+multicore,98e439450c01997ed3166cdad5d6faafb1608caf3ae7b40259893f5f74946bcd,C:\Users\arqam\Distributed-Security-Log-Analyzer\results\phase-10\arqam\matched-20261208T155622-6ab0054c\n100000\input.csv,4,1024,5,2,5,equal,2.916345200035721,1

@@ -1,0 +1,34 @@
+========================================
+ DSLA PHASE 6 - DISTRIBUTED WORKER
+========================================
+Worker ID: bench1
+Process ID: 9240
+Protocol version: 1
+Bind address: 127.0.0.1
+Listening port: 60407
+Concurrent handlers: 2
+Queue capacity: 8
+Maximum task parallelism: 4
+Read timeout (ms): 15000
+Connection deadline (ms): 30000
+Shutdown grace period (ms): 5000
+Supported modes: SEQUENTIAL, MULTITHREADED, FORK_JOIN
+Security: trusted laboratory network only
+Transport: TCP, no TLS or peer authentication
+WORKER READY
+Press Ctrl+C to stop the worker.
+[WORKER bench1] task=- PROTOCOL_REJECTED
+[WORKER bench1] task=496dc972-5651-4910-8243-f6add422f9b7 mode=SEQUENTIAL records=4096 successful=true processingMs=103.5879
+[WORKER bench1] task=e8e8f638-9d59-4167-8696-bb0e66a63bf9 mode=SEQUENTIAL records=904 successful=true processingMs=5.0942
+[WORKER bench1] task=ba87ae2d-c4d0-4c2c-b10a-b19b1afc3381 mode=SEQUENTIAL records=4096 successful=true processingMs=13.7394
+[WORKER bench1] task=faf873da-dbce-496c-9f37-997863cd4e9b mode=SEQUENTIAL records=904 successful=true processingMs=3.5212
+[WORKER bench1] task=4623bea9-ff31-419d-bed2-ee0432fc1313 mode=SEQUENTIAL records=4096 successful=true processingMs=12.8613
+[WORKER bench1] task=37fa6b16-7b20-4608-91f2-ae93263ad918 mode=SEQUENTIAL records=904 successful=true processingMs=1.7347
+[WORKER bench1] task=e86a4cff-b1fd-4bee-91a0-441118d6be31 mode=SEQUENTIAL records=4096 successful=true processingMs=6.6939
+[WORKER bench1] task=c9d0d2c4-afa0-4345-8f25-5f6920efe0f0 mode=SEQUENTIAL records=904 successful=true processingMs=1.6283
+[WORKER bench1] task=8d4a6ffc-d00d-495c-9d0d-877a3d389884 mode=SEQUENTIAL records=4096 successful=true processingMs=8.4607
+[WORKER bench1] task=d08ff3c0-0d41-497d-9333-d23d681fc70b mode=SEQUENTIAL records=904 successful=true processingMs=2.2442
+[WORKER bench1] task=0a525bd6-e831-4635-afc6-1ee91b468da2 mode=SEQUENTIAL records=4096 successful=true processingMs=13.0935
+[WORKER bench1] task=eefd5eab-eb49-4a42-b34e-703952a82ccc mode=SEQUENTIAL records=904 successful=true processingMs=1.4901
+[WORKER bench1] task=e924fde4-c27a-4124-b462-949cdda57c4b mode=SEQUENTIAL records=4096 successful=true processingMs=3.4603
+[WORKER bench1] task=037614e2-1da6-46da-afae-b995a25888bf mode=SEQUENTIAL records=904 successful=true processingMs=1.3713

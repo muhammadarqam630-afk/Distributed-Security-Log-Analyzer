@@ -1,0 +1,13 @@
+device=multicore
+command=""C:\mpj-v0_44\mpj-v0_44\bin\mpjrun.bat" -np 4 -dev multicore -cp C:\Users\arqam\Distributed-Security-Log-Analyzer\java\target\mpi-classes com.dsla.mpi.MpiMain C:\Users\arqam\Distributed-Security-Log-Analyzer\results\phase-10\arqam\matched-20261208T155622-6ab0054c\n10000\input.csv C:\Users\arqam\Distributed-Security-Log-Analyzer\results\phase-10\arqam\matched-20261208T155622-6ab0054c\n10000\mpi 1024 5 2 5 equal"
+MPJ Express (0.44) is started in the multicore configuration
+DSLA_MPI_ITERATION_PASS iteration=0 ranks=4 records=10000
+DSLA_MPI_ITERATION_PASS iteration=1 ranks=4 records=10000
+DSLA_MPI_ITERATION_PASS iteration=2 ranks=4 records=10000
+DSLA_MPI_ITERATION_PASS iteration=3 ranks=4 records=10000
+DSLA_MPI_ITERATION_PASS iteration=4 ranks=4 records=10000
+DSLA_MPI_ITERATION_PASS iteration=5 ranks=4 records=10000
+DSLA_MPI_ITERATION_PASS iteration=6 ranks=4 records=10000
+DSLA_MPI_PASS ranks=4 runs=5
+
+MPI LAUNCH VERIFIED: C:\Users\arqam\Distributed-Security-Log-Analyzer\results\phase-10\arqam\matched-20261208T155622-6ab0054c\n10000\mpi

@@ -1,0 +1,4 @@
+Dataset generated: C:\Users\arqam\Distributed-Security-Log-Analyzer\results\phase-10\arqam\matched-20261208T155622-6ab0054c\n100000\input.csv
+Records: 100000
+Seed: 42
+Generation time: 253.062 ms
