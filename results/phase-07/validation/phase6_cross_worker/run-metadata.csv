@@ -1,0 +1,2 @@
+device,dataset_sha256,dataset,ranks,chunk,threshold,warmups,runs,weights,launcher_wall_seconds,hosts
+multicore,9f601eb16d0df9d44dffcf12de414de85902faf08d3d89f09b18a191405166b7,C:\Users\UNI\Distributed-Security-Log-Analyzer\datasets\testing\phase6_cross_worker.csv,4,2,5,0,1,equal,0.8295556000084616,1

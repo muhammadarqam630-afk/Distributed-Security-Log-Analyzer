@@ -1,0 +1,2 @@
+device,dataset_sha256,dataset,ranks,chunk,threshold,warmups,runs,weights,launcher_wall_seconds,hosts
+multicore,82c9d53ca61e78742aa802631064d4327ca15d8a48bdd6f5c8d956c984ffd41a,C:\Users\UNI\Distributed-Security-Log-Analyzer\datasets\testing\distributed_attack.csv,4,2,5,0,1,equal,0.9352035000047181,1

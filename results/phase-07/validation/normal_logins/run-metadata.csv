@@ -1,0 +1,2 @@
+device,dataset_sha256,dataset,ranks,chunk,threshold,warmups,runs,weights,launcher_wall_seconds,hosts
+multicore,f19d8a79f363c2fc6783cb3b8bd33ed3c8166bb6378bdbf94525b777c397929c,C:\Users\UNI\Distributed-Security-Log-Analyzer\datasets\testing\normal_logins.csv,4,2,5,0,1,equal,0.8492484999878798,1
