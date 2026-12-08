@@ -8,8 +8,9 @@ public final class ExecutionAudit {
         for(Attempt a:execution.attempts()){
             Task task=expected.get(a.taskId());String key=a.taskId()+":"+a.attempt()+":"+a.workerId();
             if(task==null||!workerIds.contains(a.workerId())||a.records()!=task.range().size()||a.attempt()<1||a.attempt()>settings.maxAttempts()||!attemptKeys.add(key))throw new IllegalStateException("Invalid attempt");
-            if(a.requestBytes()<0||a.responseBytes()<0||!Double.isFinite(a.rpcMs())||a.rpcMs()<=0||!Double.isFinite(a.workerComputeMs())||a.workerComputeMs() < -1||a.workerComputeMs()>a.rpcMs())throw new IllegalStateException("Missing or invalid telemetry");
-            if(a.accepted()){if(a.workerComputeMs()<0||!accepted.add(a.taskId()))throw new IllegalStateException("Duplicate or missing accepted telemetry");acceptedAttempts.add(key);}
+            if(a.requestBytes() < -1||a.responseBytes() < -1||!Double.isFinite(a.rpcMs())||a.rpcMs()<=0||!Double.isFinite(a.workerComputeMs())||a.workerComputeMs() < -1||a.workerComputeMs()>a.rpcMs())throw new IllegalStateException("Missing or invalid telemetry");
+            if(a.attempt()==1&&!a.workerId().equals(task.worker().id()))throw new IllegalStateException("Incorrect initial worker placement");
+            if(a.accepted()){if(a.workerComputeMs()<0||a.requestBytes()<0||a.responseBytes()<0||!accepted.add(a.taskId()))throw new IllegalStateException("Duplicate or missing accepted telemetry");acceptedAttempts.add(key);}
         }
         Set<String> eventAccepted=new HashSet<>();for(Event e:execution.events()){
             if(!expected.containsKey(e.taskId())||!workerIds.contains(e.workerId())||e.attempt()<1||e.attempt()>settings.maxAttempts())throw new IllegalStateException("Invalid event");
