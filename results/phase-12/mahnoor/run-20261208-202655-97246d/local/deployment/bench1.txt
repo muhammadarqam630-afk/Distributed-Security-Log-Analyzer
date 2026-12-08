@@ -1,0 +1,132 @@
+========================================
+ DSLA PHASE 6 - DISTRIBUTED WORKER
+========================================
+Worker ID: bench1
+Process ID: 7728
+Protocol version: 1
+Bind address: 127.0.0.1
+Listening port: 62253
+Concurrent handlers: 2
+Queue capacity: 8
+Maximum task parallelism: 4
+Read timeout (ms): 15000
+Connection deadline (ms): 30000
+Shutdown grace period (ms): 5000
+Supported modes: SEQUENTIAL, MULTITHREADED, FORK_JOIN
+Security: trusted laboratory network only
+Transport: TCP, no TLS or peer authentication
+WORKER READY
+Press Ctrl+C to stop the worker.
+[WORKER bench1] task=- PROTOCOL_REJECTED
+[WORKER bench1] task=2d740901-0b1b-496c-99e8-14a00c5eca98 mode=SEQUENTIAL records=500 successful=true processingMs=79.5006
+[WORKER bench1] task=c0799cb6-b824-4945-8268-043f1f156aba mode=SEQUENTIAL records=500 successful=true processingMs=27.7416
+[WORKER bench1] task=03cca992-6c9f-45b6-bce3-5cf2cbd83a92 mode=SEQUENTIAL records=500 successful=true processingMs=18.3877
+[WORKER bench1] task=cadf1610-adb8-49a4-8f9f-25c36ed13690 mode=SEQUENTIAL records=500 successful=true processingMs=14.9551
+[WORKER bench1] task=6b9d0726-015c-49bd-8476-deabcd0b033c mode=SEQUENTIAL records=500 successful=true processingMs=15.8423
+[WORKER bench1] task=bc9814d6-cb20-43f4-a812-51844a7c56ef mode=SEQUENTIAL records=500 successful=true processingMs=7.2692
+[WORKER bench1] task=e935f055-b4da-444b-9834-71c537f69a0f mode=SEQUENTIAL records=500 successful=true processingMs=4.1367
+[WORKER bench1] task=f460217e-91ff-429d-b974-830024d08601 mode=SEQUENTIAL records=4096 successful=true processingMs=46.7554
+[WORKER bench1] task=b88a4f73-2480-439e-87b3-6ad77b11a3ca mode=SEQUENTIAL records=904 successful=true processingMs=27.3849
+[WORKER bench1] task=00988ab3-eb3a-4239-8c2d-e69b7c72960c mode=SEQUENTIAL records=4096 successful=true processingMs=15.2389
+[WORKER bench1] task=bfd25986-fa6e-4254-b03c-48f8927190c5 mode=SEQUENTIAL records=904 successful=true processingMs=6.3317
+[WORKER bench1] task=4e9d2fc9-2f4c-4866-9f6b-d83450081995 mode=SEQUENTIAL records=4096 successful=true processingMs=17.2652
+[WORKER bench1] task=509f9439-e73a-49cc-aed7-327fa56aeb92 mode=SEQUENTIAL records=904 successful=true processingMs=3.2172
+[WORKER bench1] task=6d6cbeb9-b7a8-406d-989f-0ccb887b23c1 mode=SEQUENTIAL records=4096 successful=true processingMs=12.59
+[WORKER bench1] task=fbbd5681-e97b-4b27-b999-d60dd4a45f36 mode=SEQUENTIAL records=904 successful=true processingMs=3.1614
+[WORKER bench1] task=0f6c1bf1-942d-4c85-9168-56f10f007e78 mode=SEQUENTIAL records=4096 successful=true processingMs=11.098
+[WORKER bench1] task=f98f1aad-8e13-436f-93d2-48aa671cc49a mode=SEQUENTIAL records=904 successful=true processingMs=2.1165
+[WORKER bench1] task=6c615530-c5d9-4974-8ed7-5aa947edf99f mode=SEQUENTIAL records=4096 successful=true processingMs=8.848
+[WORKER bench1] task=be64cd60-48e6-48ad-8f60-ad9acd081be0 mode=SEQUENTIAL records=904 successful=true processingMs=2.0416
+[WORKER bench1] task=d5ce3905-9d0d-4eb8-8643-227d27b6d0b1 mode=SEQUENTIAL records=4096 successful=true processingMs=5.1369
+[WORKER bench1] task=3a0b8ba2-ff26-4ba0-b9de-3eb8efca5842 mode=SEQUENTIAL records=904 successful=true processingMs=2.2183
+[WORKER bench1] task=d27ef581-f78c-44db-8809-18537800207e mode=SEQUENTIAL records=4096 successful=true processingMs=10.7384
+[WORKER bench1] task=26a751db-b950-468d-88bd-841ae4129643 mode=SEQUENTIAL records=4096 successful=true processingMs=10.5314
+[WORKER bench1] task=4615ca1d-6324-4bd5-897c-47c50e896ac7 mode=SEQUENTIAL records=4096 successful=true processingMs=12.0673
+[WORKER bench1] task=d25d6ea5-8a75-44f0-a947-da1d69d01fb4 mode=SEQUENTIAL records=4096 successful=true processingMs=11.4223
+[WORKER bench1] task=1ccd69d0-c4ff-4103-a66c-542180684b8e mode=SEQUENTIAL records=4096 successful=true processingMs=11.5189
+[WORKER bench1] task=b63ce360-267f-4b64-b778-2a79408b4ea5 mode=SEQUENTIAL records=4096 successful=true processingMs=11.2777
+[WORKER bench1] task=e76aa73b-fe3a-411f-bb67-b67ea1c1b228 mode=SEQUENTIAL records=4096 successful=true processingMs=7.9615
+[WORKER bench1] task=ad828568-a667-4331-85c6-74608b966ab2 mode=SEQUENTIAL records=4096 successful=true processingMs=9.0168
+[WORKER bench1] task=3d14ecbb-cc5f-4694-8766-50560d46e44c mode=SEQUENTIAL records=4096 successful=true processingMs=8.957
+[WORKER bench1] task=6958ccc7-7245-4295-a987-3df045bb5a82 mode=SEQUENTIAL records=4096 successful=true processingMs=8.3868
+[WORKER bench1] task=97ebd2dc-6c29-4c62-819f-a6ae738d762b mode=SEQUENTIAL records=4096 successful=true processingMs=8.4051
+[WORKER bench1] task=e61d7819-c3cb-4253-9439-95f1c5d9a671 mode=SEQUENTIAL records=4096 successful=true processingMs=8.6349
+[WORKER bench1] task=a76920e9-3ad4-4b11-b058-26abed01828b mode=SEQUENTIAL records=848 successful=true processingMs=1.4513
+[WORKER bench1] task=ae8d2eb2-dc61-4434-bed1-20e57af4312d mode=SEQUENTIAL records=4096 successful=true processingMs=3.912
+[WORKER bench1] task=cf038ff4-307e-4667-ad0f-e225d372f21c mode=SEQUENTIAL records=4096 successful=true processingMs=6.7925
+[WORKER bench1] task=8b579a0e-3e2e-4ba1-91ba-c112f459167c mode=SEQUENTIAL records=4096 successful=true processingMs=4.0683
+[WORKER bench1] task=afbfe110-ef10-4ee0-8ee8-a8b8ce5781b8 mode=SEQUENTIAL records=4096 successful=true processingMs=3.8193
+[WORKER bench1] task=2559faf5-defa-41e4-a741-89b71cfe442f mode=SEQUENTIAL records=4096 successful=true processingMs=7.0167
+[WORKER bench1] task=be11d5a9-9484-4786-996d-44b328ca3c1b mode=SEQUENTIAL records=4096 successful=true processingMs=4.3069
+[WORKER bench1] task=a4d38d9f-8001-42d0-b15f-2dc048894e26 mode=SEQUENTIAL records=4096 successful=true processingMs=4.2921
+[WORKER bench1] task=a05ab72f-61af-4683-a66b-bea9f1d4e85d mode=SEQUENTIAL records=4096 successful=true processingMs=7.0589
+[WORKER bench1] task=ae2b9518-e6f6-4936-9a87-d276a6fd5e0a mode=SEQUENTIAL records=4096 successful=true processingMs=5.2599
+[WORKER bench1] task=d0bf3027-3d96-4c00-9189-719ce4b04b6a mode=SEQUENTIAL records=4096 successful=true processingMs=4.3136
+[WORKER bench1] task=8e6235c3-83ba-434f-95dc-d51490d9481c mode=SEQUENTIAL records=4096 successful=true processingMs=7.2072
+[WORKER bench1] task=0fc0006a-4a35-47b3-b601-ffef5aef7d24 mode=SEQUENTIAL records=4096 successful=true processingMs=3.9986
+[WORKER bench1] task=7d93e4f4-7d31-4bc3-8d9e-853f847b40bc mode=SEQUENTIAL records=848 successful=true processingMs=0.8614
+[WORKER bench1] task=1699ad22-5be2-4667-865d-3be5a985ed9c mode=SEQUENTIAL records=4096 successful=true processingMs=7.0486
+[WORKER bench1] task=5679ef26-74f5-4e07-b0ff-0ee4087eb526 mode=SEQUENTIAL records=4096 successful=true processingMs=4.5649
+[WORKER bench1] task=05ac801e-5180-499f-8bd8-85679854a1e9 mode=SEQUENTIAL records=4096 successful=true processingMs=6.6664
+[WORKER bench1] task=263998bd-5a5b-466b-8157-4aca69b1016b mode=SEQUENTIAL records=4096 successful=true processingMs=4.6814
+[WORKER bench1] task=f497ee68-d324-4f51-a0de-1dae3172120b mode=SEQUENTIAL records=4096 successful=true processingMs=4.8081
+[WORKER bench1] task=069444eb-6404-4be2-8cbb-87bd40e0ffd9 mode=SEQUENTIAL records=4096 successful=true processingMs=4.3902
+[WORKER bench1] task=0e325304-91bc-4ce1-8d39-70bef3634b4c mode=SEQUENTIAL records=4096 successful=true processingMs=6.3939
+[WORKER bench1] task=0b5953a0-3801-484a-ad6c-a303dc50163e mode=SEQUENTIAL records=4096 successful=true processingMs=4.9909
+[WORKER bench1] task=bf21695a-3b69-4c41-8c00-030e3d7662e4 mode=SEQUENTIAL records=4096 successful=true processingMs=8.7895
+[WORKER bench1] task=a23a887f-30e7-4ffe-99a8-6b74f1040a60 mode=SEQUENTIAL records=4096 successful=true processingMs=3.8992
+[WORKER bench1] task=18656d20-ebeb-4d3b-afea-960126d7ca00 mode=SEQUENTIAL records=4096 successful=true processingMs=3.4822
+[WORKER bench1] task=bbbf32f6-50b6-46f8-bc31-153672694b8b mode=SEQUENTIAL records=4096 successful=true processingMs=3.8101
+[WORKER bench1] task=6bd544c9-d8c8-49ce-9925-be0d00bca998 mode=SEQUENTIAL records=848 successful=true processingMs=0.7277
+[WORKER bench1] task=1dcdfdb7-fbcf-47ca-bf6b-1fd37090e96c mode=SEQUENTIAL records=4096 successful=true processingMs=7.6365
+[WORKER bench1] task=74566f6e-7c08-4812-9383-36cc1d0c62a0 mode=SEQUENTIAL records=4096 successful=true processingMs=7.3717
+[WORKER bench1] task=ef01ee33-a821-4ec5-96f2-a69f7ef69f90 mode=SEQUENTIAL records=4096 successful=true processingMs=4.4654
+[WORKER bench1] task=b7fbfff2-0b83-4af3-93bf-934f5e1697dc mode=SEQUENTIAL records=4096 successful=true processingMs=4.9885
+[WORKER bench1] task=210fb3f5-fdf7-4d65-94a6-197de05247b7 mode=SEQUENTIAL records=4096 successful=true processingMs=4.4861
+[WORKER bench1] task=29dca76b-3557-48bc-bbe7-7ade7b2205b7 mode=SEQUENTIAL records=4096 successful=true processingMs=7.8663
+[WORKER bench1] task=8dae7d7a-e90a-4d7f-b129-1e1f4919021e mode=SEQUENTIAL records=4096 successful=true processingMs=6.8982
+[WORKER bench1] task=f349fc72-08dd-47ec-a3d2-8aabc2e65ae0 mode=SEQUENTIAL records=4096 successful=true processingMs=7.0128
+[WORKER bench1] task=00001d21-deb6-4ba3-b6b5-bf21b107592c mode=SEQUENTIAL records=4096 successful=true processingMs=6.4775
+[WORKER bench1] task=0f6c3c7a-9e22-4d80-af08-8fbec91ea365 mode=SEQUENTIAL records=4096 successful=true processingMs=6.9835
+[WORKER bench1] task=21f6e1aa-a676-465d-a924-42ec93f79e43 mode=SEQUENTIAL records=4096 successful=true processingMs=6.5844
+[WORKER bench1] task=c0027e6c-67c4-4027-ae56-d4bff402ec94 mode=SEQUENTIAL records=4096 successful=true processingMs=7.127
+[WORKER bench1] task=87fe5cdc-2fa5-47f8-9c6b-f71cdccae3a8 mode=SEQUENTIAL records=848 successful=true processingMs=1.7843
+[WORKER bench1] task=818a8513-900e-455a-aa46-f690b7acf72c mode=SEQUENTIAL records=4096 successful=true processingMs=3.3392
+[WORKER bench1] task=e6c6aef1-6c5a-44a6-9cac-3fafe41af7ae mode=SEQUENTIAL records=4096 successful=true processingMs=3.5222
+[WORKER bench1] task=1b3cf199-0a89-4bd5-ab94-c4fada480aa1 mode=SEQUENTIAL records=4096 successful=true processingMs=5.4701
+[WORKER bench1] task=ea9e52c6-3933-407b-af5e-eb4984b5b88e mode=SEQUENTIAL records=4096 successful=true processingMs=3.3061
+[WORKER bench1] task=d13b8558-a053-4959-996d-1cebb21b7bc5 mode=SEQUENTIAL records=4096 successful=true processingMs=3.3614
+[WORKER bench1] task=fc93c941-22b0-4399-b8fd-2e8de3c5d95a mode=SEQUENTIAL records=4096 successful=true processingMs=3.4009
+[WORKER bench1] task=6afd38a8-b188-44dd-ab3b-9c2712b9ec88 mode=SEQUENTIAL records=4096 successful=true processingMs=5.8033
+[WORKER bench1] task=4272a7e9-4826-4614-9d6b-82506485ecdf mode=SEQUENTIAL records=4096 successful=true processingMs=3.7053
+[WORKER bench1] task=1f16e598-298e-4303-b14d-af75ca46e559 mode=SEQUENTIAL records=4096 successful=true processingMs=5.7222
+[WORKER bench1] task=fa2022f2-9e38-411a-b95e-f5507ff3e6ac mode=SEQUENTIAL records=4096 successful=true processingMs=3.3469
+[WORKER bench1] task=f2ea7c09-6ce0-4fe3-b26b-15d08c72869e mode=SEQUENTIAL records=4096 successful=true processingMs=3.3391
+[WORKER bench1] task=aea13fce-b6db-4ceb-bf1e-f41091d85509 mode=SEQUENTIAL records=4096 successful=true processingMs=3.1733
+[WORKER bench1] task=c589db82-58d3-42c1-bfb0-5eb6611b15d5 mode=SEQUENTIAL records=848 successful=true processingMs=0.7175
+[WORKER bench1] task=1170a659-ce7d-42ac-8795-d03b98c39da8 mode=SEQUENTIAL records=4096 successful=true processingMs=5.3713
+[WORKER bench1] task=19cf6a96-7fbe-48b9-ab11-d39e7c7f9754 mode=SEQUENTIAL records=4096 successful=true processingMs=3.5419
+[WORKER bench1] task=87d7dea0-baf9-40f5-b433-e4b1f741c133 mode=SEQUENTIAL records=4096 successful=true processingMs=4.4215
+[WORKER bench1] task=5a53a226-dfa8-4af1-a8a0-a4ac2e4a5433 mode=SEQUENTIAL records=4096 successful=true processingMs=3.5876
+[WORKER bench1] task=bbe6b3c5-c49e-4fa9-b0a5-19cf34d6df5c mode=SEQUENTIAL records=4096 successful=true processingMs=3.6681
+[WORKER bench1] task=129c864c-bfb4-4e8c-97bc-9ee2a4244a34 mode=SEQUENTIAL records=4096 successful=true processingMs=3.3463
+[WORKER bench1] task=ad235067-daa7-4d14-939b-d5e841c0affc mode=SEQUENTIAL records=4096 successful=true processingMs=3.3258
+[WORKER bench1] task=b0bde183-af60-4342-a67c-ce717ac6fffa mode=SEQUENTIAL records=4096 successful=true processingMs=3.5171
+[WORKER bench1] task=3a902688-6155-4420-9be0-8179a1142775 mode=SEQUENTIAL records=4096 successful=true processingMs=3.2908
+[WORKER bench1] task=046077c3-f5df-4e32-9cfb-40cc2a607d3c mode=SEQUENTIAL records=4096 successful=true processingMs=3.4841
+[WORKER bench1] task=889f1dd8-383b-4abd-8b8d-bda5d1bc6435 mode=SEQUENTIAL records=4096 successful=true processingMs=5.6669
+[WORKER bench1] task=64cbee0a-61da-432d-a87c-e9a39abdabd0 mode=SEQUENTIAL records=4096 successful=true processingMs=3.5823
+[WORKER bench1] task=70ac4d7f-d9cf-454e-9e33-1a4ed4990ea0 mode=SEQUENTIAL records=848 successful=true processingMs=0.7614
+[WORKER bench1] task=a5397901-2e70-4cc6-ad1a-8059aa6e9da9 mode=SEQUENTIAL records=4096 successful=true processingMs=4.2842
+[WORKER bench1] task=2c7e30a1-bf80-491c-8e96-a1d1292f76d6 mode=SEQUENTIAL records=4096 successful=true processingMs=5.9025
+[WORKER bench1] task=ab5808b1-d5b6-4ae8-87dd-4f28d50f6b4c mode=SEQUENTIAL records=4096 successful=true processingMs=4.9352
+[WORKER bench1] task=32fe947e-ea8c-438a-b6b9-635a7bbf3eee mode=SEQUENTIAL records=4096 successful=true processingMs=3.4862
+[WORKER bench1] task=00927efd-0684-467a-b982-24c177cbfa12 mode=SEQUENTIAL records=4096 successful=true processingMs=3.8129
+[WORKER bench1] task=33623676-b071-47ef-82fa-5fdc20958875 mode=SEQUENTIAL records=4096 successful=true processingMs=3.6463
+[WORKER bench1] task=c571e237-28cc-41e2-a599-83997133e873 mode=SEQUENTIAL records=4096 successful=true processingMs=4.8808
+[WORKER bench1] task=a02a3b67-b9c0-4559-851b-b2dd23809559 mode=SEQUENTIAL records=4096 successful=true processingMs=5.6255
+[WORKER bench1] task=97d8ab0f-2dac-46d8-b156-975126d5c389 mode=SEQUENTIAL records=4096 successful=true processingMs=4.0773
+[WORKER bench1] task=c6a48401-2fb4-4b9b-8a8f-c071ca507406 mode=SEQUENTIAL records=4096 successful=true processingMs=5.0003
+[WORKER bench1] task=0dba9d53-6b57-4119-9555-abf70b807c34 mode=SEQUENTIAL records=4096 successful=true processingMs=6.1232
+[WORKER bench1] task=85a25069-f2d0-4f99-ba93-b001493b031a mode=SEQUENTIAL records=4096 successful=true processingMs=5.9351
+[WORKER bench1] task=4e5d8c27-b296-471c-baa5-7f7c70f6fdf3 mode=SEQUENTIAL records=848 successful=true processingMs=1.2992
