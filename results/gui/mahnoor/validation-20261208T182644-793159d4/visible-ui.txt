@@ -1,0 +1,1 @@
+DSLA_DESKTOP_UI_PASS sample=112 alerts=9 benchmark_samples=4 screens=6

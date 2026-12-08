@@ -1,0 +1,15 @@
+{
+  "source_revision": "7074d2110c4736985ff6d25d558c9b22be04ff63",
+  "tests": {
+    "tests": 788,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "checks": {
+    "backend": "not executed in this installer",
+    "visible_ui": "passed; six window captures (review screenshots before pushing)"
+  },
+  "contributor": "Mahnoor",
+  "recorded_utc": "2026-12-08T18:26:44.996969+00:00"
+}
