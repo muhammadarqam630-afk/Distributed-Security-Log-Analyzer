@@ -1,0 +1,177 @@
+package com.dsla.distributed.cli;
+
+import com.dsla.benchmark.ResultValidator;
+import com.dsla.distributed.analysis.DistributedAnalyzer;
+import com.dsla.distributed.analysis.DistributedConfiguration;
+import com.dsla.distributed.coordinator.WorkerRegistry;
+import com.dsla.distributed.model.ProcessingMode;
+import com.dsla.distributed.scheduler.RetryPolicy;
+import com.dsla.distributed.scheduler.TaskAttempt;
+import com.dsla.distributed.scheduler.TaskExecutionException;
+import com.dsla.reader.LogReader;
+import com.dsla.report.ReportGenerator;
+import com.dsla.sequential.SequentialAnalyzer;
+
+import java.io.PrintStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+/** Production distributed entry point; existing Main and WorkerMain remain unchanged. */
+public final class CoordinatorMain {
+    private CoordinatorMain() { }
+    private static final Set<String> VALUES = Set.of("--dataset", "--workers", "--mode", "--partition-size",
+            "--parallelism", "--task-threshold", "--failure-threshold", "--concurrency", "--max-attempts",
+            "--retry-delay-ms", "--connect-timeout-ms", "--read-timeout-ms", "--operation-timeout-ms", "--report");
+    private static final Set<String> FLAGS = Set.of("--verify", "--attempts");
+
+    record Options(String dataset, WorkerRegistry registry, DistributedConfiguration configuration,
+                   Path report, boolean verify, boolean attempts) { }
+
+    public static void main(String[] args) throws Exception { run(args, System.out); }
+
+    public static void run(String[] args, PrintStream out) throws Exception {
+        if (args.length == 1 && ("--help".equals(args[0]) || "-h".equals(args[0]))) {
+            printHelp(out);
+            return;
+        }
+        Options options = parse(args);
+        if (options.report() != null) {
+            Path input = Path.of(options.dataset()).toAbsolutePath().normalize();
+            Path output = options.report().toAbsolutePath().normalize();
+            if (input.equals(output) || (Files.exists(output) && Files.isSameFile(input, output))) {
+                throw new IllegalArgumentException("Report must not overwrite the input dataset");
+            }
+        }
+        var config = options.configuration();
+        var reader = new LogReader();
+        long readStart = System.nanoTime();
+        var logs = reader.readLogs(options.dataset());
+        long readNanos = System.nanoTime() - readStart;
+        out.println("===== DSLA DISTRIBUTED COORDINATOR =====");
+        out.println("Dataset: " + options.dataset());
+        out.println("Configured workers: " + options.registry().size());
+        out.println("Worker mode: " + config.mode());
+        out.println("Partition size: " + config.partitionSize());
+        out.println("Worker parallelism: " + config.workerParallelism());
+        out.println("Task threshold: " + config.taskThreshold());
+        out.println("Failure threshold: " + config.failureThreshold());
+        out.println("Maximum concurrency: " + config.maxConcurrentTasks());
+        out.println("Maximum attempts per task: " + config.retryPolicy().maxAttempts());
+        out.println("Reader invalid records: " + reader.getInvalidRecords());
+        var analyzer = new DistributedAnalyzer(config, options.registry());
+        com.dsla.distributed.analysis.DistributedExecutionResult execution;
+        try {
+            execution = analyzer.execute(logs, reader.getInvalidRecords());
+        } catch (TaskExecutionException failure) {
+            for (var attempt : failure.attempts()) printAttempt(out, attempt);
+            out.println("Exhausted task: " + failure.taskId());
+            out.println("DISTRIBUTED ANALYSIS FAILED: retry budget exhausted");
+            throw failure;
+        }
+        var result = execution.securityResult();
+        var schedule = execution.schedule();
+        if (options.attempts()) {
+            for (var attempt : schedule.attempts()) printAttempt(out, attempt);
+        }
+        out.println("Generated tasks: " + execution.taskCount());
+        out.println("Accepted responses: " + schedule.responses().size());
+        long unique = schedule.responses().stream().map(r -> r.taskId()).distinct().count();
+        out.println("Accepted unique task identifiers: " + unique);
+        out.println("Records covered by worker results: " + execution.inputRecords());
+        out.println("Participating workers: " + schedule.successfulWorkers().size());
+        out.println("Successful worker IDs: " + new TreeSet<>(schedule.successfulWorkers()));
+        out.println("Total attempts: " + schedule.attempts().size());
+        out.println("Failed attempts: " + schedule.failedAttempts());
+        out.println("Retry attempts: " + schedule.retryAttempts());
+        out.println("Worker reassignments: " + schedule.reassignments());
+        out.println("Ignored duplicate responses: " + schedule.duplicateResponses());
+        out.println("Peak concurrent exchanges: " + schedule.peakConcurrentExchanges());
+        out.printf(Locale.ROOT, "CSV read time (ms): %.4f%n", readNanos / 1_000_000.0);
+        out.printf(Locale.ROOT, "Partition time (ms): %.4f%n", execution.partitionMilliseconds());
+        out.printf(Locale.ROOT, "Scheduling time (ms): %.4f%n", execution.schedulingMilliseconds());
+        out.printf(Locale.ROOT, "Merge time (ms): %.4f%n", execution.mergeMilliseconds());
+        out.printf(Locale.ROOT, "Global detection time (ms): %.4f%n", execution.globalDetectionMilliseconds());
+        out.printf(Locale.ROOT, "Total analysis time (ms): %.4f%n", execution.totalExecutionMilliseconds());
+        if (options.verify()) {
+            long verifyStart = System.nanoTime();
+            var reference = new SequentialAnalyzer(config.failureThreshold()).analyze(logs, reader.getInvalidRecords());
+            new ResultValidator().requireMatch(reference, result);
+            out.printf(Locale.ROOT, "Reference verification time (ms): %.4f%n",
+                    (System.nanoTime() - verifyStart) / 1_000_000.0);
+            out.println("Structured security equivalence: true");
+        } else {
+            out.println("Structured security equivalence: not requested");
+        }
+        ReportGenerator reports = new ReportGenerator();
+        out.print(reports.generateReport(result));
+        if (options.report() != null) {
+            reports.saveReport(result, options.report());
+            out.println("Report saved: " + options.report());
+        }
+        out.println("DISTRIBUTED ANALYSIS COMPLETE");
+    }
+
+    static Options parse(String[] args) {
+        Map<String, String> values = new HashMap<>();
+        Set<String> flags = new HashSet<>();
+        for (int i = 0; i < args.length; i++) {
+            String key = args[i];
+            if (FLAGS.contains(key)) {
+                if (!flags.add(key)) throw new IllegalArgumentException("Repeated option: " + key);
+            } else if (VALUES.contains(key)) {
+                if (i + 1 >= args.length || args[i + 1].startsWith("--") || args[i + 1].isBlank()) {
+                    throw new IllegalArgumentException("Missing value for " + key);
+                }
+                if (values.putIfAbsent(key, args[++i]) != null) {
+                    throw new IllegalArgumentException("Repeated option: " + key);
+                }
+            } else {
+                throw new IllegalArgumentException("Unknown option: " + key + "; use --help");
+            }
+        }
+        if (!values.containsKey("--dataset") || !values.containsKey("--workers")) {
+            throw new IllegalArgumentException("--dataset and --workers are required; use --help");
+        }
+        var defaults = DistributedConfiguration.defaults();
+        ProcessingMode mode = ProcessingMode.valueOf(values.getOrDefault("--mode", defaults.mode().name())
+                .toUpperCase(Locale.ROOT));
+        var config = new DistributedConfiguration(number(values, "--partition-size", defaults.partitionSize()), mode,
+                number(values, "--parallelism", mode == ProcessingMode.SEQUENTIAL ? 1 : defaults.workerParallelism()),
+                number(values, "--task-threshold", defaults.taskThreshold()),
+                number(values, "--failure-threshold", defaults.failureThreshold()),
+                number(values, "--concurrency", defaults.maxConcurrentTasks()),
+                new RetryPolicy(number(values, "--max-attempts", defaults.retryPolicy().maxAttempts()),
+                        number(values, "--retry-delay-ms", defaults.retryPolicy().retryDelayMs())),
+                number(values, "--connect-timeout-ms", defaults.connectTimeoutMs()),
+                number(values, "--read-timeout-ms", defaults.readTimeoutMs()),
+                number(values, "--operation-timeout-ms", defaults.operationTimeoutMs()));
+        return new Options(values.get("--dataset"), WorkerRegistry.parse(values.get("--workers")), config,
+                values.containsKey("--report") ? Path.of(values.get("--report")) : null,
+                flags.contains("--verify"), flags.contains("--attempts"));
+    }
+    private static int number(Map<String,String> values, String key, int defaultValue) {
+        return values.containsKey(key) ? Integer.parseInt(values.get(key)) : defaultValue;
+    }
+    private static void printAttempt(PrintStream out, TaskAttempt attempt) {
+        out.printf(Locale.ROOT, "Task=%s Index=%d Attempt=%d Worker=%s Outcome=%s ExchangeMs=%.4f%n",
+                attempt.taskId(), attempt.taskIndex(), attempt.attemptNumber(), attempt.workerId(),
+                attempt.outcome(), attempt.elapsedMilliseconds());
+    }
+    private static void printHelp(PrintStream out) {
+        out.println("DSLA distributed coordinator (trusted laboratory network only)");
+        out.println("Required: --dataset <CSV> --workers <id@IPv4:port,...>");
+        out.println("Options: --mode SEQUENTIAL|MULTITHREADED|FORK_JOIN (default FORK_JOIN)");
+        out.println("--partition-size 1024 --parallelism 4 (1 for sequential by default)");
+        out.println("--task-threshold 128 --failure-threshold 5 --concurrency 3");
+        out.println("--max-attempts 3 --retry-delay-ms 50");
+        out.println("--connect-timeout-ms 2000 --read-timeout-ms 15000 --operation-timeout-ms 30000");
+        out.println("--verify (full structured sequential comparison) --attempts (print attempt telemetry)");
+        out.println("--report <path> (optional security report export; written only after success)");
+    }
+}

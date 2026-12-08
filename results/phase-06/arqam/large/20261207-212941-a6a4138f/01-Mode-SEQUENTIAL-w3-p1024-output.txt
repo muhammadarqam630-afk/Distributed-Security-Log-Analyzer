@@ -1,0 +1,238 @@
+﻿===== DSLA DISTRIBUTED COORDINATOR =====
+Dataset: datasets/generated/phase6-large-100000.csv
+Configured workers: 3
+Worker mode: SEQUENTIAL
+Partition size: 1024
+Worker parallelism: 1
+Task threshold: 128
+Failure threshold: 5
+Maximum concurrency: 3
+Maximum attempts per task: 3
+Reader invalid records: 0
+Task=9f68cc37-c90c-483b-9abc-71294c26824d Index=0 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=133.9755
+Task=228f1605-9193-4a0f-957d-f0b7c6cb24fd Index=1 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=131.9507
+Task=6a93edf9-7fd7-48aa-9260-eb59791dd3d0 Index=2 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=132.0186
+Task=4aa08c67-c5e8-4b77-a712-797d988f166c Index=3 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=52.6404
+Task=d2c0a8e8-cfad-4b39-8b4b-760fccc2a3f2 Index=4 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=38.0671
+Task=146dd3f0-e8f0-47da-acac-71875101842f Index=5 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=53.0951
+Task=d5072dc1-2eec-4ee3-93ac-829741b7af88 Index=6 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=17.6486
+Task=ba1cbd02-16f9-4af8-bf9a-f31a99d71935 Index=7 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=15.1281
+Task=51edd6ea-37ea-4dc2-84af-8edac7239a54 Index=8 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=16.5771
+Task=022e0cd9-a338-4c2e-be89-0cbe0c3afb16 Index=9 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=23.9425
+Task=c361677b-8181-4518-ac36-cb271e3f29c4 Index=10 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=22.5562
+Task=dff6a607-e699-4bb4-87ea-4e0f365fd467 Index=11 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=47.2492
+Task=941b1687-b3c9-4bd5-bc19-a3fab214abe9 Index=12 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=11.3613
+Task=bb458a64-d6c1-467b-b0fa-c4128bf3018d Index=13 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=11.1734
+Task=4b03a2a3-5311-4c7c-ae91-e3d919f124a0 Index=14 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=11.3272
+Task=0513948f-43c2-44c3-a5fe-7957332d3983 Index=15 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=12.6815
+Task=8ba996a4-999d-4367-9395-2c299d1318b8 Index=16 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=9.7647
+Task=585a7b6e-318b-4595-9493-5c86182503f9 Index=17 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=27.2067
+Task=8afba951-4b08-4a15-ac92-f1702f22ffd0 Index=18 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=24.9090
+Task=2cf0d5b5-a1c1-4a0b-a1f3-8877b019c0cf Index=19 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=24.9633
+Task=5f20ef4e-39de-4caf-9c0f-b656217b0e79 Index=20 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=9.5122
+Task=59297786-0b6c-4eec-85f3-85ed27f9357b Index=21 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=18.4585
+Task=0647defe-e1ad-40ed-a5f3-ddb0a0f19a5c Index=22 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=32.6056
+Task=a21c5a0a-2e02-48ce-b6ab-8b34f7e84cd6 Index=23 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=31.0086
+Task=cbf92275-0dc2-4d5a-89d0-033122e19f1d Index=24 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=27.7340
+Task=22f1ae09-65a7-4e4f-a12c-8e1726381188 Index=25 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=51.7014
+Task=899b0e95-309b-49a2-be70-86fd904dec5b Index=26 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=29.8340
+Task=0775567f-992f-444d-a597-5a197188ed12 Index=27 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=16.1702
+Task=9ac3ec13-a658-4690-9028-fcf3ec0a3fc9 Index=28 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=19.8228
+Task=98001f00-3f08-4b62-bb96-3ac9744d46c3 Index=29 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=12.0550
+Task=035c0aaa-3a63-4bb6-9461-6e8fa4ba95e4 Index=30 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=10.3038
+Task=d835ab41-944f-4f52-87b4-10567d46acd1 Index=31 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=13.2977
+Task=537c1c7d-0e45-4a43-b3e6-94a604a808b2 Index=32 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=15.2512
+Task=c314e82b-151f-4059-b91a-28d4a94eec4e Index=33 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=19.5481
+Task=d3a6fd98-a27a-4ae4-85bd-f0f6c382834d Index=34 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=14.6501
+Task=84b1d9fe-1de4-4b63-8118-30096076e9ce Index=35 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=12.5162
+Task=6740c131-2512-48e8-8f0d-57fdd6f00df1 Index=36 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=8.4877
+Task=a78afc20-eab8-4dde-9c28-07776066264c Index=37 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=8.6824
+Task=f0596b67-6c7e-4992-8d1e-5576b48a8296 Index=38 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=9.8608
+Task=29b19457-30b6-477f-b4b0-508cef9d2362 Index=39 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=13.9427
+Task=5a6c42a6-56e5-4bdc-910f-9d042b92a965 Index=40 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=13.0523
+Task=8287b231-e240-4b05-869e-526227fc1096 Index=41 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=30.2871
+Task=6e16d5bc-7291-4cdf-b865-416aff80849a Index=42 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=8.5238
+Task=58da8dd9-7312-4cdb-a596-5927aac44174 Index=43 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=12.7523
+Task=c08e1d56-3644-45ed-b53a-55d72435a2e6 Index=44 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=7.5959
+Task=15e7b958-f6e0-44e1-bc0b-85cc371541bb Index=45 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=9.8169
+Task=83f057ea-2ec0-42dd-9e6f-2a8743c4a2b3 Index=46 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=12.4447
+Task=f1e95fe8-b341-492d-9b0c-7033a0dca8d9 Index=47 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=20.2507
+Task=1940ccb1-69e3-4dbf-bdcb-f20841175a7c Index=48 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=8.8448
+Task=262ddfeb-251b-4a7e-9a2a-a171cc05d49b Index=49 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=7.5141
+Task=7e293a3a-cfc5-405e-aa1a-70d7d61c6615 Index=50 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=11.3214
+Task=48bdb4a9-70dd-4609-baea-a788bef4775e Index=51 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=18.1494
+Task=466cbfb7-e800-4c76-91c6-c522f8a39012 Index=52 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=22.3520
+Task=2dbac396-05f5-47fd-9cff-9540e7b4bfe8 Index=53 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=31.1194
+Task=d5454edc-9b26-447b-874e-6bc1f4a8e553 Index=54 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=8.4675
+Task=cd36b2e1-3a53-47ff-9eca-a7404585b196 Index=55 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=8.2057
+Task=27cb36db-950e-42c9-8593-a84c58093303 Index=56 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=8.9172
+Task=c42e84fe-07d2-47b0-b4a2-04fbbbf7581f Index=57 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=30.8336
+Task=66f39dc6-9669-47c6-86fe-41287ff04090 Index=58 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=43.4902
+Task=27f441e1-9b9c-4664-804e-f3bb4f4f86f8 Index=59 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=38.4131
+Task=84a7cb8c-b2c6-4d6a-bc4e-e7084ce0204c Index=60 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=9.5619
+Task=e95a22d5-0bb0-42d4-b737-6ca5376ba7db Index=61 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=13.1294
+Task=9e07015f-5549-4b82-842f-ae524afa0700 Index=62 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=9.4852
+Task=4c8a6d40-8374-452a-acc1-47e7c840cd25 Index=63 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=10.4674
+Task=84a8196a-2310-40fc-9f86-9aba7c9e2896 Index=64 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=57.8578
+Task=10aef783-354d-45ec-a66b-dc179959f2c6 Index=65 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=37.8463
+Task=8a3557f4-e72f-4a3c-afac-bbf57bde78a7 Index=66 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=9.4373
+Task=eaeddf02-70f2-41d9-ae35-3d0056ceaadd Index=67 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=11.2918
+Task=539bd3b1-47da-43b3-8a2a-0b31604a1af9 Index=68 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=11.2649
+Task=07ca2ae2-9725-4600-be98-c546f176495f Index=69 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=9.1456
+Task=63595420-73b4-416b-854f-5f9e7bf11b3d Index=70 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=53.1929
+Task=b99982b4-98cc-43d3-98d9-9dafb5ff5efb Index=71 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=19.7698
+Task=a973a9e8-91c2-42fb-831b-cfba26397f12 Index=72 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=9.2002
+Task=7d4c9fbf-f3a5-4298-bc53-587a16f02677 Index=73 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=23.8319
+Task=a3375779-f796-41a9-a5bc-ebb770826c5b Index=74 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=8.8729
+Task=6c3b80f6-71fa-44eb-a90e-6ef01a191272 Index=75 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=35.3331
+Task=ccad00fc-825f-4c76-8c1c-7de635a6e71a Index=76 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=9.0004
+Task=977d7ec0-d050-4170-ade4-8df6986a13bb Index=77 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=13.4045
+Task=da53fadf-bc26-4dd5-8f98-6e9a321cf2e3 Index=78 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=7.2811
+Task=8f26ed3a-8f22-4932-9197-4afbfae11b30 Index=79 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=11.7432
+Task=0a22fbc7-3cf6-4bb4-85ed-4f7413bd173b Index=80 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=9.5804
+Task=6e4b5f26-4cef-461d-9e29-9a4eedbb902e Index=81 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=12.3934
+Task=c200fa1b-322b-4b57-9ee9-157ad1f655b0 Index=82 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=11.3723
+Task=4bd8bd49-52f7-4b7c-850c-32ac617617ee Index=83 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=12.7060
+Task=a21bc86d-48a6-4d41-93d9-cf59810081bd Index=84 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=8.6407
+Task=74b7eca6-6a89-4b06-a016-3015ce942567 Index=85 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=8.8854
+Task=fb49698a-be2f-4470-aa4d-76ba8ef1ce39 Index=86 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=8.6980
+Task=4367520b-b215-4f54-acb9-932fb8e5c6b5 Index=87 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=7.7170
+Task=fed849a1-ee16-47be-abb4-18d93bdc2bc5 Index=88 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=7.2018
+Task=cdd49139-8651-479f-8f1f-9df9866f8ab6 Index=89 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=6.2034
+Task=e30640db-3359-42ef-8fa4-be3d6a31dfbd Index=90 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=8.7803
+Task=93ba59c9-1571-4042-a2e4-97e5964027c6 Index=91 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=6.5944
+Task=468452cd-68cc-402e-8b2a-0c794de74866 Index=92 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=6.9610
+Task=5da4a84b-c2fd-492e-b9b3-426638aa8034 Index=93 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=8.4649
+Task=94db6a47-9244-4050-8b77-0454773bb09f Index=94 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=9.4288
+Task=d8abf3ad-c277-44f9-9cc8-3379969a6b50 Index=95 Attempt=1 Worker=arqam-worker-c Outcome=SUCCESS ExchangeMs=5.9739
+Task=3571afc8-4e35-451f-8263-f92d30b434db Index=96 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=5.3478
+Task=a9405c12-8ea1-4572-9914-8c827b49d031 Index=97 Attempt=1 Worker=arqam-worker-b Outcome=SUCCESS ExchangeMs=4.3702
+Generated tasks: 98
+Accepted responses: 98
+Accepted unique task identifiers: 98
+Records covered by worker results: 100000
+Participating workers: 3
+Successful worker IDs: [arqam-worker-a, arqam-worker-b, arqam-worker-c]
+Total attempts: 98
+Failed attempts: 0
+Retry attempts: 0
+Worker reassignments: 0
+Ignored duplicate responses: 0
+Peak concurrent exchanges: 3
+CSV read time (ms): 80.4595
+Partition time (ms): 79.9528
+Scheduling time (ms): 861.7282
+Merge time (ms): 4.3704
+Global detection time (ms): 141.3340
+Total analysis time (ms): 1088.5668
+Reference verification time (ms): 134.5517
+Structured security equivalence: true
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Distributed (SEQUENTIAL)
+Total Logs: 100000
+Valid Logs: 100000
+Successful Logins: 70000
+Failed Logins: 30000
+Invalid Logs: 0
+Total Alerts: 90
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.1 | Failed attempts: 500 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.101 | Failed attempts: 500 | Repeated failed logins from one IP
+3. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.102 | Failed attempts: 500 | Repeated failed logins from one IP
+4. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.103 | Failed attempts: 500 | Repeated failed logins from one IP
+5. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.11 | Failed attempts: 500 | Repeated failed logins from one IP
+6. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.111 | Failed attempts: 500 | Repeated failed logins from one IP
+7. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.112 | Failed attempts: 500 | Repeated failed logins from one IP
+8. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.113 | Failed attempts: 500 | Repeated failed logins from one IP
+9. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.12 | Failed attempts: 500 | Repeated failed logins from one IP
+10. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.121 | Failed attempts: 500 | Repeated failed logins from one IP
+11. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.122 | Failed attempts: 500 | Repeated failed logins from one IP
+12. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.123 | Failed attempts: 500 | Repeated failed logins from one IP
+13. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.13 | Failed attempts: 500 | Repeated failed logins from one IP
+14. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.131 | Failed attempts: 500 | Repeated failed logins from one IP
+15. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.132 | Failed attempts: 500 | Repeated failed logins from one IP
+16. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.133 | Failed attempts: 500 | Repeated failed logins from one IP
+17. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.141 | Failed attempts: 500 | Repeated failed logins from one IP
+18. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.142 | Failed attempts: 500 | Repeated failed logins from one IP
+19. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.143 | Failed attempts: 500 | Repeated failed logins from one IP
+20. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.151 | Failed attempts: 500 | Repeated failed logins from one IP
+21. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.152 | Failed attempts: 500 | Repeated failed logins from one IP
+22. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.153 | Failed attempts: 500 | Repeated failed logins from one IP
+23. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.161 | Failed attempts: 500 | Repeated failed logins from one IP
+24. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.162 | Failed attempts: 500 | Repeated failed logins from one IP
+25. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.163 | Failed attempts: 500 | Repeated failed logins from one IP
+26. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.171 | Failed attempts: 500 | Repeated failed logins from one IP
+27. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.172 | Failed attempts: 500 | Repeated failed logins from one IP
+28. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.173 | Failed attempts: 500 | Repeated failed logins from one IP
+29. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.181 | Failed attempts: 500 | Repeated failed logins from one IP
+30. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.182 | Failed attempts: 500 | Repeated failed logins from one IP
+31. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.183 | Failed attempts: 500 | Repeated failed logins from one IP
+32. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.191 | Failed attempts: 500 | Repeated failed logins from one IP
+33. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.192 | Failed attempts: 500 | Repeated failed logins from one IP
+34. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.193 | Failed attempts: 500 | Repeated failed logins from one IP
+35. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.2 | Failed attempts: 500 | Repeated failed logins from one IP
+36. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.21 | Failed attempts: 500 | Repeated failed logins from one IP
+37. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.22 | Failed attempts: 500 | Repeated failed logins from one IP
+38. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.23 | Failed attempts: 500 | Repeated failed logins from one IP
+39. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.3 | Failed attempts: 500 | Repeated failed logins from one IP
+40. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.31 | Failed attempts: 500 | Repeated failed logins from one IP
+41. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.32 | Failed attempts: 500 | Repeated failed logins from one IP
+42. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.33 | Failed attempts: 500 | Repeated failed logins from one IP
+43. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.41 | Failed attempts: 500 | Repeated failed logins from one IP
+44. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.42 | Failed attempts: 500 | Repeated failed logins from one IP
+45. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.43 | Failed attempts: 500 | Repeated failed logins from one IP
+46. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.51 | Failed attempts: 500 | Repeated failed logins from one IP
+47. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.52 | Failed attempts: 500 | Repeated failed logins from one IP
+48. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.53 | Failed attempts: 500 | Repeated failed logins from one IP
+49. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.61 | Failed attempts: 500 | Repeated failed logins from one IP
+50. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.62 | Failed attempts: 500 | Repeated failed logins from one IP
+51. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.63 | Failed attempts: 500 | Repeated failed logins from one IP
+52. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.71 | Failed attempts: 500 | Repeated failed logins from one IP
+53. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.72 | Failed attempts: 500 | Repeated failed logins from one IP
+54. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.73 | Failed attempts: 500 | Repeated failed logins from one IP
+55. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.81 | Failed attempts: 500 | Repeated failed logins from one IP
+56. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.82 | Failed attempts: 500 | Repeated failed logins from one IP
+57. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.83 | Failed attempts: 500 | Repeated failed logins from one IP
+58. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.91 | Failed attempts: 500 | Repeated failed logins from one IP
+59. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.92 | Failed attempts: 500 | Repeated failed logins from one IP
+60. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.93 | Failed attempts: 500 | Repeated failed logins from one IP
+61. [HIGH] TARGETED_ACCOUNT | Target: user0 | Failed attempts: 1000 | Repeated failed logins against an account
+62. [HIGH] TARGETED_ACCOUNT | Target: user1 | Failed attempts: 1000 | Repeated failed logins against an account
+63. [HIGH] TARGETED_ACCOUNT | Target: user10 | Failed attempts: 1000 | Repeated failed logins against an account
+64. [HIGH] TARGETED_ACCOUNT | Target: user11 | Failed attempts: 1000 | Repeated failed logins against an account
+65. [HIGH] TARGETED_ACCOUNT | Target: user12 | Failed attempts: 1000 | Repeated failed logins against an account
+66. [HIGH] TARGETED_ACCOUNT | Target: user2 | Failed attempts: 1000 | Repeated failed logins against an account
+67. [HIGH] TARGETED_ACCOUNT | Target: user20 | Failed attempts: 1000 | Repeated failed logins against an account
+68. [HIGH] TARGETED_ACCOUNT | Target: user21 | Failed attempts: 1000 | Repeated failed logins against an account
+69. [HIGH] TARGETED_ACCOUNT | Target: user22 | Failed attempts: 1000 | Repeated failed logins against an account
+70. [HIGH] TARGETED_ACCOUNT | Target: user30 | Failed attempts: 1000 | Repeated failed logins against an account
+71. [HIGH] TARGETED_ACCOUNT | Target: user31 | Failed attempts: 1000 | Repeated failed logins against an account
+72. [HIGH] TARGETED_ACCOUNT | Target: user32 | Failed attempts: 1000 | Repeated failed logins against an account
+73. [HIGH] TARGETED_ACCOUNT | Target: user40 | Failed attempts: 1000 | Repeated failed logins against an account
+74. [HIGH] TARGETED_ACCOUNT | Target: user41 | Failed attempts: 1000 | Repeated failed logins against an account
+75. [HIGH] TARGETED_ACCOUNT | Target: user42 | Failed attempts: 1000 | Repeated failed logins against an account
+76. [HIGH] TARGETED_ACCOUNT | Target: user50 | Failed attempts: 1000 | Repeated failed logins against an account
+77. [HIGH] TARGETED_ACCOUNT | Target: user51 | Failed attempts: 1000 | Repeated failed logins against an account
+78. [HIGH] TARGETED_ACCOUNT | Target: user52 | Failed attempts: 1000 | Repeated failed logins against an account
+79. [HIGH] TARGETED_ACCOUNT | Target: user60 | Failed attempts: 1000 | Repeated failed logins against an account
+80. [HIGH] TARGETED_ACCOUNT | Target: user61 | Failed attempts: 1000 | Repeated failed logins against an account
+81. [HIGH] TARGETED_ACCOUNT | Target: user62 | Failed attempts: 1000 | Repeated failed logins against an account
+82. [HIGH] TARGETED_ACCOUNT | Target: user70 | Failed attempts: 1000 | Repeated failed logins against an account
+83. [HIGH] TARGETED_ACCOUNT | Target: user71 | Failed attempts: 1000 | Repeated failed logins against an account
+84. [HIGH] TARGETED_ACCOUNT | Target: user72 | Failed attempts: 1000 | Repeated failed logins against an account
+85. [HIGH] TARGETED_ACCOUNT | Target: user80 | Failed attempts: 1000 | Repeated failed logins against an account
+86. [HIGH] TARGETED_ACCOUNT | Target: user81 | Failed attempts: 1000 | Repeated failed logins against an account
+87. [HIGH] TARGETED_ACCOUNT | Target: user82 | Failed attempts: 1000 | Repeated failed logins against an account
+88. [HIGH] TARGETED_ACCOUNT | Target: user90 | Failed attempts: 1000 | Repeated failed logins against an account
+89. [HIGH] TARGETED_ACCOUNT | Target: user91 | Failed attempts: 1000 | Repeated failed logins against an account
+90. [HIGH] TARGETED_ACCOUNT | Target: user92 | Failed attempts: 1000 | Repeated failed logins against an account
+----------------------------------------
+Execution Time: 1088.567 ms
+========================================
+Report saved: results\phase-06\arqam\large\20261207-212941-a6a4138f\01-Mode-SEQUENTIAL-w3-p1024-report.txt
+DISTRIBUTED ANALYSIS COMPLETE
+

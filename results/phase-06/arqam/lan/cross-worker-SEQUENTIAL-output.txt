@@ -1,0 +1,72 @@
+﻿===== DSLA DISTRIBUTED COORDINATOR =====
+Dataset: datasets/testing/phase6_cross_worker.csv
+Configured workers: 2
+Worker mode: SEQUENTIAL
+Partition size: 1
+Worker parallelism: 1
+Task threshold: 128
+Failure threshold: 5
+Maximum concurrency: 2
+Maximum attempts per task: 3
+Reader invalid records: 1
+Task=16b90082-d73e-43d1-b0e1-69afbbfb68dc Index=0 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=15.4044
+Task=22d29aa8-c4d0-489f-a5c0-c01cb0b22b5c Index=1 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=24.7517
+Task=2621e3cf-3c7c-44e5-8bd7-c7f1ce94e59a Index=2 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=1.5855
+Task=73aacee2-3062-4d23-b049-4efd1f20dcad Index=3 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=15.9059
+Task=d67c29a9-a426-46e1-8d06-228a65c674e1 Index=4 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=1.4581
+Task=46f8f2da-1552-419e-a458-9e4c76d4a5ec Index=5 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=18.3296
+Task=91a327bc-0b2e-4b2e-92ba-a742bc16a8b6 Index=6 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=1.6114
+Task=b8f9cc64-4d65-498a-a3bd-976c803afa99 Index=7 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=16.4601
+Task=e37751b1-73f0-4d9e-a0ce-8b83297bea6c Index=8 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=1.3280
+Task=beea5ea4-9215-481b-a705-ab89745cda5e Index=9 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=16.6385
+Task=42906181-d002-4345-8b0b-01d8fc44f0c9 Index=10 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=1.5521
+Task=5892bf8a-d147-4649-a7d9-85a50dd500e8 Index=11 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=15.0137
+Task=8d23249f-f386-4555-80ad-6fe42627cae6 Index=12 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=1.7445
+Task=9e38e99a-84f9-4f44-877b-97fdd89929cb Index=13 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=19.5823
+Task=d8d318c7-5847-4908-8113-3243f72a75f3 Index=14 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=1.5225
+Task=973586c9-3c13-40ad-98cb-ba84351792f3 Index=15 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=18.7394
+Task=20f2e449-a570-4adc-a327-c2a47ddd60e5 Index=16 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=1.7065
+Task=92b721e3-ac09-465b-aaaf-82e3b944930b Index=17 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=18.7736
+Generated tasks: 18
+Accepted responses: 18
+Accepted unique task identifiers: 18
+Records covered by worker results: 18
+Participating workers: 2
+Successful worker IDs: [arqam-worker-a, mahnoor-worker-b]
+Total attempts: 18
+Failed attempts: 0
+Retry attempts: 0
+Worker reassignments: 0
+Ignored duplicate responses: 0
+Peak concurrent exchanges: 2
+CSV read time (ms): 6.1980
+Partition time (ms): 48.2553
+Scheduling time (ms): 175.3842
+Merge time (ms): 1.6128
+Global detection time (ms): 10.8742
+Total analysis time (ms): 236.5646
+Reference verification time (ms): 18.6171
+Structured security equivalence: true
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Distributed (SEQUENTIAL)
+Total Logs: 19
+Valid Logs: 17
+Successful Logins: 2
+Failed Logins: 15
+Invalid Logs: 2
+Total Alerts: 5
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.10 | Failed attempts: 5 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.10 | Failed attempts: 5 | Repeated failed logins from one IP
+3. [HIGH] TARGETED_ACCOUNT | Target: burst-user | Failed attempts: 5 | Repeated failed logins against an account
+4. [HIGH] TARGETED_ACCOUNT | Target: target-account | Failed attempts: 5 | Repeated failed logins against an account
+5. [HIGH] BRUTE_FORCE_BURST | Target: 192.0.2.10 | burst-user | Failed attempts: 5 | failureThreshold + " or more failures within 60 seconds"
+----------------------------------------
+Execution Time: 236.565 ms
+========================================
+Report saved: results\phase-06\arqam\lan\cross-worker-SEQUENTIAL-report.txt
+DISTRIBUTED ANALYSIS COMPLETE
