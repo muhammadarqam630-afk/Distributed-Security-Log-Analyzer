@@ -1,0 +1,27 @@
+﻿========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: CUDA
+Total Logs: 10
+Valid Logs: 10
+Successful Logins: 8
+Failed Logins: 2
+Invalid Logs: 0
+Total Alerts: 0
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+No suspicious activity detected.
+----------------------------------------
+Execution Time: 218.182 ms
+========================================
+GPU grid: 1
+GPU block: 128
+H2D ms: 0.018432
+Kernel ms: 0.137472
+D2H ms: 0.040768
+Initialization ms: 0.006144
+Native ms: 76.287400
+Analyzer ms: 218.181900
+Structured security equivalence: true
+CUDA ANALYSIS COMPLETE

@@ -1,0 +1,31 @@
+﻿========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: CUDA
+Total Logs: 19
+Valid Logs: 17
+Successful Logins: 2
+Failed Logins: 15
+Invalid Logs: 2
+Total Alerts: 5
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.10 | Failed attempts: 5 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.10 | Failed attempts: 5 | Repeated failed logins from one IP
+3. [HIGH] TARGETED_ACCOUNT | Target: burst-user | Failed attempts: 5 | Repeated failed logins against an account
+4. [HIGH] TARGETED_ACCOUNT | Target: target-account | Failed attempts: 5 | Repeated failed logins against an account
+5. [HIGH] BRUTE_FORCE_BURST | Target: 192.0.2.10 | burst-user | Failed attempts: 5 | failureThreshold + " or more failures within 60 seconds"
+----------------------------------------
+Execution Time: 208.479 ms
+========================================
+GPU grid: 1
+GPU block: 128
+H2D ms: 0.028640
+Kernel ms: 0.157728
+D2H ms: 0.045312
+Initialization ms: 0.006144
+Native ms: 77.153600
+Analyzer ms: 208.479000
+Structured security equivalence: true
+CUDA ANALYSIS COMPLETE

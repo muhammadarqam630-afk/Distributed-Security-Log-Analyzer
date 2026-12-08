@@ -1,0 +1,17 @@
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: CUDA
+Total Logs: 7
+Valid Logs: 2
+Successful Logins: 1
+Failed Logins: 1
+Invalid Logs: 5
+Total Alerts: 0
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+No suspicious activity detected.
+----------------------------------------
+Execution Time: 246.322 ms
+========================================

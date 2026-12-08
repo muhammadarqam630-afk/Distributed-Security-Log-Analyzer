@@ -1,0 +1,16 @@
+# Phase 9 — CUDA native/Java contract and integration
+
+## Version 1 native protocol
+Command: `dsla_cuda INPUT BLOCK GRID`. Input is ASCII whitespace-separated: `DSLA_CUDA_V1 n ipCount userCount` followed by n records `valid status ipId userId`. `valid` is 0 or 1; `status` is 0 unknown, 1 success, 2 failed. Only valid failures have identifiers, which are zero-based and bounded by dictionary sizes. Other records have both identifiers -1. Limits: n <= 2,000,000, dictionary sizes <= n, power-of-two block 32–1024, grid 0 (automatic) or 1–65535. Malformed wire input fails rather than becoming a malformed log. Java marks malformed log records as invalid before transport.
+
+Output has exactly six lines: magic `DSLA_CUDA_RESULT_V1`; `n success failed invalid actualGrid block`; `h2dMs kernelMs d2hMs initializationMs nativeMs`; dense IP counts; dense user counts; `END`. Empty dictionaries have blank lines. Output contains no private IP/account strings; mappings are in the originating Java process. Nonzero exit or malformed output is an explicit failure. No CPU fallback is labeled CUDA.
+
+## Java interface (actual existing model)
+`new CudaAnalyzer(new CudaConfiguration(executable,256,0,5,Duration.ofMinutes(2))).execute(logs,readerInvalidRecords)` returns `CudaAnalyzer.Execution`, containing `securityResult()`, `nativeResult()`, `encodingNanos()`, `processNanos()`, `globalDetectionNanos()`, `totalNanos()`. The convenience `analyze` returns existing `AnalysisResult`. No external Java dependency or CUDA native library is loaded at JVM startup.
+
+`CudaInput` reuses `ForkJoinPartialResult.classify` for existing timestamp/field/status semantics and maps failed IPs/accounts to dense IDs. The GPU classifies encoded rows and performs counters/histograms, not CSV parsing. The existing `ThreatDetector` replays original failed events to preserve `SUSPICIOUS_IP`, `TARGETED_ACCOUNT`, `BRUTE_FORCE_BURST` including the inclusive 60-second window, targets, severity and descriptions. Global maps must match the GPU result. Host preprocessing also checks the returned success and invalid counts without substituting the GPU statistics. Reader-rejected rows are added once. Existing `ResultValidator` verifies the full structured output outside measured execution time. Duplicate input rows remain distinct records. Host preprocessing and replay may dominate GPU time.
+
+CLI: `java -cp java/target/classes com.dsla.cuda.CudaCli DATASET EXE [BLOCK GRID THRESHOLD TIMEOUT_MS REPORT]`. This always performs reference verification. A supplied report path must be new. No native executable is required for Maven build or tests. The shared `com.dsla.app.Main` remains untouched until MPI/CUDA CLI ownership is agreed; a guarded integration script is provided separately. Mahnoor should retain her MPI branch changes and arrange a single shared dispatcher merge.
+
+## Tests and validation
+19 JUnit tests use simulated results or parsing/missing-executable paths; no physical GPU required. Run full Maven suite then `scripts/validate-cuda-java.ps1` for actual CUDA equivalence across archived fixtures at two block sizes. Capture `docs/screenshots/phase-09/arqam/01-cuda-java-validation.png`. Commit only actual evidence.

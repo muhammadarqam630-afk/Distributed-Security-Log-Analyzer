@@ -1,0 +1,13 @@
+====================================
+DSLA CUDA SMOKE TEST
+====================================
+GPU: NVIDIA GeForce RTX 4050 Laptop GPU
+Compute Capability: 8.9
+GPU Multiprocessors: 20
+Global Memory: 6.00 GB
+Grid Blocks: 4
+Threads Per Block: 256
+Total GPU Threads: 1024
+Validation Errors: 0
+CUDA SMOKE TEST: PASS
+====================================

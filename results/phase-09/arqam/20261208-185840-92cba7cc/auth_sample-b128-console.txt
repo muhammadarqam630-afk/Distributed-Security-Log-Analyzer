@@ -1,0 +1,35 @@
+﻿========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: CUDA
+Total Logs: 112
+Valid Logs: 112
+Successful Logins: 77
+Failed Logins: 35
+Invalid Logs: 0
+Total Alerts: 9
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 10.0.0.21 | Failed attempts: 5 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 10.0.0.23 | Failed attempts: 5 | Repeated failed logins from one IP
+3. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.50 | Failed attempts: 6 | Repeated failed logins from one IP
+4. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.77 | Failed attempts: 6 | Repeated failed logins from one IP
+5. [HIGH] TARGETED_ACCOUNT | Target: admin | Failed attempts: 6 | Repeated failed logins against an account
+6. [HIGH] TARGETED_ACCOUNT | Target: ali | Failed attempts: 5 | Repeated failed logins against an account
+7. [HIGH] TARGETED_ACCOUNT | Target: fatima | Failed attempts: 7 | Repeated failed logins against an account
+8. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 5 | Repeated failed logins against an account
+9. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.50 | admin | Failed attempts: 6 | failureThreshold + " or more failures within 60 seconds"
+----------------------------------------
+Execution Time: 251.175 ms
+========================================
+GPU grid: 1
+GPU block: 128
+H2D ms: 0.018432
+Kernel ms: 0.127680
+D2H ms: 0.057568
+Initialization ms: 0.007104
+Native ms: 106.900900
+Analyzer ms: 251.175100
+Structured security equivalence: true
+CUDA ANALYSIS COMPLETE
