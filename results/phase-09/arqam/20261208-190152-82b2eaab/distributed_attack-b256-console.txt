@@ -1,0 +1,27 @@
+﻿========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: CUDA
+Total Logs: 5
+Valid Logs: 5
+Successful Logins: 0
+Failed Logins: 5
+Invalid Logs: 0
+Total Alerts: 1
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 5 | Repeated failed logins against an account
+----------------------------------------
+Execution Time: 236.106 ms
+========================================
+GPU grid: 1
+GPU block: 256
+H2D ms: 0.021504
+Kernel ms: 0.152544
+D2H ms: 0.043584
+Initialization ms: 0.006144
+Native ms: 84.759200
+Analyzer ms: 236.106400
+Structured security equivalence: true
+CUDA ANALYSIS COMPLETE
