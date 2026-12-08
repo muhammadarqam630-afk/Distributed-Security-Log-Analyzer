@@ -1,0 +1,519 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -------------< com.dsla:distributed-security-log-analyzer >-------------
+[INFO] Building distributed-security-log-analyzer 1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Loaded 24799 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] --- clean:3.5.0:clean (default-clean) @ distributed-security-log-analyzer ---
+[INFO] Deleting C:\Users\UNI\Distributed-Security-Log-Analyzer\java\target
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ distributed-security-log-analyzer ---
+[INFO] skip non existing resourceDirectory C:\Users\UNI\Distributed-Security-Log-Analyzer\java\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ distributed-security-log-analyzer ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 122 source files with javac [debug release 17] to target\classes
+[INFO] 
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ distributed-security-log-analyzer ---
+[INFO] skip non existing resourceDirectory C:\Users\UNI\Distributed-Security-Log-Analyzer\java\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ distributed-security-log-analyzer ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 88 source files with javac [debug release 17] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ distributed-security-log-analyzer ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.dsla.benchmark.BenchmarkCliTest
+
+Benchmarking: C:\Users\UNI\AppData\Local\Temp\junit-8444408277013272501\test.csv
+Records: 100
+RUNNABLE | requested=1 | actual=1 | sequential=3.731 ms | parallel=18.429 ms | speedup=0.2025 | efficiency=20.25% | validation=PASS
+RUNNABLE | requested=2 | actual=2 | sequential=3.276 ms | parallel=4.700 ms | speedup=0.6970 | efficiency=34.85% | validation=PASS
+THREAD   | requested=1 | actual=1 | sequential=2.142 ms | parallel=3.629 ms | speedup=0.5902 | efficiency=59.02% | validation=PASS
+THREAD   | requested=2 | actual=2 | sequential=2.132 ms | parallel=3.220 ms | speedup=0.6621 | efficiency=33.11% | validation=PASS
+
+Benchmark configurations: 4
+Reports saved to: C:\Users\UNI\AppData\Local\Temp\junit-8444408277013272501\reports
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.503 s -- in com.dsla.benchmark.BenchmarkCliTest
+[INFO] Running com.dsla.benchmark.BenchmarkReportExporterTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.059 s -- in com.dsla.benchmark.BenchmarkReportExporterTest
+[INFO] Running com.dsla.benchmark.BenchmarkResultTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.020 s -- in com.dsla.benchmark.BenchmarkResultTest
+[INFO] Running com.dsla.benchmark.BenchmarkRunnerTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.125 s -- in com.dsla.benchmark.BenchmarkRunnerTest
+[INFO] Running com.dsla.benchmark.PerformanceMetricsTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.dsla.benchmark.PerformanceMetricsTest
+[INFO] Running com.dsla.benchmark.phase4.Phase4IntegrationTest
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Producer-Consumer
+Total Logs: 100
+Valid Logs: 100
+Successful Logins: 80
+Failed Logins: 20
+Invalid Logs: 0
+Total Alerts: 5
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.50 | Failed attempts: 5 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.77 | Failed attempts: 5 | Repeated failed logins from one IP
+3. [HIGH] TARGETED_ACCOUNT | Target: admin | Failed attempts: 5 | Repeated failed logins against an account
+4. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 5 | Repeated failed logins against an account
+5. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.50 | admin | Failed attempts: 5 | failureThreshold + " or more failures within 60 seconds"
+----------------------------------------
+Execution Time: 2.595 ms
+========================================
+
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.375 s -- in com.dsla.benchmark.phase4.Phase4IntegrationTest
+[INFO] Running com.dsla.benchmark.phase4.PipelineBenchmarkTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.082 s -- in com.dsla.benchmark.phase4.PipelineBenchmarkTest
+[INFO] Running com.dsla.benchmark.phase4.SynchronizationBenchmarkTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.058 s -- in com.dsla.benchmark.phase4.SynchronizationBenchmarkTest
+[INFO] Running com.dsla.benchmark.phase5.ForkJoinReportExporterTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.077 s -- in com.dsla.benchmark.phase5.ForkJoinReportExporterTest
+[INFO] Running com.dsla.benchmark.phase5.FourModeBenchmarkTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.056 s -- in com.dsla.benchmark.phase5.FourModeBenchmarkTest
+[INFO] Running com.dsla.benchmark.phase5.GranularityAnalyzerTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.benchmark.phase5.GranularityAnalyzerTest
+[INFO] Running com.dsla.benchmark.phase5.Phase5IntegrationTest
+Records=1000 | p=2 | threshold=128 | ForkJoin=7.6105 ms | speedup=0.1330 | validation=PASS
+Configurations completed: 1
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Fork/Join
+Total Logs: 1000
+Valid Logs: 1000
+Successful Logins: 800
+Failed Logins: 200
+Invalid Logs: 0
+Total Alerts: 15
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.1 | Failed attempts: 10 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.2 | Failed attempts: 10 | Repeated failed logins from one IP
+3. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.3 | Failed attempts: 10 | Repeated failed logins from one IP
+4. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.4 | Failed attempts: 10 | Repeated failed logins from one IP
+5. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.5 | Failed attempts: 10 | Repeated failed logins from one IP
+6. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.50 | Failed attempts: 50 | Repeated failed logins from one IP
+7. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.77 | Failed attempts: 50 | Repeated failed logins from one IP
+8. [HIGH] TARGETED_ACCOUNT | Target: admin | Failed attempts: 50 | Repeated failed logins against an account
+9. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 50 | Repeated failed logins against an account
+10. [HIGH] TARGETED_ACCOUNT | Target: target_1 | Failed attempts: 10 | Repeated failed logins against an account
+11. [HIGH] TARGETED_ACCOUNT | Target: target_2 | Failed attempts: 10 | Repeated failed logins against an account
+12. [HIGH] TARGETED_ACCOUNT | Target: target_3 | Failed attempts: 10 | Repeated failed logins against an account
+13. [HIGH] TARGETED_ACCOUNT | Target: target_4 | Failed attempts: 10 | Repeated failed logins against an account
+14. [HIGH] TARGETED_ACCOUNT | Target: target_5 | Failed attempts: 10 | Repeated failed logins against an account
+15. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.50 | admin | Failed attempts: 5 | failureThreshold + " or more failures within 60 seconds"
+----------------------------------------
+Execution Time: 9.097 ms
+========================================
+
+Steal count: 2
+Leaf tasks: 8
+Security validation: PASS
+Invalid records skipped: 1
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Fork/Join
+Total Logs: 2
+Valid Logs: 1
+Successful Logins: 1
+Failed Logins: 0
+Invalid Logs: 1
+Total Alerts: 0
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+No suspicious activity detected.
+----------------------------------------
+Execution Time: 1.625 ms
+========================================
+
+Steal count: 0
+Leaf tasks: 1
+Security validation: PASS
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.566 s -- in com.dsla.benchmark.phase5.Phase5IntegrationTest
+[INFO] Running com.dsla.benchmark.phase5.ScalingMetricsTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.dsla.benchmark.phase5.ScalingMetricsTest
+[INFO] Running com.dsla.benchmark.phase5.ThresholdOptimizerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.dsla.benchmark.phase5.ThresholdOptimizerTest
+[INFO] Running com.dsla.benchmark.phase5.WorkStealingExperimentTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.114 s -- in com.dsla.benchmark.phase5.WorkStealingExperimentTest
+[INFO] Running com.dsla.benchmark.phase6.DistributedIntegrationTest
+[WORKER a] task=2df28919-d73f-4016-9459-69bb98f7e2ae mode=SEQUENTIAL records=750 successful=true processingMs=1.9675
+[WORKER b] task=41c420cf-5c55-437f-8161-14a2adb37a0f mode=SEQUENTIAL records=250 successful=true processingMs=3.3092
+[WORKER a] task=e37c8dbe-133f-43f6-8d97-e161d294269a mode=FORK_JOIN records=3 successful=true processingMs=1.5113
+[WORKER b] task=713eae9f-d45a-42a0-80ec-825b096ff820 mode=FORK_JOIN records=3 successful=true processingMs=1.5158
+[WORKER b] task=057e6e0e-6aa2-4834-8b44-5ca9f44ca8f2 mode=SEQUENTIAL records=4 successful=true processingMs=0.4073
+[WORKER a] task=c729ad21-ac6b-4f0c-a673-b8480caa2a95 mode=SEQUENTIAL records=4 successful=true processingMs=0.406
+[WORKER b] task=a57a8ddf-c344-4ccb-b7d6-d3fbfc18957c mode=MULTITHREADED records=4 successful=true processingMs=1.9077
+[WORKER a] task=6ae3bd95-b0d0-4e74-9418-3f8c743f06d7 mode=MULTITHREADED records=4 successful=true processingMs=1.9079
+[WORKER a] task=4092c649-f7e2-41b9-a12a-fdac63b65a6f mode=FORK_JOIN records=4 successful=true processingMs=0.9668
+[WORKER b] task=80f1243b-2b0b-403e-9481-fc01846f8e5e mode=FORK_JOIN records=4 successful=true processingMs=0.981
+CONTROLLED MALFORMED task=d5c4bf3f-2b78-44e3-bda1-57ae06eccef7
+[WORKER b] task=0e9e26c1-e8d3-434b-b64f-c352c39897f9 mode=SEQUENTIAL records=3 successful=true processingMs=0.1876
+[WORKER b] task=d5c4bf3f-2b78-44e3-bda1-57ae06eccef7 mode=SEQUENTIAL records=3 successful=true processingMs=0.0757
+[WORKER a] task=e5afc0a8-fe97-4ffd-b088-043c799b89df mode=SEQUENTIAL records=3 successful=true processingMs=0.0913
+[WORKER b] task=4f5d1f4e-c468-4057-b68c-9d1b1f23c45d mode=SEQUENTIAL records=3 successful=true processingMs=0.075
+[WORKER b] task=6379b094-2503-4c8d-a7f2-91b7a24ebb46 mode=FORK_JOIN records=3 successful=true processingMs=1.2478
+[WORKER a] task=b4c91bd3-9046-4442-a2e8-3639189de345 mode=FORK_JOIN records=3 successful=true processingMs=1.3875
+CONTROLLED DISCONNECT task=e1f71ef5-2dc7-4823-b6ca-9e16512fa9be
+[WORKER b] task=345d3eec-f74c-4ea9-95a8-82ec4ba12de3 mode=SEQUENTIAL records=3 successful=true processingMs=0.1389
+[WORKER b] task=e1f71ef5-2dc7-4823-b6ca-9e16512fa9be mode=SEQUENTIAL records=3 successful=true processingMs=0.055
+[WORKER a] task=3ff0cef6-f914-4a86-8941-74a120d38f06 mode=SEQUENTIAL records=4096 successful=true processingMs=3.4949
+[WORKER a] task=acddd9eb-735f-413f-a6e1-1d5ddbdd27bc mode=SEQUENTIAL records=4096 successful=true processingMs=4.827
+[WORKER a] task=0e1d4612-1fc6-415a-b2d0-85e8e9588a40 mode=SEQUENTIAL records=1808 successful=true processingMs=1.3541
+PASS: calibrated 1 workers
+[WORKER b] task=8c399ee5-8983-4c7e-a354-b8b5a23dcd6c mode=MULTITHREADED records=3 successful=true processingMs=0.6926
+[WORKER a] task=0eb2aad1-8dce-45ad-ac8d-bffedaec1af4 mode=MULTITHREADED records=3 successful=true processingMs=0.7641
+[WORKER a] task=2e9fb773-b2f6-4e47-9cf2-2a759a594df7 mode=FORK_JOIN records=3 successful=true processingMs=1.116
+[WORKER b] task=e13c5403-4ec8-4414-a72c-e99849ed9956 mode=FORK_JOIN records=3 successful=true processingMs=1.2615
+[WORKER a] task=422661b8-999c-4471-9efb-c971c2c9a5a7 mode=FORK_JOIN records=2 successful=true processingMs=1.2705
+[WORKER b] task=17566912-3378-4d09-8179-d0e2a88d9f5a mode=FORK_JOIN records=2 successful=true processingMs=1.2838
+CONTROLLED TIMEOUT task=4ada1a33-3cf8-4b5d-ab3f-2b613ea1e56b
+[WORKER b] task=7ad23fde-6945-446c-9d58-38b54f183442 mode=SEQUENTIAL records=3 successful=true processingMs=0.0957
+[WORKER b] task=4ada1a33-3cf8-4b5d-ab3f-2b613ea1e56b mode=SEQUENTIAL records=3 successful=true processingMs=0.0467
+[WORKER b] task=450d4ec9-4991-4c36-a407-42e892370fe8 mode=SEQUENTIAL records=2250 successful=true processingMs=2.3613
+[WORKER a] task=394e8cfe-c836-48fd-9cb2-78e6cf11147a mode=SEQUENTIAL records=4096 successful=true processingMs=7.9979
+[WORKER a] task=6c655f90-904f-4202-94db-f71f976ba94c mode=SEQUENTIAL records=2654 successful=true processingMs=5.6092
+[WORKER b] task=76b40079-eef5-4bf8-9781-92a9f00bcb2d mode=SEQUENTIAL records=3 successful=true processingMs=0.0254
+[WORKER a] task=ad1cad24-beb2-4517-9866-0903ea50ac40 mode=SEQUENTIAL records=3 successful=true processingMs=0.055
+[WORKER b] task=8e1a26b5-9c15-43ac-9259-9ab75fd9bac9 mode=FORK_JOIN records=3 successful=true processingMs=1.3361
+[WORKER a] task=c0023bbe-0c77-4333-8e3e-b8b3aad82116 mode=FORK_JOIN records=3 successful=true processingMs=1.3339
+[WORKER a] task=8686a529-c4b2-4a85-bfe2-7bf52b168ace mode=SEQUENTIAL records=5 successful=true processingMs=0.0353
+[WORKER b] task=e1eb95f2-6afa-4ca3-937b-2e23e77e3de4 mode=SEQUENTIAL records=4 successful=true processingMs=0.0353
+[WORKER a] task=801087ff-8ac2-4799-9e4b-4ed503d9353f mode=SEQUENTIAL records=3 successful=true processingMs=0.0448
+[WORKER b] task=78fcd4e2-a2c2-431c-a48f-a6f030521eb1 mode=SEQUENTIAL records=3 successful=true processingMs=0.0368
+[WORKER b] task=cb1b143a-09c9-4208-badb-6cd76d7ece66 mode=FORK_JOIN records=3 successful=true processingMs=1.113
+[WORKER a] task=cdb01378-28cd-4df4-9b5c-57dcd45a462f mode=FORK_JOIN records=3 successful=true processingMs=1.0639
+[WORKER a] task=2314676e-ea34-4770-b806-6bb0d08a3a8a mode=FORK_JOIN records=3 successful=true processingMs=0.8767
+[WORKER b] task=2060e7bf-5fd7-49ea-9f78-7b62db731505 mode=FORK_JOIN records=3 successful=true processingMs=0.9269
+[WORKER b] task=3e56c8e5-04d5-41b4-b5e3-68d7ab8126b3 mode=FORK_JOIN records=3 successful=true processingMs=0.946
+[WORKER a] task=bd074197-62f5-453e-8616-bfc7174c55b0 mode=FORK_JOIN records=3 successful=true processingMs=0.9313
+[WORKER a] task=1659e22a-e876-4173-a6f3-82aeb61fbab0 mode=SEQUENTIAL records=6 successful=true processingMs=0.0535
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.920 s -- in com.dsla.benchmark.phase6.DistributedIntegrationTest
+[INFO] Running com.dsla.benchmark.phase6.DistributedMetricsTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.dsla.benchmark.phase6.DistributedMetricsTest
+[INFO] Running com.dsla.benchmark.phase6.ExecutionAuditTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.benchmark.phase6.ExecutionAuditTest
+[INFO] Running com.dsla.benchmark.phase6.NetworkProbeTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in com.dsla.benchmark.phase6.NetworkProbeTest
+[INFO] Running com.dsla.benchmark.phase6.WorkloadAllocatorTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.dsla.benchmark.phase6.WorkloadAllocatorTest
+[INFO] Running com.dsla.benchmark.ResultValidatorTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.benchmark.ResultValidatorTest
+[INFO] Running com.dsla.concurrent.ConcurrentAnalysisResultTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.093 s -- in com.dsla.concurrent.ConcurrentAnalysisResultTest
+[INFO] Running com.dsla.cuda.CudaAdapterTest
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.192 s -- in com.dsla.cuda.CudaAdapterTest
+[INFO] Running com.dsla.dataset.DatasetGeneratorTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.127 s -- in com.dsla.dataset.DatasetGeneratorTest
+[INFO] Running com.dsla.distributed.analysis.DistributedAnalyzerNetworkTest
+[WORKER a] task=9629329d-5fc1-49dc-9792-79cb98c84f8e mode=SEQUENTIAL records=2 successful=true processingMs=0.2946
+[WORKER b] task=4803c587-433a-4f9e-8d42-d46db54690cf mode=SEQUENTIAL records=2 successful=true processingMs=0.0522
+[WORKER a] task=b16be44d-0465-431f-9af3-a7ea0691ac60 mode=SEQUENTIAL records=2 successful=true processingMs=0.1592
+[WORKER b] task=01e8ccb9-422a-4787-a0a1-da24e09e79ef mode=SEQUENTIAL records=2 successful=true processingMs=0.4019
+[WORKER b] task=bd64a9cf-65db-424b-a5db-823b3013b675 mode=MULTITHREADED records=2 successful=true processingMs=1.7755
+[WORKER a] task=376f03f1-95d0-4e5d-9513-04967172ee6e mode=MULTITHREADED records=2 successful=true processingMs=1.5829
+[WORKER b] task=6f47fbef-f0f4-4660-8f3d-d88cd6193317 mode=MULTITHREADED records=2 successful=true processingMs=0.1179
+[WORKER a] task=7adec357-238f-4a96-8bdd-9470e5ad433a mode=MULTITHREADED records=2 successful=true processingMs=1.7957
+[WORKER a] task=67566a2d-2ba6-41fb-bf59-d3e24629f483 mode=FORK_JOIN records=2 successful=true processingMs=0.9298
+[WORKER b] task=dd8aad5c-7608-458f-80e1-f1c56d25e18a mode=FORK_JOIN records=2 successful=true processingMs=1.4241
+[WORKER b] task=2d50b862-8d71-4077-8c4e-82aa62531e07 mode=FORK_JOIN records=2 successful=true processingMs=1.4879
+[WORKER a] task=c697508f-6b58-467c-aa04-d4c54789e5f3 mode=FORK_JOIN records=2 successful=true processingMs=0.9926
+[WORKER b] task=3887deb5-9426-44c9-b929-cd788489b118 mode=FORK_JOIN records=4 successful=true processingMs=3.6842
+[WORKER a] task=f7c6bb8f-b851-4c81-81ed-750fd3267ba3 mode=FORK_JOIN records=4 successful=true processingMs=3.728
+[WORKER a] task=5ab28bb0-3d5a-453b-8305-43028032d57d mode=FORK_JOIN records=4 successful=true processingMs=2.5959
+[WORKER b] task=734bbc67-f93a-474e-8e7d-ca6be3eb55de mode=FORK_JOIN records=3 successful=true processingMs=4.9891
+[WORKER c] task=cc7c694a-efb3-48c0-9306-d52c83c1a358 mode=SEQUENTIAL records=1 successful=true processingMs=0.2464
+[WORKER b] task=8d5ec35f-5df6-40b5-ab48-5e0f4337ffc7 mode=SEQUENTIAL records=1 successful=true processingMs=0.2712
+[WORKER a] task=676f21c5-f7eb-4e79-ac1c-575e3e65401d mode=SEQUENTIAL records=1 successful=true processingMs=0.1153
+[WORKER b] task=1436ab33-998b-4d7f-acc3-7862aab52a41 mode=SEQUENTIAL records=1 successful=true processingMs=0.1697
+[WORKER c] task=f1cf3591-6998-482e-96b7-ff80996e80ad mode=SEQUENTIAL records=1 successful=true processingMs=0.1056
+[WORKER a] task=9793e1cc-307c-4b25-b200-d07fc9789834 mode=SEQUENTIAL records=1 successful=true processingMs=0.1057
+[WORKER b] task=d6993938-79f7-4183-b8f4-167dc4d648b3 mode=SEQUENTIAL records=1 successful=true processingMs=0.1051
+[WORKER a] task=88ef5573-6d89-49d4-860d-4213dadfff4f mode=SEQUENTIAL records=1 successful=true processingMs=0.0417
+[WORKER c] task=f3f40230-96fa-4849-ad74-ae19c4f1c167 mode=SEQUENTIAL records=1 successful=true processingMs=0.0495
+[WORKER b] task=c729585a-555b-4e94-84de-04231785def1 mode=SEQUENTIAL records=1 successful=true processingMs=0.2538
+[WORKER b] task=f1edb114-2974-4866-a4a7-a3d7a290f4e1 mode=SEQUENTIAL records=1 successful=true processingMs=0.1014
+[WORKER c] task=85b0e86f-2135-481f-9683-b447f80b54c4 mode=SEQUENTIAL records=1 successful=true processingMs=0.1683
+[WORKER a] task=5e668df8-a7eb-4645-a881-fc7c2d247b20 mode=SEQUENTIAL records=1 successful=true processingMs=0.1022
+[WORKER a] task=f1eeabbc-3455-4b11-b182-2ac6362f32cf mode=SEQUENTIAL records=1 successful=true processingMs=0.0905
+[WORKER c] task=1b6be2df-f9b8-4a14-ac87-8cc6377ad749 mode=SEQUENTIAL records=1 successful=true processingMs=0.048
+[WORKER a] task=d3470a14-03ac-40aa-a99f-43abddcb7179 mode=MULTITHREADED records=1 successful=true processingMs=2.3725
+[WORKER c] task=5a221b2b-a240-4a62-8b6e-064b602f389e mode=MULTITHREADED records=1 successful=true processingMs=4.4418
+[WORKER b] task=ee209466-25c1-4a71-a11d-9a09a62a26b9 mode=MULTITHREADED records=1 successful=true processingMs=4.068
+[WORKER a] task=249c5d79-1502-4988-b4bb-422cd56a3795 mode=MULTITHREADED records=1 successful=true processingMs=5.8733
+[WORKER b] task=875eea90-5b8c-42eb-b03f-4a47fcc72580 mode=MULTITHREADED records=1 successful=true processingMs=1.1188
+[WORKER c] task=68a97bb5-423a-4fa5-a532-e733b96255ba mode=MULTITHREADED records=1 successful=true processingMs=3.0908
+[WORKER a] task=c3954afa-5f23-42d9-81c3-d792f45b708b mode=MULTITHREADED records=1 successful=true processingMs=1.8502
+[WORKER b] task=e4d43c25-0d2d-48f9-b2c1-76f8741ef4cd mode=MULTITHREADED records=1 successful=true processingMs=1.4875
+[WORKER a] task=a6355fc1-1a5f-4f43-84c7-b198941a01b2 mode=MULTITHREADED records=1 successful=true processingMs=1.3878
+[WORKER c] task=2794682a-9416-4fde-8b06-fe6c0d540785 mode=MULTITHREADED records=1 successful=true processingMs=1.8244
+[WORKER b] task=88885ce3-24ab-4ce7-973c-0e5428d1583f mode=MULTITHREADED records=1 successful=true processingMs=2.0136
+[WORKER a] task=7ba3b63f-4cc1-4e09-85d7-de7c70bca375 mode=MULTITHREADED records=1 successful=true processingMs=4.721
+[WORKER b] task=52384239-f293-4564-bcb1-ef95a39ae136 mode=MULTITHREADED records=1 successful=true processingMs=3.6298
+[WORKER c] task=15ae3683-9a05-44e5-90d3-e2f3f5231792 mode=MULTITHREADED records=1 successful=true processingMs=6.1799
+[WORKER c] task=18eead5c-0489-4454-bd7f-a83a1185d1c9 mode=MULTITHREADED records=1 successful=true processingMs=1.139
+[WORKER b] task=9a73fcad-06ed-42e0-bbd7-ba8aeed46d81 mode=FORK_JOIN records=1 successful=true processingMs=3.7495
+[WORKER c] task=64aa0504-51e7-4072-bc2c-da78b4663b14 mode=FORK_JOIN records=1 successful=true processingMs=2.976
+[WORKER a] task=8742ca9e-d002-4d49-a7de-b606b41d07b3 mode=FORK_JOIN records=1 successful=true processingMs=1.2247
+[WORKER c] task=ba60a3e7-a222-4671-8365-ed4408cab359 mode=FORK_JOIN records=1 successful=true processingMs=1.106
+[WORKER a] task=4151f754-aba7-4f71-91c9-d460997a7cb1 mode=FORK_JOIN records=1 successful=true processingMs=1.0559
+[WORKER b] task=33bbd6ce-dac6-4370-bc7f-b7437ff68f7f mode=FORK_JOIN records=1 successful=true processingMs=1.1024
+[WORKER b] task=7ae471f7-85dc-4982-a1b9-0c3af2c3d39b mode=FORK_JOIN records=1 successful=true processingMs=0.8253
+[WORKER a] task=175aa5b2-3262-4d25-a95d-c669eed520a4 mode=FORK_JOIN records=1 successful=true processingMs=0.8005
+[WORKER c] task=bf3548c3-1082-44ac-a195-1c731effc942 mode=FORK_JOIN records=1 successful=true processingMs=0.9027
+[WORKER b] task=a12f0cf1-e174-4bc9-815d-2a694301ceed mode=FORK_JOIN records=1 successful=true processingMs=0.8893
+[WORKER a] task=e94c94eb-3b8d-499b-93ad-fdc02d5b7a6e mode=FORK_JOIN records=1 successful=true processingMs=1.0824
+[WORKER c] task=aed397bf-2b22-41a5-9764-40ee9f69820f mode=FORK_JOIN records=1 successful=true processingMs=1.4179
+[WORKER a] task=09d15288-6183-479c-898f-defa53792266 mode=FORK_JOIN records=1 successful=true processingMs=1.1069
+[WORKER b] task=cc2bdc35-00d2-4cf8-8a4b-4816189480a1 mode=FORK_JOIN records=1 successful=true processingMs=0.8297
+[WORKER c] task=33a00f0f-8917-4cc8-93a5-2399fe9df265 mode=FORK_JOIN records=1 successful=true processingMs=0.9478
+[WORKER b] task=e70a3366-3625-40c7-a0b5-7f9dadb48243 mode=FORK_JOIN records=2 successful=true processingMs=1.0566
+[WORKER b] task=a755f082-4bda-4297-a4a0-502fa7cd7ba5 mode=FORK_JOIN records=2 successful=true processingMs=1.0472
+[WORKER b] task=6d855749-028d-4182-8779-1d7c9a3ff0a7 mode=FORK_JOIN records=2 successful=true processingMs=1.0031
+[WORKER b] task=73f478a6-add6-484b-9c2a-2a491116b6da mode=FORK_JOIN records=2 successful=true processingMs=1.0384
+[WORKER b] task=9b238bda-17d0-4163-89dd-61a2d2614936 mode=FORK_JOIN records=2 successful=true processingMs=1.0277
+[WORKER b] task=de4c5348-34ea-414e-9d92-66930cecaa75 mode=FORK_JOIN records=2 successful=true processingMs=0.9173
+[WORKER b] task=b380b849-ec2a-431e-a6fe-99908cda8416 mode=FORK_JOIN records=2 successful=true processingMs=0.9347
+[WORKER b] task=fe2ee506-5bd6-4912-8e5a-ebeda33cab06 mode=FORK_JOIN records=1 successful=true processingMs=1.425
+[WORKER a] task=4d016d7c-bf63-4096-a292-e62ee9468de5 mode=FORK_JOIN records=2 successful=false processingMs=0.064
+[WORKER b] task=cb3de645-760c-4494-aec6-070e0ead9e27 mode=FORK_JOIN records=2 successful=true processingMs=1.5091
+[WORKER a] task=cb2a4ebc-b5db-44e8-9e74-a00da5cda9c4 mode=FORK_JOIN records=2 successful=false processingMs=0.0279
+[WORKER b] task=4d016d7c-bf63-4096-a292-e62ee9468de5 mode=FORK_JOIN records=2 successful=true processingMs=2.1041
+[WORKER b] task=cb2a4ebc-b5db-44e8-9e74-a00da5cda9c4 mode=FORK_JOIN records=2 successful=true processingMs=1.7223
+[WORKER a] task=b2edc67b-d59b-427e-b3fa-83fc382866f5 mode=FORK_JOIN records=2 successful=false processingMs=0.025
+[WORKER b] task=aec34892-b47e-4e7f-a9ba-b4174d0a0cd5 mode=FORK_JOIN records=2 successful=true processingMs=1.9514
+[WORKER b] task=b2edc67b-d59b-427e-b3fa-83fc382866f5 mode=FORK_JOIN records=2 successful=true processingMs=0.8538
+[WORKER a] task=28f57b7c-3626-4db3-b0f4-af755bf65bbe mode=FORK_JOIN records=2 successful=false processingMs=0.0232
+[WORKER b] task=4b2dda50-00d2-41ee-9264-dc9842924648 mode=FORK_JOIN records=2 successful=true processingMs=2.0924
+[WORKER b] task=28f57b7c-3626-4db3-b0f4-af755bf65bbe mode=FORK_JOIN records=2 successful=true processingMs=1.908
+[WORKER b] task=f6fd6c87-0f58-4466-9e60-0a3e647f9b37 mode=FORK_JOIN records=1 successful=true processingMs=1.4334
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.291 s -- in com.dsla.distributed.analysis.DistributedAnalyzerNetworkTest
+[INFO] Running com.dsla.distributed.analysis.DistributedAnalyzerTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.074 s -- in com.dsla.distributed.analysis.DistributedAnalyzerTest
+[INFO] Running com.dsla.distributed.analysis.DistributedConfigurationTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in com.dsla.distributed.analysis.DistributedConfigurationTest
+[INFO] Running com.dsla.distributed.analysis.DistributedResultAggregatorTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in com.dsla.distributed.analysis.DistributedResultAggregatorTest
+[INFO] Running com.dsla.distributed.cli.CoordinatorMainTest
+Invalid records skipped: 1
+Invalid records skipped: 1
+[WORKER cli-worker] task=765563c2-e457-4466-8f3c-222a0a655601 mode=FORK_JOIN records=1 successful=true processingMs=0.9083
+[WORKER cli-worker] task=04b4ce82-f6c0-496a-9f16-0c7699926228 mode=FORK_JOIN records=1 successful=true processingMs=1.0212
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.061 s -- in com.dsla.distributed.cli.CoordinatorMainTest
+[INFO] Running com.dsla.distributed.coordinator.WorkerClientTest
+[WORKER client-test-worker] task=54c570cd-3351-44a7-9502-afbc30aca34f mode=FORK_JOIN records=1 successful=false processingMs=0.0151
+[WORKER client-test-worker] task=43124d4d-2931-495f-9d7a-c31486307600 mode=FORK_JOIN records=1 successful=true processingMs=0.6729
+[WORKER client-test-worker] task=17d6311a-b065-4110-80d2-6eb4bf09817f mode=SEQUENTIAL records=1 successful=true processingMs=0.0508
+[WORKER client-test-worker] task=27fb6ec4-218f-4059-a2e3-1ae02cf90398 mode=MULTITHREADED records=1 successful=true processingMs=0.4188
+[WORKER client-test-worker] task=b3ec3aa2-34a2-4253-b477-884462fe029e mode=FORK_JOIN records=1 successful=true processingMs=0.5744
+[WORKER client-test-worker] task=459f74f6-37a5-4ecb-a696-b55308405994 mode=FORK_JOIN records=1 successful=true processingMs=0.7547
+[WORKER client-test-worker] task=6f6c1456-4ed9-4521-aecb-c54c26744991 mode=FORK_JOIN records=1 successful=true processingMs=0.4967
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.188 s -- in com.dsla.distributed.coordinator.WorkerClientTest
+[INFO] Running com.dsla.distributed.DistributedTaskTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.dsla.distributed.DistributedTaskTest
+[INFO] Running com.dsla.distributed.MalformedMessageTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.dsla.distributed.MalformedMessageTest
+[INFO] Running com.dsla.distributed.MessageCodecTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.098 s -- in com.dsla.distributed.MessageCodecTest
+[INFO] Running com.dsla.distributed.NetworkLogRecordTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.dsla.distributed.NetworkLogRecordTest
+[INFO] Running com.dsla.distributed.PartialStatisticsTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in com.dsla.distributed.PartialStatisticsTest
+[INFO] Running com.dsla.distributed.ProcessingModeTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.dsla.distributed.ProcessingModeTest
+[INFO] Running com.dsla.distributed.ProtocolConstantsTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.distributed.ProtocolConstantsTest
+[INFO] Running com.dsla.distributed.scheduler.DistributedSchedulerNetworkTest
+[WORKER a] task=0892135d-5c9d-453a-8724-ca8b2b96ad23 mode=SEQUENTIAL records=4 successful=true processingMs=0.1825
+[WORKER b] task=d770b25f-085c-44a3-83d6-05292b1152de mode=SEQUENTIAL records=4 successful=true processingMs=0.1836
+[WORKER a] task=dd4a413f-618f-4b3f-9cfe-9d8486345be0 mode=SEQUENTIAL records=4 successful=true processingMs=0.1278
+[WORKER b] task=ce42bed6-228f-4fb5-a7bf-8e3e2ff1501e mode=SEQUENTIAL records=4 successful=true processingMs=0.1163
+[WORKER a] task=bd625066-8eb0-4808-aaa6-dcb67daa18eb mode=SEQUENTIAL records=4 successful=true processingMs=0.0646
+[WORKER b] task=0806cd6f-172d-4073-bab6-52c9e7bf4c26 mode=SEQUENTIAL records=4 successful=true processingMs=0.0828
+[WORKER b] task=607e4df4-90cb-49d6-8e0c-891e2e5e94df mode=MULTITHREADED records=4 successful=true processingMs=1.6621
+[WORKER a] task=4a9d978b-db16-490f-8ade-098cce3dcc63 mode=MULTITHREADED records=4 successful=true processingMs=1.7698
+[WORKER a] task=21ea2406-7e2c-4ddb-9a32-8785161019c3 mode=MULTITHREADED records=4 successful=true processingMs=0.8757
+[WORKER b] task=2fa69c95-8f7b-4f82-a5d7-280f7143d80d mode=MULTITHREADED records=4 successful=true processingMs=1.5936
+[WORKER b] task=e7b192a2-ed25-4fc5-8791-e369d0e57ed2 mode=MULTITHREADED records=4 successful=true processingMs=0.8084
+[WORKER a] task=fe6031fc-dfba-496b-ae65-ad0a3b5dd64c mode=MULTITHREADED records=4 successful=true processingMs=1.0951
+[WORKER a] task=d59d588e-2b0a-4826-b876-640471bddca8 mode=FORK_JOIN records=4 successful=true processingMs=1.5107
+[WORKER b] task=22f7d2ce-639b-4aa0-abea-5e96b3e43f23 mode=FORK_JOIN records=4 successful=true processingMs=3.61
+[WORKER a] task=96cd39b8-3e3f-4a0a-9191-386c0f2923c7 mode=FORK_JOIN records=4 successful=true processingMs=4.3318
+[WORKER b] task=743a25e3-95c4-4b5b-9c70-0594f26e30fc mode=FORK_JOIN records=4 successful=true processingMs=3.7711
+[WORKER b] task=757490c6-08f1-4101-a1d8-2c49f38a2163 mode=FORK_JOIN records=4 successful=true processingMs=3.1007
+[WORKER a] task=64445ca7-2e43-4784-b3c6-aed09ac449b9 mode=FORK_JOIN records=4 successful=true processingMs=2.2961
+[WORKER b] task=b8a7fba3-5534-4754-a7f1-17095e047510 mode=FORK_JOIN records=4 successful=true processingMs=2.6944
+[WORKER a] task=624b13da-3f34-4d3b-a097-b76f3ab4b709 mode=FORK_JOIN records=4 successful=false processingMs=0.2974
+[WORKER b] task=571742c7-a2f9-4765-80d5-2760eb75829e mode=FORK_JOIN records=4 successful=true processingMs=1.9319
+[WORKER a] task=6a238b16-6498-47c5-900e-77c93ba4bb48 mode=FORK_JOIN records=4 successful=false processingMs=0.0313
+[WORKER b] task=624b13da-3f34-4d3b-a097-b76f3ab4b709 mode=FORK_JOIN records=4 successful=true processingMs=4.6757
+[WORKER b] task=6a238b16-6498-47c5-900e-77c93ba4bb48 mode=FORK_JOIN records=4 successful=true processingMs=2.0009
+[WORKER a] task=7a2e6ec0-e5bb-4add-b1ad-eaf72861f090 mode=FORK_JOIN records=4 successful=false processingMs=0.0412
+[WORKER b] task=1c44207f-9772-42db-b7cb-17a3eb43abcd mode=FORK_JOIN records=4 successful=true processingMs=3.5573
+[WORKER b] task=7a2e6ec0-e5bb-4add-b1ad-eaf72861f090 mode=FORK_JOIN records=4 successful=true processingMs=2.7752
+[WORKER b] task=a963aed3-3d27-4b39-8388-df8ed9cf5bbf mode=FORK_JOIN records=4 successful=true processingMs=2.6609
+[WORKER b] task=c7082c5e-2a35-4d62-abce-0654d110e94b mode=FORK_JOIN records=4 successful=true processingMs=1.7246
+[WORKER b] task=6fcf5de1-cbf4-4e01-acec-13bdc8ff1796 mode=FORK_JOIN records=4 successful=true processingMs=6.4064
+[WORKER b] task=218d07fb-110e-4561-9259-00f1775a271e mode=FORK_JOIN records=4 successful=true processingMs=1.2459
+[WORKER b] task=b3376569-0a8d-49e5-9f6a-58b75e38be2c mode=FORK_JOIN records=4 successful=true processingMs=1.238
+[WORKER b] task=d4d3f05a-4459-479d-ad1d-d3a7a60f9d99 mode=FORK_JOIN records=4 successful=true processingMs=9.4476
+[WORKER b] task=886b55c5-8e72-4529-86a0-eafa13c2cbaf mode=FORK_JOIN records=4 successful=true processingMs=6.0299
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.280 s -- in com.dsla.distributed.scheduler.DistributedSchedulerNetworkTest
+[INFO] Running com.dsla.distributed.scheduler.DistributedSchedulerTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.432 s -- in com.dsla.distributed.scheduler.DistributedSchedulerTest
+[INFO] Running com.dsla.distributed.scheduler.RetryPolicyTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.dsla.distributed.scheduler.RetryPolicyTest
+[INFO] Running com.dsla.distributed.scheduler.TaskResultLedgerTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.dsla.distributed.scheduler.TaskResultLedgerTest
+[INFO] Running com.dsla.distributed.TaskPartitionerTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.100 s -- in com.dsla.distributed.TaskPartitionerTest
+[INFO] Running com.dsla.distributed.TaskResponseTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in com.dsla.distributed.TaskResponseTest
+[INFO] Running com.dsla.distributed.WorkerAnalyzerTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.069 s -- in com.dsla.distributed.WorkerAnalyzerTest
+[INFO] Running com.dsla.distributed.WorkerEndpointTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in com.dsla.distributed.WorkerEndpointTest
+[INFO] Running com.dsla.distributed.WorkerRegistryTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.035 s -- in com.dsla.distributed.WorkerRegistryTest
+[INFO] Running com.dsla.distributed.WorkerRequestHandlerTest
+[WORKER test-worker] task=- PROTOCOL_REJECTED
+[WORKER test-worker] task=- PROTOCOL_REJECTED
+[WORKER test-worker] task=fe4b8396-afba-4366-867b-60234445a724 mode=FORK_JOIN records=1 successful=false processingMs=0.1076
+[WORKER test-worker] task=- PROTOCOL_REJECTED
+[WORKER test-worker] task=c9af4931-c9fc-4d49-8d73-90bd52de5c7c mode=MULTITHREADED records=1 successful=true processingMs=0.7922
+[WORKER test-worker] task=56c986a1-922d-4a6b-9d5a-f0bbbf62d668 mode=SEQUENTIAL records=1 successful=true processingMs=0.1737
+[WORKER test-worker] task=- CONNECTION_TIMEOUT
+[WORKER test-worker] task=0be6b798-b6ab-47cb-bd1e-754c2c6b6b5b mode=FORK_JOIN records=1 successful=true processingMs=0.7416
+[WORKER test-worker] task=5e87cd83-2b6a-4ef6-a9ee-fda956e6e04f mode=SEQUENTIAL records=1 successful=true processingMs=0.0683
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.312 s -- in com.dsla.distributed.WorkerRequestHandlerTest
+[INFO] Running com.dsla.distributed.WorkerServerTest
+[WORKER test-server] task=- CONNECTION_FAILED
+[WORKER test-server] task=- CONNECTION_FAILED
+[WORKER test-server] task=eaec45e5-ea9d-4fc4-94be-e3807dabf8e1 mode=SEQUENTIAL records=2 successful=true processingMs=0.0465
+[WORKER test-server] task=8adf4638-c41b-47df-9b2c-c853ca4fed6e mode=SEQUENTIAL records=2 successful=true processingMs=0.0361
+[WORKER test-server] task=- PROTOCOL_REJECTED
+[WORKER test-server] task=- PROTOCOL_REJECTED
+[WORKER test-server] task=355410ae-d411-47a4-b2ce-46442c4adc78 mode=SEQUENTIAL records=2 successful=true processingMs=0.0987
+[WORKER test-server] task=- PROTOCOL_REJECTED
+[WORKER test-server] task=9ac66344-f57b-4139-9231-aa60203fca59 mode=SEQUENTIAL records=2 successful=true processingMs=0.3101
+[WORKER test-server] task=20889875-754e-48a8-9515-ce73430e6427 mode=MULTITHREADED records=2 successful=true processingMs=0.5318
+[WORKER test-server] task=7cd3a7a3-b781-4a60-846d-8733c22fbe39 mode=FORK_JOIN records=2 successful=true processingMs=0.8657
+[WORKER test-server] task=- PROTOCOL_REJECTED
+[WORKER test-server] task=d3f7995d-cae2-4f9a-ab4b-dd44532f26c5 mode=SEQUENTIAL records=2 successful=true processingMs=0.0363
+[WORKER test-server] task=4450ab18-4574-43ca-aff6-c28142b72b34 mode=FORK_JOIN records=2 successful=true processingMs=1.2109
+[WORKER test-server] task=6a03699d-22ba-43dd-814a-c15d482dccca mode=FORK_JOIN records=2 successful=true processingMs=1.4315
+[WORKER test-server] task=f00d48fc-c9f2-420b-a419-0bc46bacfe1d mode=FORK_JOIN records=2 successful=true processingMs=1.2771
+[WORKER test-server] task=24b75ecc-e5b0-4422-a1e9-999ff66c04b5 mode=FORK_JOIN records=2 successful=true processingMs=1.4355
+[WORKER test-server] task=dad3b4ff-e8db-4113-9e68-61c39ea22eec mode=FORK_JOIN records=2 successful=true processingMs=0.9765
+[WORKER test-server] task=b745b577-aa56-42f5-9daa-6694ed1b8a7a mode=FORK_JOIN records=2 successful=true processingMs=1.1594
+[WORKER test-server] task=dc380996-84c6-4c65-b30f-10824b9129dd mode=FORK_JOIN records=2 successful=true processingMs=2.197
+[WORKER test-server] task=991c1d1e-92ce-453a-a014-602b4770a4b6 mode=FORK_JOIN records=2 successful=true processingMs=2.5003
+[WORKER test-server] task=9dd61c21-9184-487e-b9b5-546df11e9139 mode=SEQUENTIAL records=2 successful=true processingMs=0.0611
+[WORKER test-server] task=3967d823-5e83-456d-92f2-d68fb67d8631 mode=SEQUENTIAL records=2 successful=true processingMs=0.1012
+[WORKER test-server] task=54793f36-516c-40cb-9df6-ff5460a23c7e mode=SEQUENTIAL records=2 successful=true processingMs=0.1467
+[WORKER test-server] task=73f7d636-ba40-413a-b66a-aaea8b7ce7b0 mode=SEQUENTIAL records=2 successful=true processingMs=0.0892
+[WORKER test-server] task=d68984c6-0fb3-4c71-bfc9-ffda467b11db mode=SEQUENTIAL records=2 successful=true processingMs=0.1176
+[WORKER test-server] task=- CONNECTION_TIMEOUT
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.502 s -- in com.dsla.distributed.WorkerServerTest
+[INFO] Running com.dsla.finalbench.ComparisonCleanInputQualityTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.dsla.finalbench.ComparisonCleanInputQualityTest
+[INFO] Running com.dsla.finalbench.ComparisonMainTest
+Invalid records skipped: 1
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.dsla.finalbench.ComparisonMainTest
+[INFO] Running com.dsla.finalbench.MpiCsvQualityTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.dsla.finalbench.MpiCsvQualityTest
+[INFO] Running com.dsla.finalbench.MpiProcessAdapterTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.finalbench.MpiProcessAdapterTest
+[INFO] Running com.dsla.forkjoin.ForkJoinAnalyzerTest
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.420 s -- in com.dsla.forkjoin.ForkJoinAnalyzerTest
+[INFO] Running com.dsla.forkjoin.ForkJoinConfigurationTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.dsla.forkjoin.ForkJoinConfigurationTest
+[INFO] Running com.dsla.forkjoin.ForkJoinPartialResultTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in com.dsla.forkjoin.ForkJoinPartialResultTest
+[INFO] Running com.dsla.forkjoin.ForkJoinPoolManagerTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.033 s -- in com.dsla.forkjoin.ForkJoinPoolManagerTest
+[INFO] Running com.dsla.forkjoin.ForkJoinTaskStatisticsTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in com.dsla.forkjoin.ForkJoinTaskStatisticsTest
+[INFO] Running com.dsla.forkjoin.LogAnalysisTaskTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in com.dsla.forkjoin.LogAnalysisTaskTest
+[INFO] Running com.dsla.forkjoin.LogClassificationActionTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.032 s -- in com.dsla.forkjoin.LogClassificationActionTest
+[INFO] Running com.dsla.metrics.ExecutionTimerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.dsla.metrics.ExecutionTimerTest
+[INFO] Running com.dsla.model.LogEntryTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.dsla.model.LogEntryTest
+[INFO] Running com.dsla.mpi.MpiCoreTest
+Invalid records skipped: 4
+Invalid records skipped: 1
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.098 s -- in com.dsla.mpi.MpiCoreTest
+[INFO] Running com.dsla.mpi.RankOwnershipQualityTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.dsla.mpi.RankOwnershipQualityTest
+[INFO] Running com.dsla.parallel.AnalysisRunnableTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in com.dsla.parallel.AnalysisRunnableTest
+[INFO] Running com.dsla.parallel.AnalysisThreadTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in com.dsla.parallel.AnalysisThreadTest
+[INFO] Running com.dsla.parallel.LogPartitionerTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in com.dsla.parallel.LogPartitionerTest
+[INFO] Running com.dsla.parallel.MultithreadedAnalyzerTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.061 s -- in com.dsla.parallel.MultithreadedAnalyzerTest
+[INFO] Running com.dsla.parallel.PartialAnalysisResultTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.dsla.parallel.PartialAnalysisResultTest
+[INFO] Running com.dsla.parallel.ResultMergerTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.dsla.parallel.ResultMergerTest
+[INFO] Running com.dsla.parallel.ThreadLifecycleManagerTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.dsla.parallel.ThreadLifecycleManagerTest
+[INFO] Running com.dsla.parser.LogParserTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.dsla.parser.LogParserTest
+[INFO] Running com.dsla.Phase2IntegrationTest
+Invalid records skipped: 1
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.dsla.Phase2IntegrationTest
+[INFO] Running com.dsla.producerconsumer.BufferContractTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in com.dsla.producerconsumer.BufferContractTest
+[INFO] Running com.dsla.producerconsumer.BufferCoordinationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.060 s -- in com.dsla.producerconsumer.BufferCoordinationTest
+[INFO] Running com.dsla.producerconsumer.ProducerConsumerAnalyzerTest
+[INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.412 s -- in com.dsla.producerconsumer.ProducerConsumerAnalyzerTest
+[INFO] Running com.dsla.producerconsumer.ProducerConsumerWorkerTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in com.dsla.producerconsumer.ProducerConsumerWorkerTest
+[INFO] Running com.dsla.producerconsumer.QueueMessageTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.producerconsumer.QueueMessageTest
+[INFO] Running com.dsla.producerconsumer.WorkerCoordinatorTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.dsla.producerconsumer.WorkerCoordinatorTest
+[INFO] Running com.dsla.reader.LogReaderTest
+Invalid records skipped: 1
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.032 s -- in com.dsla.reader.LogReaderTest
+[INFO] Running com.dsla.ReportGeneratorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in com.dsla.ReportGeneratorTest
+[INFO] Running com.dsla.sequential.SequentialAnalyzerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.dsla.sequential.SequentialAnalyzerTest
+[INFO] Running com.dsla.synchronization.ConcurrentFailureMapTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in com.dsla.synchronization.ConcurrentFailureMapTest
+[INFO] Running com.dsla.synchronization.CounterTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.087 s -- in com.dsla.synchronization.CounterTest
+[INFO] Running com.dsla.ThreatDetectorTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.dsla.ThreatDetectorTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 760, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  29.447 s
+[INFO] Finished at: 2026-12-08T20:53:16+03:00
+[INFO] ------------------------------------------------------------------------
