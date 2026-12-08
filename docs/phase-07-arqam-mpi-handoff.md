@@ -1,0 +1,7 @@
+# Phase 7 — Arqam MPI support and validation contract (proposed)
+
+Mahnoor owns MPJ Express implementation and MPI launch/communication. At commit 13e5a31 there are no MPI Java source files in the supplied archive. Do not introduce a competing native C++ MPI implementation or require MPJ dependencies for existing non-MPI modes. Agree the adapter API with Mahnoor before editing `Main.java`.
+
+Use existing `LogReader`, `LogEntry`, `AnalysisResult`, `ThreatDetector`, and `ResultValidator`. Rank-local counts must combine once per input row; reader-invalid counts must be added once; global burst history must be processed with original timestamps. Validate all nine archived CSV fixtures and custom thresholds against `SequentialAnalyzer(threshold).analyze(logs,readerInvalid)`. Require full `ResultValidator.requireMatch`, not only alert counts. Demonstrate rank count 1, 2, 4, non-divisible inputs, empty input and 100,000 records, actual two-computer execution with rank/host evidence, and point-to-point/collective operations as implemented by Mahnoor. Document time boundaries and failure limitations. The current archive cannot establish MPI command flags or implementation class names; obtain her actual branch/contract first.
+
+Arqam owns CUDA files under `com.dsla.cuda`, `native/cuda`, `scripts/*cuda*`, `docs/phase-08-arqam-cuda.md`, `docs/phase-09-cuda-interface.md`, `docs/phase-10-cuda-benchmark.md`. Coordinate README and `Main.java` edits once both adapters exist.

@@ -1,0 +1,42 @@
+﻿Phase 7 environment evidence
+Recorded: 2026-12-08T19:24:29.2143142+03:00
+Computer: SAAD
+MPJ_HOME: C:\mpj
+
+
+Name                      : Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz
+NumberOfCores             : 4
+NumberOfLogicalProcessors : 8
+
+
+
+
+
+
+Manufacturer        : Dell Inc.
+Model               : Latitude 5490
+TotalPhysicalMemory : 8441495552
+
+
+
+
+
+
+Caption        : Microsoft Windows 11 Pro
+Version        : 10.0.26300
+OSArchitecture : 64-bit
+
+
+
+
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+
+Apache Maven 3.10.2 (61b8bc355f4c4325463c22aa9afe4e7811a290f8)
+Maven home: C:\maven
+Java version: 17.0.21.1, vendor: Eclipse Adoptium, runtime: C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot
+Default locale: en_US, platform encoding: Cp1252, time zone: Europe/Minsk
+OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
+
+Git: 4dc96171f10f6a93bdad5d6d4ac8a8b17e069dac

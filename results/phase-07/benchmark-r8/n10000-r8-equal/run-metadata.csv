@@ -1,0 +1,2 @@
+device,dataset_sha256,dataset,ranks,chunk,threshold,warmups,runs,weights,launcher_wall_seconds,hosts
+multicore,64f3977e7c258a393e9c33fc3c494bbf22b932f8ed5c9c4c82624bd5c0c0f8c4,C:\Users\UNI\Distributed-Security-Log-Analyzer\datasets\generated\mpi-10000-seed42.csv,8,1024,5,2,5,equal,2.519171700027073,1

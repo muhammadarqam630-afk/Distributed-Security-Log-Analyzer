@@ -1,0 +1,17 @@
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: MPI
+Total Logs: 0
+Valid Logs: 0
+Successful Logins: 0
+Failed Logins: 0
+Invalid Logs: 0
+Total Alerts: 0
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+No suspicious activity detected.
+----------------------------------------
+Execution Time: 8.666 ms
+========================================
