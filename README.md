@@ -849,3 +849,20 @@ Normalized engines in this recorded session: DISTRIBUTED, FORK_JOIN, MPI, MULTIT
 - [Individual contribution report](results/phase-12/mahnoor/run-20261208-202655-97246d/documentation/individual-contribution.md)
 - [Individual presentation](results/phase-12/mahnoor/run-20261208-202655-97246d/documentation/mahnoor-final-presentation.pptx)
 - [Submission and demonstration instructions](docs/phase-12-mahnoor-submission.md)
+
+
+## DSLA Desktop — Security Operations Center
+
+The optional Java Swing desktop application reuses all seven DSLA processing engines. It adds a verified security dashboard, engine configuration, threat filtering, background execution, report export, live performance comparisons and an existing benchmark CSV viewer. The original CLI remains available.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/gui/launch.ps1
+```
+
+Use `-WithMpi` to build the optional MPJ runtime classes on an installed host, or `-Rebuild -Jar` to build and run the application JAR. CUDA requires the existing native executable and working NVIDIA hardware; there is no CPU fallback. Use loopback for Java TCP unless a trusted lab network has been explicitly configured.
+
+- [Desktop user guide](docs/gui/user-guide.md)
+- [Desktop execution backend](docs/gui/backend.md)
+- [Demonstration and validation checklist](docs/gui/demo-checklist.md)
+
+Desktop live benchmark timings include process startup, reading and verification, and are not interchangeable with Phase 10 parsed-to-global timings. Optional MPI/CUDA GUI execution must be demonstrated on the relevant hardware; the visible smoke check uses actual Java sample analysis.
