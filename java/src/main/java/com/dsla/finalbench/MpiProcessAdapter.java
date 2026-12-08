@@ -37,7 +37,30 @@ public final class MpiProcessAdapter {
         return new Evidence(output,console,hash,expected,r.ranks(),r.runs());
     }
     private static void stop(Process p){p.descendants().forEach(ProcessHandle::destroyForcibly);p.destroyForcibly();}
-    static List<String> fields(String line) throws IOException {List<String> out=new ArrayList<>();StringBuilder b=new StringBuilder();boolean quoted=false;for(int i=0;i<line.length();i++){char c=line.charAt(i);if(c=='"'){if(quoted&&i+1<line.length()&&line.charAt(i+1)=='"'){b.append('"');i++;}else quoted=!quoted;}else if(c==','&&!quoted){out.add(b.toString());b.setLength(0);}else b.append(c);}if(quoted)throw new IOException("Unclosed quoted CSV field");out.add(b.toString());return out;}
-    static List<Map<String,String>> read(Path p)throws IOException {var lines=Files.readAllLines(p);if(lines.isEmpty())throw new IOException("Empty CSV");var h=fields(lines.get(0).replace("\uFEFF",""));if(new HashSet<>(h).size()!=h.size())throw new IOException("Duplicate CSV headers");List<Map<String,String>> rows=new ArrayList<>();for(int i=1;i<lines.size();i++){var f=fields(lines.get(i));if(f.size()!=h.size())throw new IOException("CSV width mismatch");Map<String,String> row=new HashMap<>();for(int j=0;j<h.size();j++)row.put(h.get(j),f.get(j));rows.add(row);}return rows;}
+    /** Single-line CSV with strict RFC-style quoting; reject misplaced or unfinished quotes. */
+    static List<String> fields(String line) throws IOException {
+        List<String> out=new ArrayList<>();StringBuilder b=new StringBuilder();
+        boolean quoted=false,closed=false;
+        for(int i=0;i<line.length();i++) {
+            char c=line.charAt(i);
+            if(quoted) {
+                if(c=='"') {
+                    if(i+1<line.length()&&line.charAt(i+1)=='"'){b.append('"');i++;}
+                    else {quoted=false;closed=true;}
+                } else b.append(c);
+            } else if(c==',') {out.add(b.toString());b.setLength(0);closed=false;}
+            else if(c=='"') {if(closed||b.length()!=0)throw new IOException("Misplaced CSV quote");quoted=true;}
+            else {if(closed)throw new IOException("Text after closing CSV quote");b.append(c);}
+        }
+        if(quoted)throw new IOException("Unclosed quoted CSV field");out.add(b.toString());return out;
+    }
+    static List<Map<String,String>> read(Path p)throws IOException {
+        if(Files.size(p)>16L*1024*1024)throw new IOException("MPI CSV exceeds size bound");
+        var lines=Files.readAllLines(p);if(lines.isEmpty())throw new IOException("Empty CSV");
+        var h=fields(lines.get(0).replaceFirst("^\\uFEFF",""));
+        if(h.stream().anyMatch(String::isBlank)||new HashSet<>(h).size()!=h.size())throw new IOException("Invalid CSV headers");
+        List<Map<String,String>> rows=new ArrayList<>();
+        for(int i=1;i<lines.size();i++){var f=fields(lines.get(i));if(f.size()!=h.size())throw new IOException("CSV width mismatch");Map<String,String> row=new HashMap<>();for(int j=0;j<h.size();j++)row.put(h.get(j),f.get(j));rows.add(row);}return rows;
+    }
     public static void main(String[] a)throws Exception {if(a.length!=7)throw new IllegalArgumentException("dataset output ranks threshold warmups runs timeoutSeconds");var e=new MpiProcessAdapter().execute(Path.of("."),"python",new Request(Path.of(a[0]),Path.of(a[1]),Integer.parseInt(a[2]),Integer.parseInt(a[3]),Integer.parseInt(a[4]),Integer.parseInt(a[5]),Duration.ofSeconds(Long.parseLong(a[6]))));System.out.println("DSLA_MPI_ADAPTER_PASS ranks="+e.ranks()+" runs="+e.runs()+" security_sha256="+e.securitySha256());}
 }
