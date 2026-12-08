@@ -721,3 +721,23 @@ Mahnoor Fatima:
 - [Automated Testing Evidence](results/phase-05/test-results.txt)
 
 All performance conclusions are based on actual recorded experiments. Selected thresholds are the best observed candidates under the tested experimental conditions.
+
+<!-- BEGIN DSLA-ARQAM-PHASE6 -->
+## Phase 6 - Distributed execution (Arqam)
+
+The production TCP coordinator supports bounded concurrent task scheduling, worker-local sequential/multithreaded/Fork/Join processing, retry and reassignment, duplicate-result prevention, global threat detection and optional structured sequential verification.
+
+Build with `mvn -f java/pom.xml clean package`. In separate terminals from the repository root, start a local worker and run the coordinator:
+
+```powershell
+java -cp java/target/classes com.dsla.distributed.cli.WorkerMain 127.0.0.1 5001 arqam-worker-a
+```
+
+```powershell
+java -cp java/target/classes com.dsla.distributed.cli.CoordinatorMain --dataset datasets/sample/auth_sample.csv --workers arqam-worker-a@127.0.0.1:5001 --mode FORK_JOIN --partition-size 16 --parallelism 4 --concurrency 1 --verify
+```
+
+Stop the worker with Ctrl+C. Use only synthetic datasets and authorized private networks. Protocol v1 has no TLS or cryptographic authentication.
+
+See the [Phase 6 implementation and validation index](docs/phase-6-arqam-final.md), [physical LAN report](docs/phase-6-arqam-lan-validation.md), and [shared API contract](docs/phase-6-distributed-interface.md). This section describes Arqam's contribution, not completion of Mahnoor's independent benchmarking work or later MPI/CUDA stages.
+<!-- END DSLA-ARQAM-PHASE6 -->
