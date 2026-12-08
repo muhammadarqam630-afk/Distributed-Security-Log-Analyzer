@@ -1,0 +1,2 @@
+device,dataset_sha256,dataset,ranks,chunk,threshold,warmups,runs,weights,launcher_wall_seconds,hosts
+multicore,0bf1215b55fb5af744b6bf1d6b037340c8fe0cdd8c9b2cb565a3fabed4eb6ad8,C:\Users\UNI\Distributed-Security-Log-Analyzer\datasets\sample\auth_sample.csv,4,1024,5,1,2,equal,1.2025276999920607,1
