@@ -1,0 +1,31 @@
+PASS auth_sample.csv Sequential records=112 alerts=9
+PASS auth_sample.csv Multithreaded records=112 alerts=9
+PASS auth_sample.csv Producer–Consumer records=112 alerts=9
+PASS auth_sample.csv Fork/Join records=112 alerts=9
+PASS auth_sample.csv Java TCP sockets records=112 alerts=9
+Invalid records skipped: 4
+PASS invalid_records.csv Sequential records=7 alerts=0
+Invalid records skipped: 4
+PASS invalid_records.csv Multithreaded records=7 alerts=0
+Invalid records skipped: 4
+PASS invalid_records.csv Producer–Consumer records=7 alerts=0
+Invalid records skipped: 4
+PASS invalid_records.csv Fork/Join records=7 alerts=0
+Invalid records skipped: 4
+PASS invalid_records.csv Java TCP sockets records=7 alerts=0
+Invalid records skipped: 1
+PASS phase6_cross_worker.csv Sequential records=19 alerts=5
+Invalid records skipped: 1
+PASS phase6_cross_worker.csv Multithreaded records=19 alerts=5
+Invalid records skipped: 1
+PASS phase6_cross_worker.csv Producer–Consumer records=19 alerts=5
+Invalid records skipped: 1
+PASS phase6_cross_worker.csv Fork/Join records=19 alerts=5
+Invalid records skipped: 1
+PASS phase6_cross_worker.csv Java TCP sockets records=19 alerts=5
+PASS phase6_empty.csv Sequential records=0 alerts=0
+PASS phase6_empty.csv Multithreaded records=0 alerts=0
+PASS phase6_empty.csv Producer–Consumer records=0 alerts=0
+PASS phase6_empty.csv Fork/Join records=0 alerts=0
+PASS phase6_empty.csv Java TCP sockets records=0 alerts=0
+DSLA_DESKTOP_BACKEND_PASS checks=24
