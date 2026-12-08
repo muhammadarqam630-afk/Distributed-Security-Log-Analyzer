@@ -15,8 +15,11 @@ public final class MpiSecurity {
         if(plan.size()!=responses.size()) throw new IllegalArgumentException("Rank count mismatch");
         for(int rank=0;rank<plan.size();rank++) {
             if(plan.get(rank).size()!=responses.get(rank).size()) throw new IllegalArgumentException("Missing rank responses");
-            for(var response:responses.get(rank)) if(!response.workerId().equals("rank-"+rank))
-                throw new IllegalArgumentException("Wrong response rank");
+            for(int i=0;i<plan.get(rank).size();i++) {
+                var response=responses.get(rank).get(i);
+                if(!response.workerId().equals("rank-"+rank)||!response.matchesTask(plan.get(rank).get(i)))
+                    throw new IllegalArgumentException("Wrong rank or assigned task response");
+            }
         }
         return new DistributedResultAggregator().aggregate(plan.stream().flatMap(List::stream).toList(),
             responses.stream().flatMap(List::stream).toList(),records,invalid,threshold).securityResult();
