@@ -3,11 +3,15 @@
 **Course:** Parallel and Distributed Computing (PDC) Lab  
 **Institution:** Air University, Kharian Campus  
 **Language:** Java 17  
-**Status:** Phases 1–4 complete, merged and validated. Phase 5 Arqam's core Fork/Join implementation completed and validated; Mahnoor's optimization and integration pending.
+**Status:** All seven analysis engines and the Swing desktop are merged. Physical two-host MPI validation remains open.
 
-**Last verified:** 6 December 2026
+The archived GUI regression run passed all 788 tests. The matched benchmark compares seven engines on the same host at 1,000, 10,000 and 100,000 records.
 
-**Automated test coverage:** 333 tests passed — 0 failures, 0 errors, 0 skipped.
+- [Desktop launch and demonstration](docs/gui/user-guide.md)
+- [GUI regression and execution evidence](results/gui/mahnoor/validation-20261208T182644-793159d4/validation.json)
+- [Final seven-engine benchmark](results/phase-10/arqam/matched-20261208T155622-6ab0054c/seven-engine-summary.csv)
+- [Two-computer TCP measurements](results/phase-06/lan)
+- [Mahnoor's individual presentation](results/phase-12/mahnoor/run-20261208-202655-97246d/documentation/mahnoor-final-presentation.pptx)
 
 ## Project overview
 
