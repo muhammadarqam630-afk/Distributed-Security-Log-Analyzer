@@ -1,0 +1,65 @@
+﻿===== DSLA DISTRIBUTED COORDINATOR =====
+Dataset: datasets/sample/auth_sample.csv
+Configured workers: 2
+Worker mode: FORK_JOIN
+Partition size: 16
+Worker parallelism: 4
+Task threshold: 128
+Failure threshold: 5
+Maximum concurrency: 2
+Maximum attempts per task: 3
+Reader invalid records: 0
+Task=ee14bf5d-e864-4da2-af96-c6e0cd730aed Index=0 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=26.1454
+Task=f14979ba-c031-4c30-b87a-0c5cdd62e8ba Index=1 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=246.7211
+Task=f8e86510-4767-4fa1-97ee-c00d82a3400b Index=2 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=3.1433
+Task=2c6b60bf-9918-4275-901c-744deb1d7bd8 Index=3 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=33.8391
+Task=ca273dc7-dc7d-46e6-8a8c-bfc67248df0f Index=4 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=5.5846
+Task=1cbd1604-5d5e-48ac-a503-c3d967c4baed Index=5 Attempt=1 Worker=mahnoor-worker-b Outcome=SUCCESS ExchangeMs=23.4663
+Task=d1b3fefa-2453-489b-84de-938f6935ffed Index=6 Attempt=1 Worker=arqam-worker-a Outcome=SUCCESS ExchangeMs=2.8008
+Generated tasks: 7
+Accepted responses: 7
+Accepted unique task identifiers: 7
+Records covered by worker results: 112
+Participating workers: 2
+Successful worker IDs: [arqam-worker-a, mahnoor-worker-b]
+Total attempts: 7
+Failed attempts: 0
+Retry attempts: 0
+Worker reassignments: 0
+Ignored duplicate responses: 0
+Peak concurrent exchanges: 2
+CSV read time (ms): 4.2675
+Partition time (ms): 41.1952
+Scheduling time (ms): 312.9616
+Merge time (ms): 1.7696
+Global detection time (ms): 9.4222
+Total analysis time (ms): 365.8439
+Reference verification time (ms): 20.2119
+Structured security equivalence: true
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Distributed (FORK_JOIN)
+Total Logs: 112
+Valid Logs: 112
+Successful Logins: 77
+Failed Logins: 35
+Invalid Logs: 0
+Total Alerts: 9
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 10.0.0.21 | Failed attempts: 5 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 10.0.0.23 | Failed attempts: 5 | Repeated failed logins from one IP
+3. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.50 | Failed attempts: 6 | Repeated failed logins from one IP
+4. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.77 | Failed attempts: 6 | Repeated failed logins from one IP
+5. [HIGH] TARGETED_ACCOUNT | Target: admin | Failed attempts: 6 | Repeated failed logins against an account
+6. [HIGH] TARGETED_ACCOUNT | Target: ali | Failed attempts: 5 | Repeated failed logins against an account
+7. [HIGH] TARGETED_ACCOUNT | Target: fatima | Failed attempts: 7 | Repeated failed logins against an account
+8. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 5 | Repeated failed logins against an account
+9. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.50 | admin | Failed attempts: 6 | failureThreshold + " or more failures within 60 seconds"
+----------------------------------------
+Execution Time: 365.844 ms
+========================================
+Report saved: results\phase-06\arqam\lan\sample-FORK_JOIN-report.txt
+DISTRIBUTED ANALYSIS COMPLETE
