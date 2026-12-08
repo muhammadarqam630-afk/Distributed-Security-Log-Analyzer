@@ -59,7 +59,10 @@ def dataset(size):
     return p
 
 def evidence_data(root):
-    paths=list((ROOT/'datasets').rglob('*.csv'));return {sha(p):p for p in paths if p.is_file()}
+    paths=list((ROOT/'datasets').rglob('*.csv'))
+    # Arqam's same-host benchmark archives exact inputs alongside the measured evidence.
+    paths.extend((ROOT/'results/phase-10/arqam').glob('matched-*/n*/input.csv'))
+    return {sha(p):p for p in paths if p.is_file()}
 
 def environment(out):
     d=out/'environment';d.mkdir();info={'recorded_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'hostname':socket.gethostname(),'platform':platform.platform(),'logical_processors':os.cpu_count(),'git':command(['git','rev-parse','HEAD']).strip(),'java':command(['java','-version']).strip(),'python':sys.version}
