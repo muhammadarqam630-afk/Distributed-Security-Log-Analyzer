@@ -1,0 +1,34 @@
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: MPI
+Total Logs: 10000
+Valid Logs: 10000
+Successful Logins: 8000
+Failed Logins: 2000
+Invalid Logs: 0
+Total Alerts: 18
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.1 | Failed attempts: 100 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.2 | Failed attempts: 100 | Repeated failed logins from one IP
+3. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.3 | Failed attempts: 100 | Repeated failed logins from one IP
+4. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.4 | Failed attempts: 100 | Repeated failed logins from one IP
+5. [HIGH] SUSPICIOUS_IP | Target: 198.51.100.5 | Failed attempts: 100 | Repeated failed logins from one IP
+6. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.50 | Failed attempts: 500 | Repeated failed logins from one IP
+7. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.77 | Failed attempts: 500 | Repeated failed logins from one IP
+8. [HIGH] TARGETED_ACCOUNT | Target: admin | Failed attempts: 500 | Repeated failed logins against an account
+9. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 500 | Repeated failed logins against an account
+10. [HIGH] TARGETED_ACCOUNT | Target: target_1 | Failed attempts: 100 | Repeated failed logins against an account
+11. [HIGH] TARGETED_ACCOUNT | Target: target_2 | Failed attempts: 100 | Repeated failed logins against an account
+12. [HIGH] TARGETED_ACCOUNT | Target: target_3 | Failed attempts: 100 | Repeated failed logins against an account
+13. [HIGH] TARGETED_ACCOUNT | Target: target_4 | Failed attempts: 100 | Repeated failed logins against an account
+14. [HIGH] TARGETED_ACCOUNT | Target: target_5 | Failed attempts: 100 | Repeated failed logins against an account
+15. [HIGH] TARGETED_ACCOUNT | Target: user_194 | Failed attempts: 5 | Repeated failed logins against an account
+16. [HIGH] TARGETED_ACCOUNT | Target: user_360 | Failed attempts: 5 | Repeated failed logins against an account
+17. [HIGH] TARGETED_ACCOUNT | Target: user_499 | Failed attempts: 5 | Repeated failed logins against an account
+18. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.50 | admin | Failed attempts: 5 | failureThreshold + " or more failures within 60 seconds"
+----------------------------------------
+Execution Time: 43.503 ms
+========================================

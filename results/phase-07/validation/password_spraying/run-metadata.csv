@@ -1,0 +1,2 @@
+device,dataset_sha256,dataset,ranks,chunk,threshold,warmups,runs,weights,launcher_wall_seconds,hosts
+multicore,85b119b8e8234c0fd3eabc0aa156bd6f71f51135de7bf9f99b4f6bf721d9832d,C:\Users\UNI\Distributed-Security-Log-Analyzer\datasets\testing\password_spraying.csv,4,2,5,0,1,equal,0.8321972000121605,1

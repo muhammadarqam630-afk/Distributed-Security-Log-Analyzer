@@ -1,0 +1,109 @@
+package com.dsla.mpi;
+import mpi.MPI;
+import com.dsla.distributed.model.*;
+import com.dsla.model.*;
+import com.dsla.reader.LogReader;
+import com.dsla.sequential.SequentialAnalyzer;
+import com.dsla.report.ReportGenerator;
+import java.nio.file.*;
+import java.util.*;
+
+/** Direct MPJ Express transport; compiled only by the optional MPJ build. */
+public final class MpiMain {
+    private static final int ROOT=0, TASK_LENGTH=10,TASK_BYTES=11, RESPONSE_LENGTH=12,RESPONSE_BYTES=13;
+    private static void send(byte[] data,int rank,int lengthTag,int dataTag) throws Exception {
+        MPI.COMM_WORLD.Send(new int[]{data.length},0,1,MPI.INT,rank,lengthTag);
+        MPI.COMM_WORLD.Send(data,0,data.length,MPI.BYTE,rank,dataTag);
+    }
+    private static byte[] receive(int rank,int lengthTag,int dataTag) throws Exception {
+        int[] length={0};MPI.COMM_WORLD.Recv(length,0,1,MPI.INT,rank,lengthTag);MpiFrames.checkLength(length[0]);
+        byte[] data=new byte[length[0]];MPI.COMM_WORLD.Recv(data,0,data.length,MPI.BYTE,rank,dataTag);return data;
+    }
+    public static void main(String[] raw) throws Exception {
+        String[] args=MPI.Init(raw);
+        try { run(args); } finally { MPI.Finalize(); }
+    }
+    private static void run(String[] args) throws Exception {
+        int rank=MPI.COMM_WORLD.Rank(),size=MPI.COMM_WORLD.Size();
+        MpiOptions options=null; List<LogEntry> logs=null; int invalid=0; double[] weights=null; AnalysisResult expected=null;
+        int[] config=new int[4]; Exception preparationError=null;
+        if(rank==ROOT) {
+            try {
+                options=MpiOptions.parse(args);weights=options.capacities(size);
+                if(Files.exists(options.output()))throw new IllegalArgumentException("Output directory already exists");
+                var reader=new LogReader();logs=reader.readLogs(options.dataset().toString());invalid=reader.getInvalidRecords();
+                expected=new SequentialAnalyzer(options.threshold()).analyze(logs,invalid);
+                // Validate protocol and allocation before entering the first communication round.
+                RankPlan.build(logs,weights,options.chunk(),options.threshold());
+                config=new int[]{1,options.warmups(),options.runs(),options.threshold()};
+            } catch(Exception e){preparationError=e;}
+        }
+        MPI.COMM_WORLD.Bcast(config,0,config.length,MPI.INT,ROOT);
+        if(config[0]!=1){if(rank==ROOT)throw preparationError;throw new IllegalStateException("Root preparation failed");}
+        List<String> rawRows=new ArrayList<>(),rankRows=new ArrayList<>();AnalysisResult last=null;
+        String host=System.getenv("COMPUTERNAME");
+        if(host==null||host.isBlank()){try{host=java.net.InetAddress.getLocalHost().getHostName();}catch(Exception e){host="unknown";}}
+        byte[] name=host.getBytes(java.nio.charset.StandardCharsets.UTF_8),hostSlot=new byte[256],hostSlots=new byte[256*size];
+        System.arraycopy(name,0,hostSlot,0,Math.min(name.length,255));
+        MPI.COMM_WORLD.Gather(hostSlot,0,256,MPI.BYTE,hostSlots,0,256,MPI.BYTE,ROOT);
+        long[] pids=new long[size];MPI.COMM_WORLD.Gather(new long[]{ProcessHandle.current().pid()},0,1,MPI.LONG,pids,0,1,MPI.LONG,ROOT);
+        List<String> deployment=new ArrayList<>();deployment.add("rank,hostname,pid");
+        if(rank==ROOT)for(int r=0;r<size;r++){
+            String h=new String(hostSlots,r*256,256,java.nio.charset.StandardCharsets.UTF_8).replace("\u0000", "").replaceAll("[^a-zA-Z0-9._-]","_");
+            deployment.add(r+","+h+","+pids[r]);
+        }
+        rawRows.add("run,ranks,records,mpi_ns,baseline_ns,max_rank_compute_ns,non_compute_residual_ns,payload_bytes,security_sha256,results_match");
+        rankRows.add("run,rank,records,tasks,compute_ns,payload_bytes,p2p_call_ns");
+        for(int iteration=0;iteration<config[1]+config[2];iteration++) {
+            long baseline=0;
+            if(rank==ROOT){long t=System.nanoTime();var seq=new SequentialAnalyzer(config[3]).analyze(logs,invalid);baseline=System.nanoTime()-t;MpiSecurity.requireMatch(expected,seq);}
+            MPI.COMM_WORLD.Barrier();long start=System.nanoTime();
+            List<List<DistributedTask>> plan=null;List<List<TaskResponse>> responses=new ArrayList<>();int[] counts=new int[size];
+            if(rank==ROOT){plan=RankPlan.build(logs,weights,options.chunk(),config[3]);for(int i=0;i<size;i++){counts[i]=plan.get(i).size();responses.add(new ArrayList<>());}}
+            int[] mine={0};MPI.COMM_WORLD.Scatter(counts,0,1,MPI.INT,mine,0,1,MPI.INT,ROOT);
+            int[] rounds={rank==ROOT?Arrays.stream(counts).max().orElse(0):0};MPI.COMM_WORLD.Bcast(rounds,0,1,MPI.INT,ROOT);
+            long compute=0,payload=0,p2p=0;int records=0;var processor=new RankProcessor();
+            for(int round=0;round<rounds[0];round++){
+                if(rank==ROOT){
+                    for(int r=1;r<size;r++)if(round<counts[r]){byte[] data=MpiFrames.task(plan.get(r).get(round));long t=System.nanoTime();send(data,r,TASK_LENGTH,TASK_BYTES);p2p+=System.nanoTime()-t;}
+                    if(round<mine[0]){var t=plan.get(0).get(round);var result=processor.process(t,0);responses.get(0).add(result);compute+=result.processingNanos();records+=t.recordCount();}
+                    for(int r=1;r<size;r++)if(round<counts[r]){long t=System.nanoTime();byte[] data=receive(r,RESPONSE_LENGTH,RESPONSE_BYTES);p2p+=System.nanoTime()-t;responses.get(r).add(MpiFrames.readResponse(data));}
+                } else if(round<mine[0]){
+                    long t=System.nanoTime();byte[] bytes=receive(ROOT,TASK_LENGTH,TASK_BYTES);p2p+=System.nanoTime()-t;var task=MpiFrames.readTask(bytes);var result=processor.process(task,rank);
+                    byte[] reply=MpiFrames.response(result);t=System.nanoTime();send(reply,ROOT,RESPONSE_LENGTH,RESPONSE_BYTES);p2p+=System.nanoTime()-t;
+                    compute+=result.processingNanos();records+=task.recordCount();payload+=bytes.length+reply.length+8L;
+                }
+            }
+            long[] local={records,mine[0],compute,payload,p2p},all=new long[5*size];
+            MPI.COMM_WORLD.Gather(local,0,5,MPI.LONG,all,0,5,MPI.LONG,ROOT);
+            int[] total={0};MPI.COMM_WORLD.Reduce(new int[]{records},0,total,0,1,MPI.INT,MPI.SUM,ROOT);
+            MPI.COMM_WORLD.Barrier();
+            int[] valid={1}; Exception validationError=null;
+            if(rank==ROOT){
+                try {
+                    last=MpiSecurity.aggregate(plan,responses,logs.size(),invalid,config[3]);long elapsed=System.nanoTime()-start;
+                    if(total[0]!=logs.size())throw new IllegalStateException("Reduced record total mismatch");
+                    MpiSecurity.requireMatch(expected,last);last.setExecutionMode("MPI");last.setExecutionTimeNanos(elapsed);
+                    long max=0,bytes=0;int run=iteration-config[1]+1;
+                    for(int r=0;r<size;r++){
+                        int offset=5*r;max=Math.max(max,all[offset+2]);bytes=Math.addExact(bytes,all[offset+3]);
+                        long assigned=plan.get(r).stream().mapToLong(DistributedTask::recordCount).sum();
+                        if(all[offset]!=assigned||all[offset+1]!=counts[r])throw new IllegalStateException("Rank accounting mismatch");
+                        if(run>0)rankRows.add(run+","+r+","+all[offset]+","+all[offset+1]+","+all[offset+2]+","+all[offset+3]+","+all[offset+4]);
+                    }
+                    if(run>0)rawRows.add(run+","+size+","+last.getTotalLogs()+","+elapsed+","+baseline+","+max+","+Math.max(0,elapsed-max)+","+bytes+","+MpiSecurity.digest(last)+",true");
+                    System.out.println("DSLA_MPI_ITERATION_PASS iteration="+iteration+" ranks="+size+" records="+last.getTotalLogs());
+                } catch(Exception e){valid[0]=0;validationError=e;}
+            }
+            MPI.COMM_WORLD.Bcast(valid,0,1,MPI.INT,ROOT);
+            if(valid[0]!=1){if(rank==ROOT)throw validationError;throw new IllegalStateException("Root validation failed");}
+        }
+        // Only root publishes evidence; write marker last. A partial folder is never a successful run.
+        if(rank==ROOT){
+            Files.createDirectories(options.output());Files.write(options.output().resolve("raw.csv"),rawRows);
+            Files.write(options.output().resolve("ranks.csv"),rankRows);Files.write(options.output().resolve("deployment.csv"),deployment);new ReportGenerator().saveReport(last,options.output().resolve("security.txt"));
+            Files.writeString(options.output().resolve("validation.txt"),"PASS: full ResultValidator equivalence; ranks="+size+"; measured="+config[2]+"\n");
+            System.out.println("DSLA_MPI_PASS ranks="+size+" runs="+config[2]);
+        }
+    }
+}
