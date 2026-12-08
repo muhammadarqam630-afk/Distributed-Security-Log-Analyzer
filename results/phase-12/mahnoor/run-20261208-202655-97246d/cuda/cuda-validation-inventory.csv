@@ -1,0 +1,9 @@
+source,sha256,source_validation_lines,status
+results/phase-08/arqam/20261208-184101-dd3c1632/smoke-result.txt,37d87e2269502231245b70fe1da5ae9b084608768f5271e6251f8b7c1d987ad7,Validation Errors: 0 | CUDA SMOKE TEST: PASS,ORIGINAL SOURCE; REVIEW FULL DOCUMENT
+results/phase-08/arqam/20261208-184101-dd3c1632/validation.md,5d74122e40f97b2b4d2b36bad67d5f818413f1b5399a3ced9bc776408f07efdb,# Phase 8 - native CUDA actual validation | **Validation status: PASS**,ORIGINAL SOURCE; REVIEW FULL DOCUMENT
+results/phase-08/arqam/20261208-184221-b1f1928c/smoke-result.txt,37d87e2269502231245b70fe1da5ae9b084608768f5271e6251f8b7c1d987ad7,Validation Errors: 0 | CUDA SMOKE TEST: PASS,ORIGINAL SOURCE; REVIEW FULL DOCUMENT
+results/phase-08/arqam/20261208-184221-b1f1928c/validation.md,b8bf503b43348fdd8fcc3eab58b669e39905a0797a30648e42cdf8f4bbb05df0,# Phase 8 - native CUDA actual validation | **Validation status: PASS**,ORIGINAL SOURCE; REVIEW FULL DOCUMENT
+results/phase-09/arqam/20261208-185840-92cba7cc/validation.md,d503bc0132b8bb271fe5c7a709221f7ddab5e7dfc0807a88414efea4199a0ad8,# Phase 9 - actual Java CUDA validation | **Validation status: PASS**,ORIGINAL SOURCE; REVIEW FULL DOCUMENT
+results/phase-09/arqam/20261208-190152-82b2eaab/validation.md,d503bc0132b8bb271fe5c7a709221f7ddab5e7dfc0807a88414efea4199a0ad8,# Phase 9 - actual Java CUDA validation | **Validation status: PASS**,ORIGINAL SOURCE; REVIEW FULL DOCUMENT
+results/phase-10/arqam/20261208-190504-9113e149/PASS.txt,2a786fa7c338e29a8c31b677fa601512fffd1c3ea26bb90ff8dc2c593eff5794,,ORIGINAL SOURCE; REVIEW FULL DOCUMENT
+results/phase-10/arqam/20261208-190504-9113e149/validation.md,9926ce75f322857167470ce0eb13048bf0df4f7343babb07f4b20f0821de9c8c,**Validation status: PASS**,ORIGINAL SOURCE; REVIEW FULL DOCUMENT
