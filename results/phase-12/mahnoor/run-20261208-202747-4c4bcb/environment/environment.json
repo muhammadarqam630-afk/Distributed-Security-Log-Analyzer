@@ -1,0 +1,10 @@
+{
+  "recorded_utc": "2026-12-08T17:27:47.087495+00:00",
+  "hostname": "SaaD",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "logical_processors": 8,
+  "git": "5e4bd50bcfaefbe9de58089a737e49a3f8f9c052",
+  "java": "openjdk version \"17.0.21.1\" 2026-11-17\nOpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)\nOpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)",
+  "python": "3.15.2 (tags/v3.15.2:5e58eaa, Oct 25 2026, 17:27:03) [MSC v.1951 64 bit (AMD64)]",
+  "hardware": "{\"Name\":\"Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz\",\"NumberOfCores\":4,\"NumberOfLogicalProcessors\":8}\n{\"TotalPhysicalMemory\":8441495552}\n{\"Name\":\"Intel(R) UHD Graphics 620\"}"
+}
