@@ -1,0 +1,12 @@
+{
+  "source_revision": "828ec79316bba028a1c5f062989d5a1e6f722e90",
+  "tests": {
+    "tests": 768,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "contributor": "Arqam",
+  "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+  "recorded_utc": "2026-12-08T15:55:01.166303+00:00"
+}

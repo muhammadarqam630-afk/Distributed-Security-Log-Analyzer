@@ -1,0 +1,43 @@
+test_bad_hash (test_evidence.Tests.test_bad_hash) ... ok
+test_cross_host (test_evidence.Tests.test_cross_host) ... ok
+test_cross_scope (test_evidence.Tests.test_cross_scope) ... ok
+test_cuda_median_audit (test_evidence.Tests.test_cuda_median_audit) ... ok
+test_dup (test_evidence.Tests.test_dup) ... ok
+test_failed (test_evidence.Tests.test_failed) ... ok
+test_historical_not_normalized (test_evidence.Tests.test_historical_not_normalized) ... ok
+test_legacy_cuda_retained (test_evidence.Tests.test_legacy_cuda_retained) ... ok
+test_matched (test_evidence.Tests.test_matched) ... ok
+test_missing (test_evidence.Tests.test_missing) ... ok
+test_missing_cuda (test_evidence.Tests.test_missing_cuda) ... ok
+test_mpi_rank_coverage (test_evidence.Tests.test_mpi_rank_coverage) ... ok
+test_nan (test_evidence.Tests.test_nan) ... ok
+test_negative (test_evidence.Tests.test_negative) ... ok
+test_partial_metric (test_evidence.Tests.test_partial_metric) ... ok
+test_threshold (test_evidence.Tests.test_threshold) ... ok
+test_valid (test_evidence.Tests.test_valid) ... ok
+test_warmups (test_evidence.Tests.test_warmups) ... ok
+test_wrong_dataset (test_evidence.Tests.test_wrong_dataset) ... ok
+test_wrong_fingerprint (test_evidence.Tests.test_wrong_fingerprint) ... ok
+test_zero (test_evidence.Tests.test_zero) ... ok
+test_integer_canonicalization (test_quality_evidence.ComparisonIntegrityTests.test_integer_canonicalization) ... ok
+test_invalid_unit (test_quality_evidence.ComparisonIntegrityTests.test_invalid_unit) ... ok
+test_rank_telemetry (test_quality_evidence.ComparisonIntegrityTests.test_rank_telemetry) ... ok
+test_record_count_mismatch (test_quality_evidence.ComparisonIntegrityTests.test_record_count_mismatch) ... ok
+test_derived_speedup (test_quality_evidence.CudaAuditTests.test_derived_speedup) ... ok
+test_duplicate_iteration (test_quality_evidence.CudaAuditTests.test_duplicate_iteration) ... ok
+test_duplicate_summary (test_quality_evidence.CudaAuditTests.test_duplicate_summary) ... ok
+test_failed_equivalence (test_quality_evidence.CudaAuditTests.test_failed_equivalence) ... ok
+test_missing_iteration (test_quality_evidence.CudaAuditTests.test_missing_iteration) ... ok
+test_missing_summary (test_quality_evidence.CudaAuditTests.test_missing_summary) ... ok
+test_negative_transfer (test_quality_evidence.CudaAuditTests.test_negative_transfer) ... ok
+test_nonfinite_kernel (test_quality_evidence.CudaAuditTests.test_nonfinite_kernel) ... ok
+test_real_schema_dispatched (test_quality_evidence.CudaAuditTests.test_real_schema_dispatched) ... ok
+test_six_metrics (test_quality_evidence.CudaAuditTests.test_six_metrics) ... ok
+test_transfer_fraction (test_quality_evidence.CudaAuditTests.test_transfer_fraction) ... ok
+test_unknown_summary (test_quality_evidence.CudaAuditTests.test_unknown_summary) ... ok
+test_wrong_grid (test_quality_evidence.CudaAuditTests.test_wrong_grid) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 0.328s
+
+OK
