@@ -17,6 +17,68 @@ import com.dsla.benchmark.phase5.Phase5Cli;
 public class Main {
 
     public static void main(String[] args) {
+        // DSLA MPI dispatch
+        if (args.length > 0 && "mpi".equals(args[0])) {
+            try {
+                String python = System.getenv("DSLA_PYTHON");
+
+                if (python == null || python.isBlank()) {
+                    python = "python";
+                }
+
+                java.nio.file.Path launcher =
+                    java.nio.file.Path.of("scripts", "phase7", "launch.py")
+                        .toAbsolutePath();
+
+                if (!java.nio.file.Files.isRegularFile(launcher)) {
+                    throw new java.io.IOException(
+                        "MPI launcher not found. Run from repository root."
+                    );
+                }
+
+                java.util.List<String> command =
+                    new java.util.ArrayList<>();
+
+                command.add(python);
+                command.add(launcher.toString());
+
+                command.addAll(java.util.Arrays.asList(
+                    java.util.Arrays.copyOfRange(args, 1, args.length)
+                ));
+
+                Process process = new ProcessBuilder(command)
+                    .inheritIO()
+                    .start();
+
+                try {
+                    int exitCode = process.waitFor();
+
+                    if (exitCode != 0) {
+                        System.exit(exitCode);
+                    }
+                } catch (InterruptedException e) {
+                    process.descendants().forEach(
+                        ProcessHandle::destroyForcibly
+                    );
+                    process.destroyForcibly();
+                    throw e;
+                }
+
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                System.err.println("MPI execution interrupted.");
+                System.exit(1);
+
+            } catch (Exception e) {
+                System.err.println(
+                    "MPI execution failed: " + e.getMessage()
+                );
+                System.exit(1);
+            }
+
+            return;
+        }
+
         // DSLA CUDA dispatch (Arqam)
         if (args.length > 0 && "cuda".equals(args[0])) {
             com.dsla.cuda.CudaCli.main(java.util.Arrays.copyOfRange(args, 1, args.length));
