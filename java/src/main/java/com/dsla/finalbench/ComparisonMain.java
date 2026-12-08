@@ -38,7 +38,7 @@ public final class ComparisonMain {
         if(logs.isEmpty()||reader.getInvalidRecords()!=0||threads>logs.size())throw new IllegalArgumentException("Comparison requires nonempty clean input; malformed correctness is tested separately");
         List<Worker> workers=new ArrayList<>();for(String line:Files.readAllLines(Path.of(args[3]))){String[] f=line.replace("\uFEFF","").split("\t",-1);if(f.length!=4)throw new IllegalArgumentException("Invalid worker row");workers.add(new Worker(f[0],f[1],Integer.parseInt(f[2]),Integer.parseInt(f[3])));}
         if(workers.isEmpty()||workers.size()>logs.size()||workers.stream().map(Worker::id).distinct().count()!=workers.size())throw new IllegalArgumentException("Invalid worker list");
-        var expected=new SequentialAnalyzer(threshold).analyze(logs);String digest=MpiSecurity.digest(expected);
+        var expected=new SequentialAnalyzer(threshold).analyze(logs);if(expected.getInvalidLogs()!=0)throw new IllegalArgumentException("Comparison requires valid timestamps and record fields");String digest=MpiSecurity.digest(expected);
         var settings=new Settings(LocalMode.SEQUENTIAL,chunk,threshold,3000,10000,3,Fault.NONE);
         var rows=new ArrayList<String>();rows.add("engine,run,records,dataset_sha256,threshold,environment,timing_scope,warmups,runs,units,unit_kind,elapsed_ns,non_compute_residual_ns,payload_bytes,security_sha256,results_match");
         var modes=Engine.values();double[] weights=new double[workers.size()];Arrays.fill(weights,1);
