@@ -35,3 +35,57 @@ Machine file syntax and daemon startup must be verified against the installed MP
 
 ## Evidence and limitations
 The source archive contains 106 production classes and 79 test files, plus an archived 703-test passing Maven report. The added dependency-free source compiled with `javac --release 17` under JDK 21 in the package preparation environment. The dependency-free core check exercised eight archived security fixtures across 1/2/4/8 allocations and chunk sizes 1/3/1024 (96 checks). These are not MPI communication tests. The new JUnit tests, Windows PowerShell scripts, MPJ-specific source compilation and actual rank execution must be run on Mahnoor's PC; the preparation environment has no Maven or MPJ installation. No benchmark output or screenshots have been fabricated. The supplied archive is a working tree snapshot, not Git history; commit count and SHA must be verified with Git locally.
+
+## Verified MPI Multicore Execution Results
+
+The Phase 7 MPI implementation was executed using MPJ Express 0.44 and Java 17 on Mahnoor Fatima's computer.
+
+### Hardware Environment
+
+- Processor: Intel Core i5-8350U
+- Physical cores: 4
+- Logical processors: 8
+- RAM: 8 GB
+- Operating system: Windows 11
+
+### Benchmark Coverage
+
+| Measurement | Verified coverage |
+|---|---:|
+| Dataset sizes | 1,000; 10,000; 100,000 |
+| MPI rank counts | 1, 2, 4, 8 |
+| Workload allocation | Equal and configured weighted |
+| Benchmark configurations | 21 |
+| Measured executions | 105 |
+| Warm-up executions | 42 |
+| Security result mismatches | 0 |
+
+The implementation reuses the existing DSLA worker analysis, binary message encoding, global result aggregation and threat detection components.
+
+Actual MPI communication includes initialization, finalization, point-to-point communication, collective broadcast, scatter, gather, reduction and synchronization.
+
+### Execution Evidence
+
+![MPI regression tests](screenshots/phase-07/mahnoor-mpi-regression.png)
+
+![MPI core validation](screenshots/phase-07/mahnoor-mpi-core-check.png)
+
+![Four-rank MPI execution](screenshots/phase-07/mahnoor-mpi-four-ranks.png)
+
+![Eight-rank MPI execution](screenshots/phase-07/mahnoor-mpi-eight-ranks.png)
+
+![MPI benchmark results](screenshots/phase-07/mahnoor-mpi-benchmark-summary.png)
+
+![MPI security equivalence](screenshots/phase-07/mahnoor-mpi-security-equivalence.png)
+
+### Performance Evidence
+
+- [Default benchmark summary](../results/phase-07/benchmark/summary.csv)
+- [Eight-rank benchmark summary](../results/phase-07/benchmark-r8/summary.csv)
+- [Combined MPI benchmark summary](../results/phase-07/combined-summary.csv)
+
+### Deployment Limitation
+
+The verified experiments use the MPJ Express multicore device. Although MPI communication semantics and rank-based processing were exercised, this deployment does not establish genuine two-computer MPI communication.
+
+Network-distributed MPI execution using the niodev device remains unverified.
