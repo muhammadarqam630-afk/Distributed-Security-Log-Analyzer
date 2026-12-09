@@ -19,7 +19,7 @@ Baseline: merged Phase 12 revision d3b721f. No GPU, CUDA compiler or Visual Stud
 
 `python scripts/quality/mahnoor/audit_archive.py`
 
-The last command audits existing files only; it independently recomputes MPI security fingerprints when the exact SHA-256 input can be recovered, including reproducible seed-42 reconstruction. Review `results/quality/mahnoor/audit-*/audit.md`, `cuda-median-audit.csv` and `mpi-audit.csv` before committing a genuine audit report. Missing evidence and differences must remain visible. An audit of source markers and numerical aggregates is not independent proof of hardware execution or complete global security equivalence. The matched seven-engine workflow belongs on Arqam's GPU machine; genuine two-host MPI, omitted Phase 6 manual faults and the 1001-commit threshold remain separately tracked.
+The last command audits existing files only; it independently recomputes MPI security fingerprints when the exact SHA-256 input can be recovered, including reproducible seed-42 reconstruction. Review `results/quality/mahnoor/audit-*/audit.md`, `cuda-median-audit.csv` and `mpi-audit.csv` before committing a genuine audit report. Missing evidence and differences must remain visible. An audit of source markers and numerical aggregates is not independent proof of hardware execution or complete global security equivalence. The matched seven-engine workflow belongs on Arqam's GPU machine; genuine two-host MPI, omitted Phase 6 manual faults and the 1,000-commit threshold remain separately tracked.
 
 After Arqam publishes a completed `matched-*` run, independently recompute its security references and compare normalized raw sources using:
 
