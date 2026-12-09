@@ -156,35 +156,37 @@ public class ThreatDetector {
             int failures = FailureRecoveryRule.maximumFailuresBeforeSuccess(attempts, windows.recovery());
             if (failures >= failureThreshold) {
                 AccountSource source = entry.getKey();
-                result.addAlert(new SecurityAlert("SUCCESS_AFTER_FAILURES",
-                        source.ip() + " | " + source.username(), failures, "HIGH",
-                        "Successful login after repeated failures from the same IP"));
+                addScoredAlert(AlertRisk.Signal.SUCCESS_AFTER_FAILURES, source.ip() + " | " + source.username(),
+                        failures, failures, failureThreshold,
+                        "Successful login after repeated failures from the same IP");
             }
         }
         recoveryAttempts.clear();
     }
 
     private void detectPasswordSpray() {
+        int threshold = Math.max(2, failureThreshold);
         for (var entry : sprayFailures.entrySet()) {
             var failures = entry.getValue();
             failures.sort(Comparator.comparing(DistinctFailureWindow.Failure::timestamp));
             int targets = DistinctFailureWindow.maximumDistinctFailures(failures, windows.passwordSpray());
-            if (targets >= Math.max(2, failureThreshold)) {
-                result.addAlert(new SecurityAlert("PASSWORD_SPRAY", entry.getKey(), targets,
-                        "HIGH", "Failed logins from one IP against multiple accounts"));
+            if (targets >= threshold) {
+                addScoredAlert(AlertRisk.Signal.PASSWORD_SPRAY, entry.getKey(), targets, targets, threshold,
+                        "Failed logins from one IP against multiple accounts");
             }
         }
         sprayFailures.clear();
     }
 
     private void detectDistributedBruteForce() {
+        int threshold = Math.max(2, failureThreshold);
         for (var entry : distributedFailures.entrySet()) {
             var failures = entry.getValue();
             failures.sort(Comparator.comparing(DistinctFailureWindow.Failure::timestamp));
             int sources = DistinctFailureWindow.maximumDistinctFailures(failures, windows.distributedBruteForce());
-            if (sources >= Math.max(2, failureThreshold)) {
-                result.addAlert(new SecurityAlert("DISTRIBUTED_BRUTE_FORCE", entry.getKey(), sources,
-                        "HIGH", "Failed logins against one account from multiple IPs"));
+            if (sources >= threshold) {
+                addScoredAlert(AlertRisk.Signal.DISTRIBUTED_BRUTE_FORCE, entry.getKey(), sources, sources, threshold,
+                        "Failed logins against one account from multiple IPs");
             }
         }
         distributedFailures.clear();
@@ -192,9 +194,16 @@ public class ThreatDetector {
 
     private void detectUnusualLoginTimes() {
         unusualLogins.forEach((account, count) ->
-                result.addAlert(new SecurityAlert("UNUSUAL_LOGIN_TIME", account, 0,
-                        "MEDIUM", count + " successful login(s) outside configured login hours")));
+                addScoredAlert(AlertRisk.Signal.UNUSUAL_LOGIN_TIME, account, 0, count, 1,
+                        count + " successful login(s) outside configured login hours"));
         unusualLogins.clear();
+    }
+
+    private void addScoredAlert(AlertRisk.Signal signal, String target, int failures,
+                                int observations, int threshold, String description) {
+        int score = AlertRisk.score(signal, observations, threshold);
+        result.addAlert(new SecurityAlert(signal.name(), target, failures,
+                AlertSeverity.forRiskScore(score).name(), description, score));
     }
 
     public void recordInvalidLog() {
