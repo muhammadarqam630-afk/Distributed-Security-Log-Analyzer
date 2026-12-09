@@ -91,6 +91,14 @@ class AdvancedDetectionCliTest {
     }
 
     @Test
+    void rejectsInvalidParallelControlsBeforeOpeningTheDataset() {
+        assertThrows(IllegalArgumentException.class, () -> AdvancedDetectionCli.execute(
+                new String[]{"advanced-detection-parallel", "unused.csv", "2", "60", "60", "60", "0", "128"},
+                System.out));
+        assertThrows(IllegalArgumentException.class, () -> AdvancedDetectionCli.execute(new String[0], System.out));
+    }
+
+    @Test
     void rejectsAnIncompleteLoginHoursPair() {
         assertThrows(IllegalArgumentException.class, () -> AdvancedDetectionCli.execute(
                 new String[]{"advanced-detection", "unused.csv", "2", "60", "60", "60", "09:00"},
