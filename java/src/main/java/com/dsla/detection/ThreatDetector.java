@@ -17,6 +17,7 @@ public class ThreatDetector {
 
     private final int failureThreshold;
     private final Duration recoveryWindow;
+    private final Map<String, List<DistinctFailureWindow.Failure>> sprayFailures = new TreeMap<>();
     private final Map<AccountSource, List<FailureRecoveryRule.Attempt>> recoveryAttempts =
             new LinkedHashMap<>();
 
@@ -90,6 +91,10 @@ public ThreatDetector(int failureThreshold) {
 
             result.recordFailure(ip, username);
             trackRecoveryAttempt(timestamp, ip, username, false);
+            if (recoveryWindow != null) {
+                sprayFailures.computeIfAbsent(ip, key -> new ArrayList<>())
+                        .add(new DistinctFailureWindow.Failure(timestamp, username));
+            }
 
             ipFailures.put(
                 ip,
@@ -137,6 +142,19 @@ public ThreatDetector(int failureThreshold) {
             }
         }
         recoveryAttempts.clear();
+    }
+
+    private void detectPasswordSpray() {
+        for (var entry : sprayFailures.entrySet()) {
+            var failures = entry.getValue();
+            failures.sort(Comparator.comparing(DistinctFailureWindow.Failure::timestamp));
+            int targets = DistinctFailureWindow.maximumDistinctFailures(failures, recoveryWindow);
+            if (targets >= Math.max(2, failureThreshold)) {
+                result.addAlert(new SecurityAlert("PASSWORD_SPRAY", entry.getKey(), targets,
+                        "HIGH", "Failed logins from one IP against multiple accounts"));
+            }
+        }
+        sprayFailures.clear();
     }
 
     public void recordInvalidLog() {
@@ -256,6 +274,7 @@ public ThreatDetector(int failureThreshold) {
             detectBruteForceBursts();
 
             detectFailureRecovery();
+            detectPasswordSpray();
 
             finished = true;
         }
