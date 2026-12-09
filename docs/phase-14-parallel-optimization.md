@@ -17,14 +17,14 @@ The [42 raw trials](../results/phase-14/arqam/advanced-detection-raw.csv) used e
 
 | Records | Batch | Selected workers | Sequential median | Parallel median |
 | ---: | ---: | ---: | ---: | ---: |
-| 1,000 | 256 | 4 | 2.460 ms | 3.298 ms |
-| 1,000 | 1,024 | 1 | 2.257 ms | 2.292 ms |
-| 10,000 | 256 | 4 | 12.191 ms | 7.760 ms |
-| 10,000 | 1,024 | 4 | 11.653 ms | 7.602 ms |
-| 100,000 | 256 | 4 | 70.939 ms | 42.464 ms |
-| 100,000 | 1,024 | 4 | 67.734 ms | 38.309 ms |
+| 1,000 | 256 | 4 | 2.669 ms | 3.424 ms |
+| 1,000 | 1,024 | 1 | 2.573 ms | 2.712 ms |
+| 10,000 | 256 | 4 | 15.145 ms | 9.272 ms |
+| 10,000 | 1,024 | 4 | 12.045 ms | 7.761 ms |
+| 100,000 | 256 | 4 | 72.072 ms | 41.839 ms |
+| 100,000 | 1,024 | 4 | 68.267 ms | 38.820 ms |
 
-The 1,000-record inputs did not benefit from the parallel pipeline in this run. At 100,000 records, the 1,024-record batches gave a median speedup of about 1.77× on this host. Batch size and the distribution of login events can change the result.
+The 1,000-record inputs did not benefit from the parallel pipeline in this run. At 100,000 records, the 1,024-record batches gave a median speedup of about 1.76× on this host. Batch size and the distribution of login events can change the result.
 
 ~~~powershell
 $datasets = 'results/phase-10/arqam/matched-20261208T155622-6ab0054c'
