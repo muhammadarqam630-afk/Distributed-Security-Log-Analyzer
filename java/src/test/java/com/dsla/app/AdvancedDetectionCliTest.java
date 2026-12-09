@@ -1,5 +1,6 @@
 package com.dsla.app;
 
+import com.dsla.desktop.backend.ReportSnapshot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -8,7 +9,10 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,6 +39,27 @@ class AdvancedDetectionCliTest {
         assertTrue(report.contains("[HIGH] SUCCESS_AFTER_FAILURES"));
         assertTrue(report.contains("Risk score: 70"));
         assertTrue(report.contains("[MEDIUM] UNUSUAL_LOGIN_TIME"));
+    }
+
+    @Test
+    void mixedFixtureReportsEachAdvancedRuleAndOmitsExpiredRecovery() throws Exception {
+        var fixture = Path.of(getClass().getResource("/phase-13/advanced-scenarios.csv").toURI());
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            AdvancedDetectionCli.execute(new String[]{"advanced-detection", fixture.toString(),
+                    "2", "60", "60", "60", "09:00", "17:00"}, output);
+        }
+        var report = ReportSnapshot.parse(bytes.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"));
+        var rules = report.rules();
+        assertEquals(12, report.total());
+        for (var rule : Map.of("SUCCESS_AFTER_FAILURES", 1L, "PASSWORD_SPRAY", 1L,
+                "DISTRIBUTED_BRUTE_FORCE", 1L, "UNUSUAL_LOGIN_TIME", 1L).entrySet()) {
+            assertEquals(rule.getValue(), rules.get(rule.getKey()));
+        }
+        assertFalse(report.alerts().stream().anyMatch(alert ->
+                "SUCCESS_AFTER_FAILURES".equals(alert.rule()) && alert.details().contains("expired")));
+        assertTrue(report.report().contains("Distinct accounts: 2"));
+        assertTrue(report.report().contains("Distinct IPs: 2"));
     }
 
     @Test
