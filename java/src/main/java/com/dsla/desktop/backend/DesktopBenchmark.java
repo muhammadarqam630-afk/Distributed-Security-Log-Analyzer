@@ -20,6 +20,9 @@ public final class DesktopBenchmark {
     }
     private DesktopBenchmark(){}
     public static Result run(RunController controller,RunRequest base,List<Engine> selected,int warmups,int runs,RunController.Cancellation cancel,Consumer<String> status,Consumer<String> console)throws Exception{
+        if (selected.contains(Engine.ADVANCED_DETECTION)) {
+            throw new IllegalArgumentException("Advanced detection uses a different rule set and cannot be included in an engine comparison.");
+        }
         LinkedHashSet<Engine> unique=new LinkedHashSet<>();unique.add(Engine.SEQUENTIAL);unique.addAll(selected);var engines=List.copyOf(unique);
         if(warmups<0||warmups>5||runs<1||runs>10||engines.size()<2)throw new IllegalArgumentException("Select another engine; warm-ups 0–5, repeats 1–10");
         var samples=new ArrayList<Sample>();String hash=null,digest=null;int records=-1;

@@ -1,5 +1,7 @@
 package com.dsla.desktop.backend;
 
+import com.dsla.detection.DetectionWindows;
+import com.dsla.detection.LoginHours;
 import com.dsla.model.*;
 import com.dsla.reader.LogReader;
 import com.dsla.sequential.SequentialAnalyzer;
@@ -13,6 +15,7 @@ import com.dsla.mpi.MpiSecurity;
 import com.dsla.report.ReportGenerator;
 import java.nio.file.*;
 import java.time.Duration;
+import java.time.LocalTime;
 import java.util.*;
 import static com.dsla.benchmark.phase6.DistributedEngine.*;
 
@@ -35,6 +38,9 @@ public final class AnalysisJob {
             AnalysisResult actual;long start=System.nanoTime();
             switch(r.engine()){
                 case SEQUENTIAL -> actual=new SequentialAnalyzer(r.threshold()).analyze(logs,invalid);
+                case ADVANCED_DETECTION -> actual=SequentialAnalyzer.withAdvancedDetection(r.threshold(),
+                        DetectionWindows.uniform(Duration.ofSeconds(60)),
+                        new LoginHours(LocalTime.of(9,0),LocalTime.of(17,0))).analyze(logs,invalid);
                 case MULTITHREADED -> {actual=new MultithreadedAnalyzer(r.threads()).analyze(logs,r.threshold());addInvalid(actual,invalid);}
                 case PRODUCER_CONSUMER -> {actual=new ProducerConsumerAnalyzer(r.threads(),r.queue()).analyze(logs,r.threshold());addInvalid(actual,invalid);}
                 case FORK_JOIN -> actual=new ForkJoinAnalyzer(r.threads(),r.chunk(),r.threshold()).analyze(logs,invalid);
@@ -46,8 +52,19 @@ public final class AnalysisJob {
                 default -> throw new AssertionError(r.engine());
             }
             long elapsed=System.nanoTime()-start;
-            AnalysisResult expected=new SequentialAnalyzer(r.threshold()).analyze(logs,invalid);MpiSecurity.requireMatch(expected,actual);digest=MpiSecurity.digest(actual);
-            if(!digest.equals(MpiSecurity.digest(expected)))throw new IllegalStateException("Complete security fingerprint mismatch");
+            AnalysisResult expected=new SequentialAnalyzer(r.threshold()).analyze(logs,invalid);
+            digest=MpiSecurity.digest(actual);
+            if (r.engine() == Engine.ADVANCED_DETECTION) {
+                var baseline = new AnalysisResult(actual.getTotalLogs(), actual.getSuccessfulLogins(),
+                        actual.getFailedLogins(), actual.getFailuresByIp(), actual.getFailuresByUsername(),
+                        actual.getSuspiciousIps(), actual.getSuspiciousUsernames());
+                actual.getAlerts().stream().filter(alert -> alert.getRiskScore().isEmpty())
+                        .forEach(baseline::addAlert);
+                MpiSecurity.requireMatch(expected,baseline);
+            } else {
+                MpiSecurity.requireMatch(expected,actual);
+                if(!digest.equals(MpiSecurity.digest(expected)))throw new IllegalStateException("Complete security fingerprint mismatch");
+            }
             // Desktop analysis interval includes local worker startup/cleanup when automatically deployed.
             actual.setExecutionTimeNanos(elapsed);actual.setExecutionMode(r.engine().toString());report=new ReportGenerator().generateReport(actual);
         }
