@@ -88,7 +88,7 @@ def main():
     strong_input = options.strong_input.resolve(strict=True)
     out = options.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    summary, measured = [], []
+    summary, measured, profiles, allocations = [], [], [], []
     strong_digest = None
     for mode in ("strong", "weak"):
         reference_time = None
@@ -123,9 +123,16 @@ def main():
                 "security_sha256": digest,
             })
             measured.extend({"scaling": mode, **row} for row in rows)
+            destination = out / f"{mode}-{ranks}"
+            profiles.extend({"scaling": mode, "ranks": ranks, **row}
+                            for row in read_csv(destination / "communication.csv"))
+            allocations.extend({"scaling": mode, "ranks": ranks, **row}
+                               for row in read_csv(destination / "allocation.csv"))
 
     write_csv(out / "trials.csv", measured)
     write_csv(out / "scaling-summary.csv", summary)
+    write_csv(out / "communication.csv", profiles)
+    write_csv(out / "allocations.csv", allocations)
     print("DSLA_MPI_SCALING_PASS", out)
 
 
