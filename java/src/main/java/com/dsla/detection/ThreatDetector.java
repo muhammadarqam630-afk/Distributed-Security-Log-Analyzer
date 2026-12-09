@@ -18,6 +18,8 @@ public class ThreatDetector {
 
     private final int failureThreshold;
     private final DetectionWindows windows;
+    private final LoginHours loginHours;
+    private final Map<String, Integer> unusualLogins = new TreeMap<>();
     private final Map<String, List<DistinctFailureWindow.Failure>> sprayFailures = new TreeMap<>();
     private final Map<String, List<DistinctFailureWindow.Failure>> distributedFailures = new TreeMap<>();
     private final Map<AccountSource, List<FailureRecoveryRule.Attempt>> recoveryAttempts =
@@ -42,12 +44,22 @@ public class ThreatDetector {
         return new ThreatDetector(failureThreshold, Objects.requireNonNull(windows, "Detection windows"));
     }
 
+    public static ThreatDetector withLoginHours(int failureThreshold, DetectionWindows windows, LoginHours hours) {
+        return new ThreatDetector(failureThreshold, Objects.requireNonNull(windows, "Detection windows"),
+                Objects.requireNonNull(hours, "Login hours"));
+    }
+
     private ThreatDetector(int failureThreshold, DetectionWindows windows) {
+        this(failureThreshold, windows, null);
+    }
+
+    private ThreatDetector(int failureThreshold, DetectionWindows windows, LoginHours loginHours) {
         if (failureThreshold < 1) {
             throw new IllegalArgumentException("Threshold must be positive");
         }
         this.failureThreshold = failureThreshold;
         this.windows = windows;
+        this.loginHours = loginHours;
     }
 
     private static final int WINDOW_SECONDS = 60;
@@ -88,6 +100,9 @@ public class ThreatDetector {
         if ("SUCCESS".equals(status)) {
 
             result.incrementSuccessfulLogins();
+            if (loginHours != null && !loginHours.contains(timestamp.toLocalTime())) {
+                unusualLogins.merge(username, 1, Integer::sum);
+            }
             trackRecoveryAttempt(timestamp, ip, username, true);
 
         } else if ("FAILED".equals(status)) {
@@ -173,6 +188,13 @@ public class ThreatDetector {
             }
         }
         distributedFailures.clear();
+    }
+
+    private void detectUnusualLoginTimes() {
+        unusualLogins.forEach((account, count) ->
+                result.addAlert(new SecurityAlert("UNUSUAL_LOGIN_TIME", account, 0,
+                        "MEDIUM", count + " successful login(s) outside configured login hours")));
+        unusualLogins.clear();
     }
 
     public void recordInvalidLog() {
@@ -294,6 +316,7 @@ public class ThreatDetector {
             detectFailureRecovery();
             detectPasswordSpray();
             detectDistributedBruteForce();
+            detectUnusualLoginTimes();
 
             finished = true;
         }
