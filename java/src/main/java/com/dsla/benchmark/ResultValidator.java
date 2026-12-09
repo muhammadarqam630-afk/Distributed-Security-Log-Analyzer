@@ -130,7 +130,8 @@ public final class ResultValidator {
                 alert.getTarget(),
                 alert.getFailedAttempts(),
                 alert.getSeverity(),
-                alert.getDescription()
+                alert.getDescription(),
+                alert.getRiskScore().orElse(-1)
             );
 
             counts.merge(key, 1, Integer::sum);
@@ -170,6 +171,7 @@ public final class ResultValidator {
             String target,
             int failedAttempts,
             String severity,
-            String description) {
+            String description,
+            int riskScore) {
     }
 }
