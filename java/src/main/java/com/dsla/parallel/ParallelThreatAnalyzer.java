@@ -38,7 +38,13 @@ public final class ParallelThreatAnalyzer {
         this.batchSize = batchSize;
     }
 
+    public record Execution(AnalysisResult result, int workersUsed) {}
+
     public AnalysisResult analyze(List<LogEntry> logs, int invalidRecords) throws InterruptedException {
+        return execute(logs, invalidRecords).result();
+    }
+
+    public Execution execute(List<LogEntry> logs, int invalidRecords) throws InterruptedException {
         if (invalidRecords < 0) {
             throw new IllegalArgumentException("Invalid record count cannot be negative");
         }
@@ -73,7 +79,7 @@ public final class ParallelThreatAnalyzer {
         }
         result.setExecutionMode("Parallel threat detection");
         result.setExecutionTimeNanos(System.nanoTime() - start);
-        return result;
+        return new Execution(result, workers);
     }
 
     private void decodeBatches(ThreatDetector detector, LogEntry[] logs, int workers, ExecutorService pool)
