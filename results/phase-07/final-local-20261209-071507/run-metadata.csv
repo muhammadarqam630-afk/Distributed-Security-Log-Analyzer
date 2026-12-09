@@ -1,0 +1,2 @@
+device,dataset_sha256,dataset,ranks,chunk,threshold,warmups,runs,weights,launcher_wall_seconds,hosts,startup_delay_ms
+multicore,0bf1215b55fb5af744b6bf1d6b037340c8fe0cdd8c9b2cb565a3fabed4eb6ad8,C:\DSLA-MPI-validation\datasets\sample\auth_sample.csv,2,32,5,0,1,equal,0.7337543000467122,1,0

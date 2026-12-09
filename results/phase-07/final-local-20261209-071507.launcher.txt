@@ -1,0 +1,7 @@
+device=multicore
+command=""C:\mpj-v0_44\mpj-v0_44\bin\mpjrun.bat" -np 2 -dev multicore -cp C:\DSLA-MPI-validation\java\target\mpi-classes com.dsla.mpi.MpiMain C:\DSLA-MPI-validation\datasets\sample\auth_sample.csv C:\DSLA-MPI-validation\results\phase-07\final-local-20261209-071507 32 5 0 1 equal"
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true
+MPJ Express (0.44) is started in the multicore configuration
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true
+DSLA_MPI_ITERATION_PASS iteration=0 ranks=2 records=112
+DSLA_MPI_PASS ranks=2 runs=1
