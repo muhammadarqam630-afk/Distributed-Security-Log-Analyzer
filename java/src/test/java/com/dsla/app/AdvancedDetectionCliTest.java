@@ -63,6 +63,15 @@ class AdvancedDetectionCliTest {
     }
 
     @Test
+    void helpPrintsUsageWithoutReadingAnInputFile() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            AdvancedDetectionCli.execute(new String[]{"advanced-detection", "--help"}, output);
+        }
+        assertEquals(AdvancedDetectionCli.USAGE, bytes.toString(StandardCharsets.UTF_8).strip());
+    }
+
+    @Test
     void rejectsAnIncompleteLoginHoursPair() {
         assertThrows(IllegalArgumentException.class, () -> AdvancedDetectionCli.execute(
                 new String[]{"advanced-detection", "unused.csv", "2", "60", "60", "60", "09:00"},

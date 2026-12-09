@@ -19,6 +19,10 @@ final class AdvancedDetectionCli {
     private AdvancedDetectionCli() {}
 
     static void execute(String[] args, PrintStream output) throws IOException {
+        if (args.length == 2 && "--help".equals(args[1])) {
+            output.println(USAGE);
+            return;
+        }
         if (args.length != 6 && args.length != 8) {
             throw new IllegalArgumentException("Usage: " + USAGE);
         }
