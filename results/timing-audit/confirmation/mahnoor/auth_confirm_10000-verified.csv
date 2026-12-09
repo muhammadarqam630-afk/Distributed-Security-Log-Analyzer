@@ -31,3 +31,7 @@ datasets/generated/auth_confirm_10000.csv,4,8192,128,5,SEQUENTIAL,5,8.6963,11499
 datasets/generated/auth_confirm_10000.csv,4,8192,128,5,MULTITHREADED,5,11.5982,862202.7556000069
 datasets/generated/auth_confirm_10000.csv,4,8192,128,5,PRODUCER_CONSUMER,5,17.2711,579001.9164963436
 datasets/generated/auth_confirm_10000.csv,4,8192,128,5,FORK_JOIN,5,14.557,686954.7296833139
+datasets/generated/auth_confirm_10000.csv,8,4096,128,5,SEQUENTIAL,5,16.6681,599948.4044372184
+datasets/generated/auth_confirm_10000.csv,8,4096,128,5,MULTITHREADED,5,22.6352,441789.77875167876
+datasets/generated/auth_confirm_10000.csv,8,4096,128,5,PRODUCER_CONSUMER,5,37.0493,269910.6325895496
+datasets/generated/auth_confirm_10000.csv,8,4096,128,5,FORK_JOIN,5,36.7045,272446.1578280592
