@@ -11,7 +11,10 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Coordinator-side lifecycle state for dynamically registered workers. */
 public final class WorkerHealthRegistry {
@@ -51,6 +54,7 @@ public final class WorkerHealthRegistry {
 
         var registration = new Registration(endpoint.workerId(), UUID.randomUUID());
         workers.put(endpoint.workerId(), new Worker(endpoint, registration, lastHeartbeat));
+        notifyAll();
         return registration;
     }
 
@@ -60,6 +64,8 @@ public final class WorkerHealthRegistry {
             return false;
         }
         worker.lastHeartbeat = clock.instant();
+        worker.unavailable = false;
+        notifyAll();
         return true;
     }
 
@@ -87,6 +93,7 @@ public final class WorkerHealthRegistry {
         }
         worker.activeTasks--;
         removeIfDrained(worker);
+        notifyAll();
     }
 
     /** Stops new assignments immediately. Outstanding assignments may finish. */
@@ -95,6 +102,88 @@ public final class WorkerHealthRegistry {
         if (worker != null) {
             worker.draining = true;
             removeIfDrained(worker);
+            notifyAll();
+        }
+    }
+
+    /** Waits for a healthy, idle worker while preferring a worker outside the given set. */
+    public synchronized Optional<Lease> awaitLease(Set<String> previouslyTried, Duration timeout)
+            throws InterruptedException {
+        var avoided = Set.copyOf(previouslyTried);
+        if (timeout.isNegative() || timeout.compareTo(Duration.ofMinutes(5)) > 0) {
+            throw new IllegalArgumentException("Worker wait must be between zero and five minutes");
+        }
+        long budget = timeout.toNanos();
+        long start = System.nanoTime();
+        while (true) {
+            if (Thread.interrupted()) {
+                throw new InterruptedException("Worker assignment interrupted");
+            }
+            var worker = selectWorker(avoided);
+            if (worker != null) {
+                worker.activeTasks++;
+                workers.remove(worker.endpoint.workerId());
+                workers.put(worker.endpoint.workerId(), worker);
+                return Optional.of(new Lease(this, worker.endpoint, worker.registration));
+            }
+            long remaining = budget - (System.nanoTime() - start);
+            if (remaining <= 0) {
+                return Optional.empty();
+            }
+            TimeUnit.NANOSECONDS.timedWait(this, remaining);
+        }
+    }
+
+    private Worker selectWorker(Set<String> avoided) {
+        var now = clock.instant();
+        Worker fallback = null;
+        for (var worker : workers.values()) {
+            if (worker.activeTasks == 0 && stateOf(worker, now) == State.HEALTHY) {
+                if (!avoided.contains(worker.endpoint.workerId())) {
+                    return worker;
+                }
+                if (fallback == null) {
+                    fallback = worker;
+                }
+            }
+        }
+        return fallback;
+    }
+
+    private synchronized void markUnavailable(Registration registration) {
+        var worker = find(registration);
+        if (worker != null) {
+            worker.unavailable = true;
+        }
+    }
+
+    public static final class Lease implements AutoCloseable {
+        private final WorkerHealthRegistry registry;
+        private final WorkerEndpoint endpoint;
+        private final Registration registration;
+        private final AtomicBoolean closed = new AtomicBoolean();
+
+        private Lease(WorkerHealthRegistry registry, WorkerEndpoint endpoint, Registration registration) {
+            this.registry = registry;
+            this.endpoint = endpoint;
+            this.registration = registration;
+        }
+
+        public WorkerEndpoint endpoint() {
+            return endpoint;
+        }
+
+        public void markUnavailable() {
+            if (!closed.get()) {
+                registry.markUnavailable(registration);
+            }
+        }
+
+        @Override
+        public void close() {
+            if (closed.compareAndSet(false, true)) {
+                registry.finishTask(registration);
+            }
         }
     }
 
@@ -119,7 +208,7 @@ public final class WorkerHealthRegistry {
         if (worker.lastHeartbeat == null) {
             return State.UNVERIFIED;
         }
-        return Duration.between(worker.lastHeartbeat, now).compareTo(heartbeatTimeout) >= 0
+        return worker.unavailable || Duration.between(worker.lastHeartbeat, now).compareTo(heartbeatTimeout) >= 0
                 ? State.STALE : State.HEALTHY;
     }
 
@@ -135,6 +224,7 @@ public final class WorkerHealthRegistry {
         private Instant lastHeartbeat;
         private int activeTasks;
         private boolean draining;
+        private boolean unavailable;
 
         private Worker(WorkerEndpoint endpoint, Registration registration, Instant lastHeartbeat) {
             this.endpoint = endpoint;
