@@ -1,0 +1,103 @@
+"""Run verified strong and weak multicore scaling experiments with MPJ Express."""
+import argparse
+import csv
+import statistics
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def read_csv(path):
+    with path.open(newline="", encoding="utf-8") as source:
+        return list(csv.DictReader(source))
+
+
+def write_csv(path, rows):
+    with path.open("x", newline="", encoding="utf-8") as target:
+        writer = csv.DictWriter(target, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def launch(dataset, destination, ranks, options):
+    subprocess.run([
+        sys.executable, str(ROOT / "scripts/phase7/launch.py"),
+        "--dataset", str(dataset), "--output", str(destination), "--ranks", str(ranks),
+        "--chunk", str(options.chunk), "--warmups", str(options.warmups), "--runs", str(options.runs),
+        "--weights", options.weights, "--max-task-bytes", str(options.max_task_bytes),
+        "--timeout", str(options.timeout),
+    ], cwd=ROOT, check=True)
+    rows = read_csv(destination / "raw.csv")
+    fingerprints = {row["security_sha256"] for row in rows}
+    if len(rows) != options.runs or len(fingerprints) != 1:
+        raise ValueError(f"inconsistent trial evidence for {destination}")
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--strong-input", type=Path, required=True)
+    parser.add_argument("--weak-records-per-rank", type=int, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--ranks", type=int, nargs="+", default=[1, 2, 4])
+    parser.add_argument("--warmups", type=int, default=2)
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--chunk", type=int, default=256)
+    parser.add_argument("--max-task-bytes", type=int, default=16384)
+    parser.add_argument("--weights", choices=("equal", "adaptive"), default="adaptive")
+    parser.add_argument("--timeout", type=int, default=180)
+    options = parser.parse_args()
+    if (options.ranks != sorted(set(options.ranks)) or options.ranks[0] != 1
+            or options.ranks[-1] > 64 or options.weak_records_per_rank < 1
+            or not 0 <= options.warmups <= 100 or not 1 <= options.runs <= 100
+            or options.timeout < 1):
+        parser.error("expected distinct ascending ranks starting at 1 and positive bounded experiment settings")
+
+    strong_input = options.strong_input.resolve(strict=True)
+    out = options.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    summary, measured = [], []
+    strong_digest = None
+    for mode in ("strong", "weak"):
+        reference_time = None
+        for ranks in options.ranks:
+            dataset = strong_input
+            if mode == "weak":
+                dataset = out / f"weak-{ranks}-input.csv"
+                count = ranks * options.weak_records_per_rank
+                subprocess.run([
+                    "java", "-cp", "java/target/classes", "com.dsla.app.Main",
+                    "generate", str(dataset), str(count), "42",
+                ], cwd=ROOT, check=True)
+
+            rows = launch(dataset, out / f"{mode}-{ranks}", ranks, options)
+            digest = rows[0]["security_sha256"]
+            if mode == "strong":
+                if strong_digest is None:
+                    strong_digest = digest
+                elif digest != strong_digest:
+                    raise ValueError("strong scaling ranks produced different security findings")
+            median_ns = statistics.median(int(row["mpi_ns"]) for row in rows)
+            if median_ns <= 0:
+                raise ValueError("nonpositive median MPI run time")
+            if reference_time is None:
+                reference_time = median_ns
+            relative_time = reference_time / median_ns
+            summary.append({
+                "scaling": mode, "ranks": ranks, "records": rows[0]["records"],
+                "median_mpi_ns": median_ns,
+                "speedup": f"{relative_time:.6f}" if mode == "strong" else "",
+                "efficiency": f"{relative_time / ranks if mode == 'strong' else relative_time:.6f}",
+                "security_sha256": digest,
+            })
+            measured.extend({"scaling": mode, **row} for row in rows)
+
+    write_csv(out / "trials.csv", measured)
+    write_csv(out / "scaling-summary.csv", summary)
+    print("DSLA_MPI_SCALING_PASS", out)
+
+
+if __name__ == "__main__":
+    main()
