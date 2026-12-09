@@ -1,0 +1,5 @@
+dataset,parallelism,threshold,queue_capacity,failure_threshold,mode,measured_runs,median_ms,throughput
+datasets/generated/auth_confirm_10000.csv,1,16384,128,5,SEQUENTIAL,5,10.7553,929774.1578570565
+datasets/generated/auth_confirm_10000.csv,1,16384,128,5,MULTITHREADED,5,15.0945,662492.9610122893
+datasets/generated/auth_confirm_10000.csv,1,16384,128,5,PRODUCER_CONSUMER,5,20.5439,486762.49397631414
+datasets/generated/auth_confirm_10000.csv,1,16384,128,5,FORK_JOIN,5,22.8068,438465.7207499518
