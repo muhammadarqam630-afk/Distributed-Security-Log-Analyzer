@@ -65,7 +65,7 @@ public class ThreatDetector {
         this.loginHours = loginHours;
     }
 
-    private static final int WINDOW_SECONDS = 60;
+    private static final Duration BRUTE_FORCE_WINDOW = Duration.ofSeconds(60);
 
     private final Map<String, List<LocalDateTime>> loginHistory =
             new TreeMap<>();
@@ -266,7 +266,7 @@ public class ThreatDetector {
                         timestamps.get(left),
                         timestamps.get(right)
                     ).compareTo(
-                        Duration.ofSeconds(WINDOW_SECONDS)
+                        BRUTE_FORCE_WINDOW
                     ) > 0) {
 
                     left++;
@@ -344,6 +344,7 @@ public class ThreatDetector {
     }
 
     private void complete() {
+        loginHistory.clear();
         recoveryAttempts.clear();
         sprayFailures.clear();
         distributedFailures.clear();
