@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 public class ThreatDetector {
@@ -162,7 +164,6 @@ public class ThreatDetector {
                         "Successful login after repeated failures from the same IP");
             }
         }
-        recoveryAttempts.clear();
     }
 
     private void detectPasswordSpray(Consumer<SecurityAlert> alerts) {
@@ -176,7 +177,6 @@ public class ThreatDetector {
                         "Failed logins from one IP against multiple accounts");
             }
         }
-        sprayFailures.clear();
     }
 
     private void detectDistributedBruteForce(Consumer<SecurityAlert> alerts) {
@@ -190,14 +190,12 @@ public class ThreatDetector {
                         "Failed logins against one account from multiple IPs");
             }
         }
-        distributedFailures.clear();
     }
 
     private void detectUnusualLoginTimes(Consumer<SecurityAlert> alerts) {
         unusualLogins.forEach((account, count) ->
                 addScoredAlert(alerts, AlertRisk.Signal.UNUSUAL_LOGIN_TIME, account, 0, count, 1,
                         count + " successful login(s) outside configured login hours"));
-        unusualLogins.clear();
     }
 
     private void addScoredAlert(Consumer<SecurityAlert> alerts, AlertRisk.Signal signal, String target, int failures,
@@ -313,24 +311,59 @@ public class ThreatDetector {
         }
     }
 
+    @FunctionalInterface
+    private interface Rule {
+        void evaluate(Consumer<SecurityAlert> alerts);
+    }
+
+    private List<Rule> rules() {
+        return List.of(this::detectSuspiciousIPs, this::detectTargetedAccounts,
+                this::detectBruteForceBursts, this::detectFailureRecovery, this::detectPasswordSpray,
+                this::detectDistributedBruteForce, this::detectUnusualLoginTimes);
+    }
+
     public AnalysisResult finish() {
-
         if (!finished) {
+            rules().forEach(rule -> rule.evaluate(result::addAlert));
+            complete();
+        }
+        return result;
+    }
 
-            detectSuspiciousIPs(result::addAlert);
-
-            detectTargetedAccounts(result::addAlert);
-
-            detectBruteForceBursts(result::addAlert);
-
-            detectFailureRecovery(result::addAlert);
-            detectPasswordSpray(result::addAlert);
-            detectDistributedBruteForce(result::addAlert);
-            detectUnusualLoginTimes(result::addAlert);
-
-            finished = true;
+    /**
+     * Evaluates independent rules with the supplied executor and merges their findings in rule order.
+     * Invoke outside the executor and only after all input has been processed.
+     */
+    public AnalysisResult finishInParallel(Executor executor) {
+        Objects.requireNonNull(executor, "Rule executor");
+        if (finished) {
+            return result;
         }
 
+        var pending = new ArrayList<CompletableFuture<List<SecurityAlert>>>();
+        try {
+            for (Rule rule : rules()) {
+                pending.add(CompletableFuture.supplyAsync(() -> {
+                    var alerts = new ArrayList<SecurityAlert>();
+                    rule.evaluate(alerts::add);
+                    return alerts;
+                }, executor));
+            }
+        } finally {
+            // Wait for accepted tasks even if an executor rejects a later rule.
+            CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new)).join();
+        }
+
+        pending.forEach(findings -> findings.join().forEach(result::addAlert));
+        complete();
         return result;
+    }
+
+    private void complete() {
+        recoveryAttempts.clear();
+        sprayFailures.clear();
+        distributedFailures.clear();
+        unusualLogins.clear();
+        finished = true;
     }
 }
