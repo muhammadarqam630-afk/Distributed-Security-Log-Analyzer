@@ -11,7 +11,12 @@ def main():
     p.add_argument('--ranks',type=int,default=4);p.add_argument('--chunk',type=int,default=1024);p.add_argument('--threshold',type=int,default=5)
     p.add_argument('--warmups',type=int,default=2);p.add_argument('--runs',type=int,default=5);p.add_argument('--weights',default='equal')
     p.add_argument('--device',choices=['multicore','niodev'],default='multicore');p.add_argument('--machines');p.add_argument('--timeout',type=int,default=300)
+    p.add_argument('--startup-delay-ms',type=int,default=0)
     a=p.parse_args();os.chdir(ROOT)
+    if not 0 <= a.startup_delay_ms <= 60000:
+        p.error('Startup delay must be between 0 and 60000 ms')
+    if a.startup_delay_ms and a.device != 'niodev':
+        p.error('Startup delay is only for niodev')
     if os.name!='nt':p.error('This launcher targets Windows MPJ Express; use native mpjrun directly elsewhere.')
     if not 1<=a.ranks<=64 or not 1<=a.chunk<=4096 or a.threshold<1 or not 0<=a.warmups<=100 or not 1<=a.runs<=100 or a.timeout<1:p.error('Invalid numeric arguments')
     if a.weights!='equal':
@@ -32,6 +37,8 @@ def main():
         if not machines.is_file():p.error('Missing machines file')
         args+=['-machinesfile',str(machines)]
     args+=['com.dsla.mpi.MpiMain',str(dataset),str(out),str(a.chunk),str(a.threshold),str(a.warmups),str(a.runs),a.weights]
+    if a.startup_delay_ms:
+        args.append('--dsla-startup-delay-ms='+str(a.startup_delay_ms))
     # Avoid cmd metacharacter/expansion ambiguity in user-provided paths.
     for x in args:
         if any(c in x for c in '\"%!?^&|<>\r\n'):p.error('Unsafe character in command argument: '+x)
@@ -57,6 +64,6 @@ def main():
     hosts={r['hostname'].lower() for r in deployment}
     if a.device=='niodev' and (len(hosts)<2 or 'unknown' in hosts):raise SystemExit('niodev did not prove two distinct hostnames; do not report as two-computer LAN')
     with (out/'run-metadata.csv').open('w',newline='',encoding='utf-8') as f:
-        w=csv.writer(f);w.writerow(['device','dataset_sha256','dataset','ranks','chunk','threshold','warmups','runs','weights','launcher_wall_seconds','hosts']);w.writerow([a.device,before,str(dataset),a.ranks,a.chunk,a.threshold,a.warmups,a.runs,a.weights,time.perf_counter()-start,len(hosts)])
+        w=csv.writer(f);w.writerow(['device','dataset_sha256','dataset','ranks','chunk','threshold','warmups','runs','weights','launcher_wall_seconds','hosts','startup_delay_ms']);w.writerow([a.device,before,str(dataset),a.ranks,a.chunk,a.threshold,a.warmups,a.runs,a.weights,time.perf_counter()-start,len(hosts),a.startup_delay_ms])
     print('MPI LAUNCH VERIFIED:',out)
 if __name__=='__main__':main()
