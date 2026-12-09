@@ -1,0 +1,114 @@
+package com.dsla.parallel;
+
+import com.dsla.detection.DetectionWindows;
+import com.dsla.detection.LoginHours;
+import com.dsla.detection.ThreatDetector;
+import com.dsla.model.AnalysisResult;
+import com.dsla.model.LogEntry;
+import com.dsla.parser.AuthenticationLogDecoder;
+import com.dsla.parser.AuthenticationLogDecoder.Attempt;
+
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+/** Decodes batches concurrently, then applies correlation in original input order. */
+public final class ParallelThreatAnalyzer {
+    private final int failureThreshold;
+    private final DetectionWindows windows;
+    private final LoginHours hours;
+    private final int maxThreads;
+    private final int batchSize;
+
+    public ParallelThreatAnalyzer(int failureThreshold, DetectionWindows windows, LoginHours hours,
+                                  int maxThreads, int batchSize) {
+        if (failureThreshold < 1 || maxThreads < 1 || batchSize < 1) {
+            throw new IllegalArgumentException("Failure threshold, thread limit, and batch size must be positive");
+        }
+        this.failureThreshold = failureThreshold;
+        this.windows = Objects.requireNonNull(windows, "Detection windows");
+        this.hours = hours;
+        this.maxThreads = maxThreads;
+        this.batchSize = batchSize;
+    }
+
+    public AnalysisResult analyze(List<LogEntry> logs, int invalidRecords) throws InterruptedException {
+        if (invalidRecords < 0) {
+            throw new IllegalArgumentException("Invalid record count cannot be negative");
+        }
+
+        long start = System.nanoTime();
+        LogEntry[] snapshot = logs.toArray(LogEntry[]::new);
+        var detector = hours == null ? ThreatDetector.withWindows(failureThreshold, windows)
+                : ThreatDetector.withLoginHours(failureThreshold, windows, hours);
+        for (int i = 0; i < invalidRecords; i++) {
+            detector.recordInvalidLog();
+        }
+
+        int batches = (int) ((snapshot.length + (long) batchSize - 1) / batchSize);
+        int workers = Math.min(batches, Math.min(maxThreads, Runtime.getRuntime().availableProcessors()));
+        if (workers <= 1) {
+            for (LogEntry log : snapshot) {
+                if (Thread.interrupted()) {
+                    throw new InterruptedException("Parallel threat analysis interrupted");
+                }
+                apply(detector, AuthenticationLogDecoder.decode(log));
+            }
+        } else {
+            decodeBatches(detector, snapshot, workers);
+        }
+
+        var result = detector.finish();
+        result.setExecutionMode("Parallel threat detection");
+        result.setExecutionTimeNanos(System.nanoTime() - start);
+        return result;
+    }
+
+    private void decodeBatches(ThreatDetector detector, LogEntry[] logs, int workers)
+            throws InterruptedException {
+        var pool = Executors.newFixedThreadPool(workers);
+        var pending = new ArrayDeque<Future<Attempt[]>>();
+        int offset = 0;
+        try {
+            while (offset < logs.length || !pending.isEmpty()) {
+                while (offset < logs.length && pending.size() < workers) {
+                    int start = offset;
+                    int end = start + Math.min(batchSize, logs.length - start);
+                    pending.addLast(pool.submit(() -> decode(logs, start, end)));
+                    offset = end;
+                }
+
+                for (Attempt attempt : pending.removeFirst().get()) {
+                    apply(detector, attempt);
+                }
+            }
+        } catch (ExecutionException failedBatch) {
+            throw new IllegalStateException("Authentication log batch failed", failedBatch.getCause());
+        } finally {
+            pending.forEach(future -> future.cancel(true));
+            pool.shutdownNow();
+        }
+    }
+
+    private static Attempt[] decode(LogEntry[] logs, int start, int end) throws InterruptedException {
+        var decoded = new Attempt[end - start];
+        for (int i = start; i < end; i++) {
+            if (Thread.interrupted()) {
+                throw new InterruptedException("Authentication log batch interrupted");
+            }
+            decoded[i - start] = AuthenticationLogDecoder.decode(logs[i]);
+        }
+        return decoded;
+    }
+
+    private static void apply(ThreatDetector detector, Attempt attempt) {
+        if (attempt == null) {
+            detector.recordInvalidLog();
+        } else {
+            detector.processLog(attempt.timestamp(), attempt.ip(), attempt.username(), attempt.status());
+        }
+    }
+}
