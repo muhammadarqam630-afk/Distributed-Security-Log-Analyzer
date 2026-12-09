@@ -116,6 +116,8 @@ public final class MpiMain {
         rankRows.add("run,rank,records,tasks,compute_ns,payload_bytes,p2p_call_ns");
         List<String> allocationRows = new ArrayList<>();
         allocationRows.add("run,rank,weight_used,records,compute_ns,next_weight");
+        List<String> communicationRows = new ArrayList<>();
+        communicationRows.add("run,rank,p2p_post_ns,p2p_wait_ns,scatter_and_reduce_ns,max_frame_bytes");
         for(int iteration=0;iteration<config[1]+config[2];iteration++) {
             long baseline=0;
             if(rank==ROOT){long t=System.nanoTime();var seq=new SequentialAnalyzer(config[3]).analyze(logs,invalid);baseline=System.nanoTime()-t;MpiSecurity.requireMatch(expected,seq);}
@@ -131,10 +133,12 @@ public final class MpiMain {
                 }
             }
             int[] assignment = new int[2];
+            long collectiveStarted = System.nanoTime();
             MPI.COMM_WORLD.Scatter(dispatch, 0, 2, MPI.INT, assignment, 0, 2, MPI.INT, ROOT);
+            long collectiveNanos = System.nanoTime() - collectiveStarted;
             int assignedTasks = assignment[0];
             int sharedRounds = assignment[1];
-            long compute=0,payload=0,p2p=0;int records=0, completedTasks=0;var processor=new RankProcessor();
+            long compute=0,payload=0,postNanos=0,waitNanos=0;int maxFrame=0, records=0, completedTasks=0;var processor=new RankProcessor();
             for(int round=0;round<sharedRounds;round++){
                 if(rank==ROOT){
                     var remote = new ArrayList<RemoteTask>();
@@ -145,24 +149,42 @@ public final class MpiMain {
                         var incoming = postLength(r, RESPONSE_LENGTH, RESPONSE_BYTES);
                         var outgoing = send(data, r, TASK_LENGTH, TASK_BYTES);
                         remote.add(new RemoteTask(r, outgoing, incoming));
-                        p2p += System.nanoTime() - exchangeStarted;
+                        postNanos += System.nanoTime() - exchangeStarted;
+                        maxFrame = Math.max(maxFrame, data.length);
                     }
                     if(round<assignedTasks){var t=plan.get(0).get(round);var result=processor.process(t,0);responses.get(0).add(result);compute+=result.processingNanos();records+=t.recordCount();completedTasks++;}
                     for (var exchange : remote) {
                         long exchangeStarted = System.nanoTime();
                         exchange.outgoing().await();
                         byte[] data = exchange.incoming().receive();
-                        p2p += System.nanoTime() - exchangeStarted;
+                        waitNanos += System.nanoTime() - exchangeStarted;
+                        maxFrame = Math.max(maxFrame, data.length);
                         responses.get(exchange.rank()).add(MpiFrames.readResponse(data));
                     }
                 } else if(round<assignedTasks){
-                    long t=System.nanoTime();byte[] bytes=postLength(ROOT,TASK_LENGTH,TASK_BYTES).receive();p2p+=System.nanoTime()-t;var task=MpiFrames.readTask(bytes);var result=processor.process(task,rank);
-                    byte[] reply=MpiFrames.response(result);t=System.nanoTime();send(reply,ROOT,RESPONSE_LENGTH,RESPONSE_BYTES).await();p2p+=System.nanoTime()-t;
-                    compute+=result.processingNanos();records+=task.recordCount();completedTasks++;payload+=bytes.length+reply.length+8L;
+                    long t = System.nanoTime();
+                    var incoming = postLength(ROOT, TASK_LENGTH, TASK_BYTES);
+                    postNanos += System.nanoTime() - t;
+                    t = System.nanoTime();
+                    byte[] bytes = incoming.receive();
+                    waitNanos += System.nanoTime() - t;
+                    var task = MpiFrames.readTask(bytes);
+                    var result = processor.process(task, rank);
+                    byte[] reply = MpiFrames.response(result);
+                    t = System.nanoTime();
+                    var outgoing = send(reply, ROOT, RESPONSE_LENGTH, RESPONSE_BYTES);
+                    postNanos += System.nanoTime() - t;
+                    t = System.nanoTime();
+                    outgoing.await();
+                    waitNanos += System.nanoTime() - t;
+                    maxFrame = Math.max(maxFrame, Math.max(bytes.length, reply.length));
+                    compute += result.processingNanos();
+                    records += task.recordCount();
+                    completedTasks++;
+                    payload += bytes.length + reply.length + 8L;
                 }
             }
-            long[] local={records,completedTasks,compute,payload,p2p},all=new long[5*size];
-            MPI.COMM_WORLD.Gather(local,0,5,MPI.LONG,all,0,5,MPI.LONG,ROOT);
+            collectiveStarted = System.nanoTime();
             long[] totals = new long[2];
             MPI.COMM_WORLD.Allreduce(new long[]{records, completedTasks}, 0, totals, 0, 2, MPI.LONG, MPI.SUM);
             if (totals[0] != config[4]) {
@@ -170,6 +192,10 @@ public final class MpiMain {
             }
             long[] peakCompute = new long[1];
             MPI.COMM_WORLD.Reduce(new long[]{compute}, 0, peakCompute, 0, 1, MPI.LONG, MPI.MAX, ROOT);
+            collectiveNanos += System.nanoTime() - collectiveStarted;
+            long[] local = {records, completedTasks, compute, payload, postNanos, waitNanos, collectiveNanos, maxFrame};
+            long[] all = new long[local.length * size];
+            MPI.COMM_WORLD.Gather(local, 0, local.length, MPI.LONG, all, 0, local.length, MPI.LONG, ROOT);
             MPI.COMM_WORLD.Barrier();
             int[] valid={1}; Exception validationError=null;
             if(rank==ROOT){
@@ -181,12 +207,17 @@ public final class MpiMain {
                     long[] recordsByRank = new long[size];
                     long[] computeByRank = new long[size];
                     for(int r=0;r<size;r++){
-                        int offset=5*r;bytes=Math.addExact(bytes,all[offset+3]);
+                        int offset=local.length*r;bytes=Math.addExact(bytes,all[offset+3]);
                         recordsByRank[r] = all[offset];
                         computeByRank[r] = all[offset + 2];
                         long assigned=plan.get(r).stream().mapToLong(DistributedTask::recordCount).sum();
                         if(all[offset]!=assigned||all[offset+1]!=counts[r])throw new IllegalStateException("Rank accounting mismatch");
-                        if(run>0)rankRows.add(run+","+r+","+all[offset]+","+all[offset+1]+","+all[offset+2]+","+all[offset+3]+","+all[offset+4]);
+                        if (run > 0) {
+                            rankRows.add(run + "," + r + "," + all[offset] + "," + all[offset+1] + "," + all[offset+2]
+                                    + "," + all[offset+3] + "," + (all[offset+4] + all[offset+5]));
+                            communicationRows.add(run + "," + r + "," + all[offset+4] + "," + all[offset+5]
+                                    + "," + all[offset+6] + "," + all[offset+7]);
+                        }
                     }
                     double[] nextWeights = options.adaptive()
                             ? RankCapacityFeedback.update(weights, recordsByRank, computeByRank) : weights;
@@ -209,6 +240,7 @@ public final class MpiMain {
             Files.createDirectories(options.output());Files.write(options.output().resolve("raw.csv"),rawRows);
             Files.write(options.output().resolve("ranks.csv"),rankRows);Files.write(options.output().resolve("deployment.csv"),deployment);new ReportGenerator().saveReport(last,options.output().resolve("security.txt"));
             Files.write(options.output().resolve("allocation.csv"), allocationRows);
+            Files.write(options.output().resolve("communication.csv"), communicationRows);
             Files.writeString(options.output().resolve("validation.txt"),"PASS: full ResultValidator equivalence; ranks="+size+"; measured="+config[2]+"\n");
             System.out.println("DSLA_MPI_PASS ranks="+size+" runs="+config[2]);
         }
