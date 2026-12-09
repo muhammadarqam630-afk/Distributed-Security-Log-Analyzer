@@ -19,3 +19,7 @@ datasets/generated/auth_confirm_100000.csv,2,1024,128,5,SEQUENTIAL,5,75.2621,132
 datasets/generated/auth_confirm_100000.csv,2,1024,128,5,MULTITHREADED,5,81.207,1231420.9366187644
 datasets/generated/auth_confirm_100000.csv,2,1024,128,5,PRODUCER_CONSUMER,5,111.3199,898311.9819547089
 datasets/generated/auth_confirm_100000.csv,2,1024,128,5,FORK_JOIN,5,134.112,745645.4306848008
+datasets/generated/auth_confirm_100000.csv,2,8192,128,5,SEQUENTIAL,5,80.2926,1245444.7856963158
+datasets/generated/auth_confirm_100000.csv,2,8192,128,5,MULTITHREADED,5,81.6391,1224903.2632647837
+datasets/generated/auth_confirm_100000.csv,2,8192,128,5,PRODUCER_CONSUMER,5,110.9832,901037.2741099554
+datasets/generated/auth_confirm_100000.csv,2,8192,128,5,FORK_JOIN,5,132.2189,756321.5243811589
