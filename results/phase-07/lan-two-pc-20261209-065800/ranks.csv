@@ -1,0 +1,3 @@
+run,rank,records,tasks,compute_ns,payload_bytes,p2p_call_ns
+1,0,56,2,5728300,0,57533900
+1,1,56,2,32912200,3768,13964200
