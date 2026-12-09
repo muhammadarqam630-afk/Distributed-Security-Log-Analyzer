@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.stream.IntStream;
 import java.util.function.Consumer;
 
 public class ThreatDetector {
@@ -324,10 +325,22 @@ public class ThreatDetector {
             return result;
         }
 
-        var pending = new ArrayList<CompletableFuture<List<SecurityAlert>>>();
+        var rules = rules();
+        var pending = new ArrayList<CompletableFuture<List<SecurityAlert>>>(
+                Collections.nCopies(rules.size(), null));
+        int failures = result.getFailedLogins();
+        int[] estimatedWork = {
+                result.getFailuresByIp().size(), result.getFailuresByUsername().size(), failures,
+                windows == null ? 0 : result.getValidLogs(),
+                windows == null ? 0 : failures, windows == null ? 0 : failures, unusualLogins.size()
+        };
+        var schedule = IntStream.range(0, rules.size()).boxed()
+                .sorted(Comparator.comparingInt((Integer index) -> estimatedWork[index]).reversed())
+                .toList();
         try {
-            for (Rule rule : rules()) {
-                pending.add(CompletableFuture.supplyAsync(() -> {
+            for (int index : schedule) {
+                Rule rule = rules.get(index);
+                pending.set(index, CompletableFuture.supplyAsync(() -> {
                     var alerts = new ArrayList<SecurityAlert>();
                     rule.evaluate(alerts::add);
                     return alerts;
@@ -335,7 +348,8 @@ public class ThreatDetector {
             }
         } finally {
             // Wait for accepted tasks even if an executor rejects a later rule.
-            CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new)).join();
+            CompletableFuture.allOf(pending.stream().filter(Objects::nonNull)
+                    .toArray(CompletableFuture[]::new)).join();
         }
 
         pending.forEach(findings -> findings.join().forEach(result::addAlert));
