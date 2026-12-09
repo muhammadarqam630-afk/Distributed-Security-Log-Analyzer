@@ -1,2 +1,3 @@
 dataset,parallelism,threshold,queue_capacity,failure_threshold,mode,measured_runs,median_ms,throughput
 datasets/generated/auth_100000.csv,1,64,128,5,SEQUENTIAL,5,90.5098,1104852.7341790614
+datasets/generated/auth_100000.csv,1,64,128,5,PRODUCER_CONSUMER,5,112.4208,889515.1075245861
