@@ -40,6 +40,7 @@ public final class DistributedScheduler {
     private final WorkerRegistry registry;
     private final WorkerHealthRegistry liveWorkers;
     private final Duration workerWait;
+    private final TaskCheckpointStore checkpoints;
     private final TaskTransport transport;
     private final int maxConcurrentTasks;
     private final RetryPolicy retryPolicy;
@@ -66,6 +67,7 @@ public final class DistributedScheduler {
         this.registry = Objects.requireNonNull(registry);
         this.liveWorkers = null;
         this.workerWait = Duration.ZERO;
+        this.checkpoints = null;
         this.preferredWorkers = Map.copyOf(preferredWorkers);
         this.replayForAudit = Set.copyOf(replayForAudit);
         for (String id : this.preferredWorkers.values()) registry.requireWorker(id);
@@ -76,7 +78,14 @@ public final class DistributedScheduler {
 
     public DistributedScheduler(WorkerHealthRegistry liveWorkers, TaskTransport transport,
                                 int maxConcurrentTasks, RetryPolicy retryPolicy, Duration workerWait) {
+        this(liveWorkers, transport, maxConcurrentTasks, retryPolicy, workerWait, null);
+    }
+
+    public DistributedScheduler(WorkerHealthRegistry liveWorkers, TaskTransport transport,
+                                int maxConcurrentTasks, RetryPolicy retryPolicy, Duration workerWait,
+                                TaskCheckpointStore checkpoints) {
         this.registry = null;
+        this.checkpoints = checkpoints;
         this.liveWorkers = Objects.requireNonNull(liveWorkers, "Live workers");
         this.workerWait = Objects.requireNonNull(workerWait, "Worker wait");
         if (workerWait.isZero() || workerWait.isNegative() || workerWait.compareTo(Duration.ofMinutes(5)) > 0) {
@@ -104,7 +113,7 @@ public final class DistributedScheduler {
         if (!running.compareAndSet(false, true)) {
             throw new IllegalStateException("A schedule is already running on this instance");
         }
-        try {
+        try (var checkpointLock = checkpoints == null ? null : checkpoints.lockRun()) {
             return runSchedule(input, expectedRecords);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -131,8 +140,25 @@ public final class DistributedScheduler {
             for (int i=0;i<tasks.size();i++) queues.get(initialWorker(tasks.get(i),i)).add(i);
             while (order.size()<tasks.size()) for (var queue:queues) if (!queue.isEmpty()) order.add(queue.remove());
         }
+        if (checkpoints != null) {
+            var remaining = new ArrayList<Integer>();
+            for (int index : order) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedException("Checkpoint load interrupted");
+                var restored = checkpoints.load(tasks.get(index));
+                if (restored.isPresent()) {
+                    var response = restored.orElseThrow();
+                    ledger.accept(response, response.workerId());
+                } else {
+                    remaining.add(index);
+                }
+            }
+            order = remaining;
+        }
+        if (order.isEmpty()) {
+            return new ScheduleResult(ledger.finish(), List.of(), 0, 0, elapsed(started));
+        }
         int available = registry == null ? maxConcurrentTasks : registry.size();
-        int window = Math.min(tasks.size(), Math.min(maxConcurrentTasks, available));
+        int window = Math.min(order.size(), Math.min(maxConcurrentTasks, available));
         Semaphore[] permits = new Semaphore[registry == null ? 0 : registry.size()];
         for (int i = 0; i < permits.length; i++) permits[i] = new Semaphore(1, true);
         AtomicInteger active = new AtomicInteger();
@@ -176,8 +202,12 @@ public final class DistributedScheduler {
                             && ledger.accept(completed.response(), completed.workerId())) {
                         throw new IllegalStateException("Duplicate accepted");
                     }
+                    if (checkpoints != null) {
+                        int taskIndex = completed.attempts().get(0).taskIndex();
+                        checkpoints.save(tasks.get(taskIndex), completed.response());
+                    }
                     telemetry.addAll(completed.attempts());
-                    if (next < tasks.size()) {
+                    if (next < order.size()) {
                         inFlight.add(submit(completions, tasks, order.get(next++), permits, active, peak));
                     }
                 }
