@@ -6,6 +6,7 @@ import com.dsla.detection.ThreatDetector;
 
 import java.util.List;
 import java.util.Locale;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -14,6 +15,7 @@ import java.time.format.ResolverStyle;
 public class SequentialAnalyzer {
 
     private final int failureThreshold;
+    private final Duration recoveryWindow;
 
     private static final DateTimeFormatter FORMATTER =
             DateTimeFormatter
@@ -26,6 +28,10 @@ public class SequentialAnalyzer {
     }
 
     public SequentialAnalyzer(int failureThreshold) {
+        this(failureThreshold, null);
+    }
+
+    public SequentialAnalyzer(int failureThreshold, Duration recoveryWindow) {
 
         if (failureThreshold < 1) {
 
@@ -34,7 +40,12 @@ public class SequentialAnalyzer {
             );
         }
 
+        if (recoveryWindow != null && (recoveryWindow.isZero() || recoveryWindow.isNegative())) {
+            throw new IllegalArgumentException("Recovery window must be positive");
+        }
+
         this.failureThreshold = failureThreshold;
+        this.recoveryWindow = recoveryWindow;
     }
 
     public AnalysisResult analyze(List<LogEntry> logs) {
@@ -55,7 +66,7 @@ public class SequentialAnalyzer {
         long startTime = System.nanoTime();
 
         ThreatDetector detector =
-                new ThreatDetector(failureThreshold);
+                new ThreatDetector(failureThreshold, recoveryWindow);
 
         for (int i = 0; i < invalidRecords; i++) {
 
