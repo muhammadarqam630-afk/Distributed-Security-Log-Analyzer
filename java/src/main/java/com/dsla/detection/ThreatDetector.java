@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -14,12 +16,22 @@ import java.util.TreeMap;
 public class ThreatDetector {
 
     private final int failureThreshold;
+    private final Duration recoveryWindow;
+    private final Map<AccountSource, List<FailureRecoveryRule.Attempt>> recoveryAttempts =
+            new LinkedHashMap<>();
+
+    private record AccountSource(String ip, String username) {}
 
 public ThreatDetector() {
     this(5);
 }
 
 public ThreatDetector(int failureThreshold) {
+    this(failureThreshold, null);
+}
+
+    /** Enables recovery alerts when a positive window is supplied. */
+    public ThreatDetector(int failureThreshold, Duration recoveryWindow) {
 
     if (failureThreshold < 1) {
         throw new IllegalArgumentException(
@@ -27,8 +39,12 @@ public ThreatDetector(int failureThreshold) {
         );
     }
 
+    if (recoveryWindow != null && (recoveryWindow.isZero() || recoveryWindow.isNegative())) {
+        throw new IllegalArgumentException("Recovery window must be positive");
+    }
     this.failureThreshold = failureThreshold;
-}
+    this.recoveryWindow = recoveryWindow;
+    }
 
     private static final int WINDOW_SECONDS = 60;
 
@@ -68,10 +84,12 @@ public ThreatDetector(int failureThreshold) {
         if ("SUCCESS".equals(status)) {
 
             result.incrementSuccessfulLogins();
+            trackRecoveryAttempt(timestamp, ip, username, true);
 
         } else if ("FAILED".equals(status)) {
 
             result.recordFailure(ip, username);
+            trackRecoveryAttempt(timestamp, ip, username, false);
 
             ipFailures.put(
                 ip,
@@ -96,6 +114,29 @@ public ThreatDetector(int failureThreshold) {
 
             result.incrementInvalidLogs();
         }
+    }
+
+    private void trackRecoveryAttempt(LocalDateTime timestamp, String ip,
+                                      String username, boolean successful) {
+        if (recoveryWindow != null) {
+            recoveryAttempts.computeIfAbsent(new AccountSource(ip, username), key -> new ArrayList<>())
+                    .add(new FailureRecoveryRule.Attempt(timestamp, successful));
+        }
+    }
+
+    private void detectFailureRecovery() {
+        for (var entry : recoveryAttempts.entrySet()) {
+            var attempts = entry.getValue();
+            attempts.sort(Comparator.comparing(FailureRecoveryRule.Attempt::timestamp));
+            int failures = FailureRecoveryRule.maximumFailuresBeforeSuccess(attempts, recoveryWindow);
+            if (failures >= failureThreshold) {
+                AccountSource source = entry.getKey();
+                result.addAlert(new SecurityAlert("SUCCESS_AFTER_FAILURES",
+                        source.ip() + " | " + source.username(), failures, "HIGH",
+                        "Successful login after repeated failures from the same IP"));
+            }
+        }
+        recoveryAttempts.clear();
     }
 
     public void recordInvalidLog() {
@@ -213,6 +254,8 @@ public ThreatDetector(int failureThreshold) {
             detectTargetedAccounts();
 
             detectBruteForceBursts();
+
+            detectFailureRecovery();
 
             finished = true;
         }
