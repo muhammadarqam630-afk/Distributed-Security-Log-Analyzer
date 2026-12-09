@@ -301,15 +301,24 @@ public class ThreatDetector {
         void evaluate(Consumer<SecurityAlert> alerts);
     }
 
-    private List<Rule> rules() {
-        return List.of(this::detectSuspiciousIPs, this::detectTargetedAccounts,
-                this::detectBruteForceBursts, this::detectFailureRecovery, this::detectPasswordSpray,
-                this::detectDistributedBruteForce, this::detectUnusualLoginTimes);
+    private record RuleWork(Rule rule, int estimate) {}
+
+    private List<RuleWork> rules() {
+        int failures = result.getFailedLogins();
+        int advancedFailures = windows == null ? 0 : failures;
+        return List.of(
+                new RuleWork(this::detectSuspiciousIPs, result.getFailuresByIp().size()),
+                new RuleWork(this::detectTargetedAccounts, result.getFailuresByUsername().size()),
+                new RuleWork(this::detectBruteForceBursts, failures),
+                new RuleWork(this::detectFailureRecovery, windows == null ? 0 : result.getValidLogs()),
+                new RuleWork(this::detectPasswordSpray, advancedFailures),
+                new RuleWork(this::detectDistributedBruteForce, advancedFailures),
+                new RuleWork(this::detectUnusualLoginTimes, unusualLogins.size()));
     }
 
     public AnalysisResult finish() {
         if (!finished) {
-            rules().forEach(rule -> rule.evaluate(result::addAlert));
+            rules().forEach(work -> work.rule().evaluate(result::addAlert));
             complete();
         }
         return result;
@@ -328,18 +337,12 @@ public class ThreatDetector {
         var rules = rules();
         var pending = new ArrayList<CompletableFuture<List<SecurityAlert>>>(
                 Collections.nCopies(rules.size(), null));
-        int failures = result.getFailedLogins();
-        int[] estimatedWork = {
-                result.getFailuresByIp().size(), result.getFailuresByUsername().size(), failures,
-                windows == null ? 0 : result.getValidLogs(),
-                windows == null ? 0 : failures, windows == null ? 0 : failures, unusualLogins.size()
-        };
         var schedule = IntStream.range(0, rules.size()).boxed()
-                .sorted(Comparator.comparingInt((Integer index) -> estimatedWork[index]).reversed())
+                .sorted(Comparator.comparingInt((Integer index) -> rules.get(index).estimate()).reversed())
                 .toList();
         try {
             for (int index : schedule) {
-                Rule rule = rules.get(index);
+                Rule rule = rules.get(index).rule();
                 pending.set(index, CompletableFuture.supplyAsync(() -> {
                     var alerts = new ArrayList<SecurityAlert>();
                     rule.evaluate(alerts::add);
