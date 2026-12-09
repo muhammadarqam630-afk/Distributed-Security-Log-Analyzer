@@ -870,3 +870,21 @@ Use `-WithMpi` to build the optional MPJ runtime classes on an installed host, o
 - [Demonstration and validation checklist](docs/gui/demo-checklist.md)
 
 Desktop live benchmark timings include process startup, reading and verification, and are not interchangeable with Phase 10 parsed-to-global timings. Optional MPI/CUDA GUI execution must be demonstrated on the relevant hardware; the visible smoke check uses actual Java sample analysis.
+
+## Final Two-Computer MPI Validation
+
+Actual distributed security analysis was successfully
+executed across two physical computers using MPJ
+Express 0.44.
+
+- Two physical computers and two MPI ranks
+- Full sequential security result equivalence
+- Verified point-to-point and collective communication
+- Configurable MPI startup-delay workaround
+- 788 automated regression tests passed during final validation
+- Verified multicore and LAN execution evidence
+
+[Read the final MPI validation report](docs/phase-07-final-lan-validation.md)
+
+[View final LAN execution evidence](results/phase-07/final-lan-20261209-071519/)
+
