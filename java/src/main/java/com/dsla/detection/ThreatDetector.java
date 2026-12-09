@@ -197,7 +197,7 @@ public ThreatDetector(int failureThreshold) {
                         entry.getKey(),
                         maximumFailures,
                         "HIGH",
-                        "failureThreshold + \" or more failures within 60 seconds\""
+                        failureThreshold + " or more failures within 60 seconds"
                     )
                 );
             }
