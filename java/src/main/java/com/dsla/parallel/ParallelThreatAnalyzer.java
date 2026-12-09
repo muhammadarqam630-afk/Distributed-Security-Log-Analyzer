@@ -51,18 +51,18 @@ public final class ParallelThreatAnalyzer {
 
         checkInterrupted();
         long start = System.nanoTime();
-        LogEntry[] snapshot = logs.toArray(LogEntry[]::new);
+        Objects.requireNonNull(logs, "Log records");
         var detector = hours == null ? ThreatDetector.withWindows(failureThreshold, windows)
                 : ThreatDetector.withLoginHours(failureThreshold, windows, hours);
         for (int i = 0; i < invalidRecords; i++) {
             detector.recordInvalidLog();
         }
 
-        int batches = (int) ((snapshot.length + (long) batchSize - 1) / batchSize);
+        int batches = (int) ((logs.size() + (long) batchSize - 1) / batchSize);
         int workers = Math.min(batches, Math.min(maxThreads, Runtime.getRuntime().availableProcessors()));
         AnalysisResult result;
         if (workers <= 1) {
-            for (LogEntry log : snapshot) {
+            for (LogEntry log : logs) {
                 checkInterrupted();
                 apply(detector, AuthenticationLogDecoder.decode(log));
             }
@@ -70,7 +70,7 @@ public final class ParallelThreatAnalyzer {
         } else {
             var pool = Executors.newFixedThreadPool(workers);
             try {
-                decodeBatches(detector, snapshot, workers, pool);
+                decodeBatches(detector, logs.toArray(LogEntry[]::new), workers, pool);
                 result = detector.finishInParallel(pool);
                 checkInterrupted();
             } finally {
