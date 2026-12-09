@@ -22,6 +22,7 @@ import java.nio.file.StandardOpenOption;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -69,6 +70,25 @@ public final class TaskCheckpointStore {
         }
     }
 
+    /** Binds this directory to one complete, ordered task plan while a run lock is held. */
+    public void bindPlan(List<DistributedTask> tasks) throws IOException {
+        var digest = sha256();
+        for (var task : tasks) {
+            digest.update(taskFingerprint(task));
+        }
+        byte[] fingerprint = digest.digest();
+        Path manifest = directory.resolve(".dsla.plan");
+        if (Files.notExists(manifest, LinkOption.NOFOLLOW_LINKS)) {
+            writeAtomically(manifest, data -> data.write(fingerprint));
+            return;
+        }
+        try (var input = Files.newInputStream(manifest, LinkOption.NOFOLLOW_LINKS)) {
+            if (!MessageDigest.isEqual(fingerprint, input.readNBytes(DIGEST_LENGTH + 1))) {
+                throw new IOException("Checkpoint directory belongs to a different task plan");
+            }
+        }
+    }
+
     public Optional<TaskResponse> load(DistributedTask task) throws IOException {
         Path path = pathFor(task);
         if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) {
@@ -100,18 +120,29 @@ public final class TaskCheckpointStore {
         var encoded = new ByteArrayOutputStream();
         MessageCodec.writeResponse(encoded, response);
         byte[] wire = encoded.toByteArray();
+        writeAtomically(pathFor(task), data -> {
+            data.writeInt(MAGIC);
+            data.write(taskHash);
+            data.write(sha256().digest(wire));
+            data.write(wire);
+        });
+    }
+
+    @FunctionalInterface
+    private interface CheckpointWriter {
+        void write(DataOutputStream data) throws IOException;
+    }
+
+    private void writeAtomically(Path target, CheckpointWriter writer) throws IOException {
         Path partial = Files.createTempFile(directory, "checkpoint-", ".tmp");
         try {
             try (var channel = FileChannel.open(partial, StandardOpenOption.WRITE);
                  var data = new DataOutputStream(Channels.newOutputStream(channel))) {
-                data.writeInt(MAGIC);
-                data.write(taskHash);
-                data.write(sha256().digest(wire));
-                data.write(wire);
+                writer.write(data);
                 data.flush();
                 channel.force(true);
             }
-            Files.move(partial, pathFor(task), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(partial, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(partial);
         }
