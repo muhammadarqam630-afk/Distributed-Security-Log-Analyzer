@@ -23,3 +23,15 @@ Advanced alerts start at a rule-specific risk score of 35 for unusual login time
 Advanced detection is opt-in via the sequential CLI and Java API. Standard engine entry points use the existing rules and keep the original security fingerprint encoding for alerts without risk scores.
 
 Codex assisted with implementation, tests, and documentation. Muhammad Arqam is the Git author and committer.
+
+## Validation
+
+- The JDK 17 Maven suite passed 806 tests with zero failures, errors, or skips.
+- The [mixed scenario report](../results/phase-13/arqam/advanced-scenario-report.txt) captures the CLI run against the [12-record synthetic fixture](../java/src/test/resources/phase-13/advanced-scenarios.csv). It includes all four advanced rules and their risk scores.
+- The [seven-engine comparison](../results/phase-13/arqam/seven-engine-raw.csv) used one measured run per engine on the same 1,000-record input, threshold 5, four Java threads, two TCP workers, four MPJ ranks, and a GeForce RTX 4050 Laptop GPU. All seven standard engines produced the same security fingerprint. This run checks compatibility and does not establish a performance improvement.
+
+~~~powershell
+mvn -f java/pom.xml test
+java -cp java/target/classes com.dsla.app.Main advanced-detection java/src/test/resources/phase-13/advanced-scenarios.csv 2 60 60 60 09:00 17:00
+python scripts/quality/arqam/seven_engines.py --exe native/cuda/build/dsla_cuda.exe --sizes 1000 --runs 1 --warmups 0
+~~~
