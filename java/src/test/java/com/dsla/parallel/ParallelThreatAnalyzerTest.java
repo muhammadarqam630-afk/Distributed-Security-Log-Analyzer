@@ -12,8 +12,12 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalTime;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,6 +40,27 @@ class ParallelThreatAnalyzerTest {
             var parallel = new ParallelThreatAnalyzer(2, WINDOWS, HOURS, 4, batchSize).analyze(logs, 1);
             new ResultValidator().requireMatch(reference, parallel);
             assertEquals(MpiSecurity.digest(reference), MpiSecurity.digest(parallel));
+        }
+    }
+
+    @Test
+    void reconcilesSkewedAndUnsortedCorrelationsForSeveralWorkerLimits() throws Exception {
+        var records = new ArrayList<LogEntry>();
+        var base = LocalDateTime.of(2026, 1, 1, 8, 59);
+        var timestamps = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
+        for (int i = 0; i < 2048; i++) {
+            String account = i % 4 == 0 ? "hot-account" : "user-" + i % 137;
+            String source = "192.0.2." + (i % 6 == 0 ? 1 : 2 + i % 53);
+            String status = i % 9 == 0 ? "SUCCESS" : "FAILED";
+            records.add(new LogEntry(base.plusSeconds(i % 90).format(timestamps), source, account, status));
+        }
+        Collections.shuffle(records, new Random(42));
+        var sequential = SequentialAnalyzer.withAdvancedDetection(4, WINDOWS, HOURS).analyze(records);
+
+        for (int workers : List.of(1, 2, 4, 8)) {
+            var candidate = new ParallelThreatAnalyzer(4, WINDOWS, HOURS, workers, 17).analyze(records, 0);
+            new ResultValidator().requireMatch(sequential, candidate);
+            assertEquals(MpiSecurity.digest(sequential), MpiSecurity.digest(candidate));
         }
     }
 
