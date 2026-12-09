@@ -63,6 +63,25 @@ class AdvancedDetectionCliTest {
     }
 
     @Test
+    void parallelCommandPreservesTheSequentialReportFindings() throws Exception {
+        var fixture = Path.of(getClass().getResource("/phase-13/advanced-scenarios.csv").toURI());
+        var sequential = new ByteArrayOutputStream();
+        var parallel = new ByteArrayOutputStream();
+        try (var first = new PrintStream(sequential, true, StandardCharsets.UTF_8);
+             var second = new PrintStream(parallel, true, StandardCharsets.UTF_8)) {
+            AdvancedDetectionCli.execute(new String[]{"advanced-detection", fixture.toString(),
+                    "2", "60", "60", "60", "09:00", "17:00"}, first);
+            AdvancedDetectionCli.execute(new String[]{"advanced-detection-parallel", fixture.toString(),
+                    "2", "60", "60", "60", "4", "1", "09:00", "17:00"}, second);
+        }
+        var reference = ReportSnapshot.parse(sequential.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"));
+        var candidate = ReportSnapshot.parse(parallel.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"));
+        assertEquals(reference.total(), candidate.total());
+        assertEquals(reference.alerts(), candidate.alerts());
+        assertTrue(candidate.report().contains("Execution Mode: Parallel threat detection"));
+    }
+
+    @Test
     void helpPrintsUsageWithoutReadingAnInputFile() throws Exception {
         var bytes = new ByteArrayOutputStream();
         try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
