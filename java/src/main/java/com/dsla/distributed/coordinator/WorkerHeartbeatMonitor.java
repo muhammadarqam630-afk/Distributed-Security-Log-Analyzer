@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.LongAdder;
 
 /** Owns bounded periodic probes for the workers registered with a coordinator. */
 public final class WorkerHeartbeatMonitor implements AutoCloseable {
@@ -24,6 +25,8 @@ public final class WorkerHeartbeatMonitor implements AutoCloseable {
     private final long intervalMillis;
     private final ScheduledThreadPoolExecutor executor;
     private final Map<Registration, ScheduledFuture<?>> scheduled = new LinkedHashMap<>();
+    private final LongAdder successfulProbes = new LongAdder();
+    private final LongAdder failedProbes = new LongAdder();
     private boolean closed;
 
     public WorkerHeartbeatMonitor(WorkerHealthRegistry registry, Probe probe, Duration interval,
@@ -61,11 +64,19 @@ public final class WorkerHeartbeatMonitor implements AutoCloseable {
         }
     }
 
+    public record ProbeCounts(long successful, long failed) {}
+
+    public ProbeCounts probeCounts() {
+        return new ProbeCounts(successfulProbes.sum(), failedProbes.sum());
+    }
+
     private void check(WorkerEndpoint endpoint, Registration registration) {
         try {
             probe.check(endpoint);
+            successfulProbes.increment();
             registry.heartbeat(registration);
         } catch (IOException unavailable) {
+            failedProbes.increment();
             // Missing heartbeats expire naturally, and the next probe can restore availability.
         } catch (InterruptedException cancelled) {
             Thread.currentThread().interrupt();

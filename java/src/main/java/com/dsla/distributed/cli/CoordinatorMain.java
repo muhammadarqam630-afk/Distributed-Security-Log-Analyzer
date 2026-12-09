@@ -150,6 +150,9 @@ public final class CoordinatorMain {
                     : new DistributedAnalyzer(config, workers, monitoring.workerWait(),
                             monitoring.checkpoints(), monitoring.jobId());
             var result = analyzer.execute(logs, invalid);
+            var counts = monitor.probeCounts();
+            out.println("Heartbeat probes succeeded: " + counts.successful());
+            out.println("Heartbeat probes failed: " + counts.failed());
             workers.snapshot().forEach(worker -> out.printf("Worker %s health: %s%n",
                     worker.endpoint().workerId(), worker.state()));
             return result;
