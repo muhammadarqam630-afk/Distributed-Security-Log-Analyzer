@@ -43,6 +43,7 @@ public final class ParallelThreatAnalyzer {
             throw new IllegalArgumentException("Invalid record count cannot be negative");
         }
 
+        checkInterrupted();
         long start = System.nanoTime();
         LogEntry[] snapshot = logs.toArray(LogEntry[]::new);
         var detector = hours == null ? ThreatDetector.withWindows(failureThreshold, windows)
@@ -56,9 +57,7 @@ public final class ParallelThreatAnalyzer {
         AnalysisResult result;
         if (workers <= 1) {
             for (LogEntry log : snapshot) {
-                if (Thread.interrupted()) {
-                    throw new InterruptedException("Parallel threat analysis interrupted");
-                }
+                checkInterrupted();
                 apply(detector, AuthenticationLogDecoder.decode(log));
             }
             result = detector.finish();
@@ -67,9 +66,7 @@ public final class ParallelThreatAnalyzer {
             try {
                 decodeBatches(detector, snapshot, workers, pool);
                 result = detector.finishInParallel(pool);
-                if (Thread.interrupted()) {
-                    throw new InterruptedException("Parallel threat analysis interrupted");
-                }
+                checkInterrupted();
             } finally {
                 pool.shutdownNow();
             }
@@ -105,6 +102,7 @@ public final class ParallelThreatAnalyzer {
                 Attempt[] ordered;
                 while ((ordered = ready.remove(nextApply)) != null) {
                     for (Attempt attempt : ordered) {
+                        checkInterrupted();
                         apply(detector, attempt);
                     }
                     nextApply += ordered.length;
@@ -118,6 +116,12 @@ public final class ParallelThreatAnalyzer {
     }
 
     private record DecodedBatch(int offset, Attempt[] attempts) {}
+
+    private static void checkInterrupted() throws InterruptedException {
+        if (Thread.interrupted()) {
+            throw new InterruptedException("Parallel threat analysis interrupted");
+        }
+    }
 
     private static Attempt[] decode(LogEntry[] logs, int start, int end) throws InterruptedException {
         var decoded = new Attempt[end - start];

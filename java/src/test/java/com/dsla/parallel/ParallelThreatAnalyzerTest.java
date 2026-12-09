@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ParallelThreatAnalyzerTest {
     private static final DetectionWindows WINDOWS = DetectionWindows.uniform(Duration.ofMinutes(1));
@@ -35,6 +36,17 @@ class ParallelThreatAnalyzerTest {
             var parallel = new ParallelThreatAnalyzer(2, WINDOWS, HOURS, 4, batchSize).analyze(logs, 1);
             new ResultValidator().requireMatch(reference, parallel);
             assertEquals(MpiSecurity.digest(reference), MpiSecurity.digest(parallel));
+        }
+    }
+
+    @Test
+    void preInterruptedAnalysisStopsEvenWithAnEmptyInput() {
+        var analyzer = new ParallelThreatAnalyzer(2, WINDOWS, HOURS, 4, 1);
+        Thread.currentThread().interrupt();
+        try {
+            assertThrows(InterruptedException.class, () -> analyzer.analyze(List.of(), 0));
+        } finally {
+            Thread.interrupted();
         }
     }
 
