@@ -19,4 +19,12 @@ python scripts/phase7/message_sizes.py --input $input --output java/target/mpi-m
 
 Strong scaling holds total input constant. Weak scaling holds input per rank constant. Rank traces record CPU call time spent posting and waiting for point-to-point traffic, time spent in Scatter and the two reductions, and the largest observed frame sizes. These per-rank intervals can overlap. They do not sum to end-to-end wall time.
 
+## Results
+
+The [scaling evidence](../results/phase-16/arqam/scaling-summary.csv) contains five measured runs per setting after two warmups on MPJ Express 0.44 in local multicore mode. For strong scaling on 10,000 records, the medians were 25.855 ms at one rank, 45.952 ms at two, and 36.458 ms at four. For weak scaling with 2,500 records per rank, medians were 7.499 ms, 20.756 ms, and 28.923 ms, respectively. The additional ranks did not improve end-to-end time on this workload. The [communication](../results/phase-16/arqam/communication.csv) and [allocation](../results/phase-16/arqam/allocations.csv) traces record the per-rank behavior behind these trials.
+
+At two ranks on the same 10,000-record input, the [message-size experiment](../results/phase-16/arqam/message-size-summary.csv) measured medians of 62.511 ms at the 4,096-byte cap, 61.633 ms at 16,384 bytes, and 52.309 ms at 65,536 bytes. The largest actual task frames were 4,096, 16,371, and 31,587 bytes. All three caps produced the same security fingerprint.
+
+The Maven suite passed 811 tests. Actual MPJ runs also passed with [zero or one record across four ranks](../results/phase-16/arqam/sparse-results.csv). The [seven standard engines](../results/phase-16/arqam/seven-engine-compatibility.csv) matched security findings on a common 1,000-record input.
+
 Codex assisted with implementation, experiments, tests, and documentation. Muhammad Arqam is the Git author and committer.
