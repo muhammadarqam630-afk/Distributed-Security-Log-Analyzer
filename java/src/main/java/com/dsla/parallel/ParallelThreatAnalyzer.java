@@ -12,10 +12,11 @@ import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-/** Decodes batches concurrently, then applies correlation in original input order. */
+/** Decodes ordered batches and evaluates independent correlation rules concurrently. */
 public final class ParallelThreatAnalyzer {
     private final int failureThreshold;
     private final DetectionWindows windows;
@@ -50,6 +51,7 @@ public final class ParallelThreatAnalyzer {
 
         int batches = (int) ((snapshot.length + (long) batchSize - 1) / batchSize);
         int workers = Math.min(batches, Math.min(maxThreads, Runtime.getRuntime().availableProcessors()));
+        AnalysisResult result;
         if (workers <= 1) {
             for (LogEntry log : snapshot) {
                 if (Thread.interrupted()) {
@@ -57,19 +59,26 @@ public final class ParallelThreatAnalyzer {
                 }
                 apply(detector, AuthenticationLogDecoder.decode(log));
             }
+            result = detector.finish();
         } else {
-            decodeBatches(detector, snapshot, workers);
+            var pool = Executors.newFixedThreadPool(workers);
+            try {
+                decodeBatches(detector, snapshot, workers, pool);
+                result = detector.finishInParallel(pool);
+                if (Thread.interrupted()) {
+                    throw new InterruptedException("Parallel threat analysis interrupted");
+                }
+            } finally {
+                pool.shutdownNow();
+            }
         }
-
-        var result = detector.finish();
         result.setExecutionMode("Parallel threat detection");
         result.setExecutionTimeNanos(System.nanoTime() - start);
         return result;
     }
 
-    private void decodeBatches(ThreatDetector detector, LogEntry[] logs, int workers)
+    private void decodeBatches(ThreatDetector detector, LogEntry[] logs, int workers, ExecutorService pool)
             throws InterruptedException {
-        var pool = Executors.newFixedThreadPool(workers);
         var pending = new ArrayDeque<Future<Attempt[]>>();
         int offset = 0;
         try {
@@ -89,7 +98,6 @@ public final class ParallelThreatAnalyzer {
             throw new IllegalStateException("Authentication log batch failed", failedBatch.getCause());
         } finally {
             pending.forEach(future -> future.cancel(true));
-            pool.shutdownNow();
         }
     }
 
