@@ -117,7 +117,7 @@ public final class MpiMain {
         List<String> allocationRows = new ArrayList<>();
         allocationRows.add("run,rank,weight_used,records,compute_ns,next_weight");
         List<String> communicationRows = new ArrayList<>();
-        communicationRows.add("run,rank,p2p_post_ns,p2p_wait_ns,scatter_and_reduce_ns,max_frame_bytes");
+        communicationRows.add("run,rank,p2p_post_ns,p2p_wait_ns,scatter_and_reduce_ns,max_frame_bytes,max_task_frame_bytes");
         for(int iteration=0;iteration<config[1]+config[2];iteration++) {
             long baseline=0;
             if(rank==ROOT){long t=System.nanoTime();var seq=new SequentialAnalyzer(config[3]).analyze(logs,invalid);baseline=System.nanoTime()-t;MpiSecurity.requireMatch(expected,seq);}
@@ -138,7 +138,7 @@ public final class MpiMain {
             long collectiveNanos = System.nanoTime() - collectiveStarted;
             int assignedTasks = assignment[0];
             int sharedRounds = assignment[1];
-            long compute=0,payload=0,postNanos=0,waitNanos=0;int maxFrame=0, records=0, completedTasks=0;var processor=new RankProcessor();
+            long compute=0,payload=0,postNanos=0,waitNanos=0;int maxFrame=0, maxTaskFrame=0, records=0, completedTasks=0;var processor=new RankProcessor();
             for(int round=0;round<sharedRounds;round++){
                 if(rank==ROOT){
                     var remote = new ArrayList<RemoteTask>();
@@ -150,6 +150,7 @@ public final class MpiMain {
                         var outgoing = send(data, r, TASK_LENGTH, TASK_BYTES);
                         remote.add(new RemoteTask(r, outgoing, incoming));
                         postNanos += System.nanoTime() - exchangeStarted;
+                        maxTaskFrame = Math.max(maxTaskFrame, data.length);
                         maxFrame = Math.max(maxFrame, data.length);
                     }
                     if(round<assignedTasks){var t=plan.get(0).get(round);var result=processor.process(t,0);responses.get(0).add(result);compute+=result.processingNanos();records+=t.recordCount();completedTasks++;}
@@ -177,6 +178,7 @@ public final class MpiMain {
                     t = System.nanoTime();
                     outgoing.await();
                     waitNanos += System.nanoTime() - t;
+                    maxTaskFrame = Math.max(maxTaskFrame, bytes.length);
                     maxFrame = Math.max(maxFrame, Math.max(bytes.length, reply.length));
                     compute += result.processingNanos();
                     records += task.recordCount();
@@ -193,7 +195,7 @@ public final class MpiMain {
             long[] peakCompute = new long[1];
             MPI.COMM_WORLD.Reduce(new long[]{compute}, 0, peakCompute, 0, 1, MPI.LONG, MPI.MAX, ROOT);
             collectiveNanos += System.nanoTime() - collectiveStarted;
-            long[] local = {records, completedTasks, compute, payload, postNanos, waitNanos, collectiveNanos, maxFrame};
+            long[] local = {records, completedTasks, compute, payload, postNanos, waitNanos, collectiveNanos, maxFrame, maxTaskFrame};
             long[] all = new long[local.length * size];
             MPI.COMM_WORLD.Gather(local, 0, local.length, MPI.LONG, all, 0, local.length, MPI.LONG, ROOT);
             MPI.COMM_WORLD.Barrier();
@@ -216,7 +218,7 @@ public final class MpiMain {
                             rankRows.add(run + "," + r + "," + all[offset] + "," + all[offset+1] + "," + all[offset+2]
                                     + "," + all[offset+3] + "," + (all[offset+4] + all[offset+5]));
                             communicationRows.add(run + "," + r + "," + all[offset+4] + "," + all[offset+5]
-                                    + "," + all[offset+6] + "," + all[offset+7]);
+                                    + "," + all[offset+6] + "," + all[offset+7] + "," + all[offset+8]);
                         }
                     }
                     double[] nextWeights = options.adaptive()

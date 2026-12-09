@@ -22,7 +22,7 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def validate_rank_telemetry(destination, rows, ranks):
+def validate_rank_telemetry(destination, rows, ranks, max_task_bytes):
     keys = {(int(row["run"]), rank) for row in rows for rank in range(ranks)}
     by_key = []
     for name in ("ranks.csv", "communication.csv", "allocation.csv"):
@@ -40,7 +40,9 @@ def validate_rank_telemetry(destination, rows, ranks):
         posted = int(profile["p2p_post_ns"])
         waited = int(profile["p2p_wait_ns"])
         frame = int(profile["max_frame_bytes"])
+        task_frame = int(profile["max_task_frame_bytes"])
         if (min(posted, waited, int(profile["scatter_and_reduce_ns"]), frame) < 0
+                or not 0 <= task_frame <= min(frame, max_task_bytes)
                 or frame > 16 * 1024 * 1024 + 11
                 or posted + waited != int(rank["p2p_call_ns"])):
             raise ValueError(f"inconsistent communication profile in {destination} for {key}")
@@ -62,7 +64,7 @@ def launch(dataset, destination, ranks, options):
     fingerprints = {row["security_sha256"] for row in rows}
     if len(rows) != options.runs or len(fingerprints) != 1:
         raise ValueError(f"inconsistent trial evidence for {destination}")
-    validate_rank_telemetry(destination, rows, ranks)
+    validate_rank_telemetry(destination, rows, ranks, options.max_task_bytes)
     return rows
 
 
