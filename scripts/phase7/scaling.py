@@ -1,6 +1,7 @@
 """Run verified strong and weak multicore scaling experiments with MPJ Express."""
 import argparse
 import csv
+import math
 import statistics
 import subprocess
 import sys
@@ -21,6 +22,34 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def validate_rank_telemetry(destination, rows, ranks):
+    keys = {(int(row["run"]), rank) for row in rows for rank in range(ranks)}
+    by_key = []
+    for name in ("ranks.csv", "communication.csv", "allocation.csv"):
+        entries = read_csv(destination / name)
+        indexed = {(int(row["run"]), int(row["rank"])): row for row in entries}
+        if len(entries) != len(keys) or indexed.keys() != keys:
+            raise ValueError(f"missing or duplicate rank samples in {destination / name}")
+        by_key.append(indexed)
+
+    rank_rows, communication, allocations = by_key
+    for key in keys:
+        rank = rank_rows[key]
+        profile = communication[key]
+        allocation = allocations[key]
+        posted = int(profile["p2p_post_ns"])
+        waited = int(profile["p2p_wait_ns"])
+        frame = int(profile["max_frame_bytes"])
+        if (min(posted, waited, int(profile["scatter_and_reduce_ns"]), frame) < 0
+                or frame > 16 * 1024 * 1024 + 11
+                or posted + waited != int(rank["p2p_call_ns"])):
+            raise ValueError(f"inconsistent communication profile in {destination} for {key}")
+        if (allocation["records"] != rank["records"] or allocation["compute_ns"] != rank["compute_ns"]
+                or not all(math.isfinite(float(allocation[column])) and float(allocation[column]) > 0
+                           for column in ("weight_used", "next_weight"))):
+            raise ValueError(f"inconsistent allocation profile in {destination} for {key}")
+
+
 def launch(dataset, destination, ranks, options):
     subprocess.run([
         sys.executable, str(ROOT / "scripts/phase7/launch.py"),
@@ -33,6 +62,7 @@ def launch(dataset, destination, ranks, options):
     fingerprints = {row["security_sha256"] for row in rows}
     if len(rows) != options.runs or len(fingerprints) != 1:
         raise ValueError(f"inconsistent trial evidence for {destination}")
+    validate_rank_telemetry(destination, rows, ranks)
     return rows
 
 
