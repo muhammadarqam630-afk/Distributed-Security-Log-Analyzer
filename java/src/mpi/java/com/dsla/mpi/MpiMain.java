@@ -198,7 +198,7 @@ public final class MpiMain {
             long[] local = {records, completedTasks, compute, payload, postNanos, waitNanos, collectiveNanos, maxFrame, maxTaskFrame};
             long[] all = new long[local.length * size];
             MPI.COMM_WORLD.Gather(local, 0, local.length, MPI.LONG, all, 0, local.length, MPI.LONG, ROOT);
-            MPI.COMM_WORLD.Barrier();
+            // Gather finishes root data collection; the validation broadcast synchronizes the outcome.
             int[] valid={1}; Exception validationError=null;
             if(rank==ROOT){
                 try {
