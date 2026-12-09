@@ -1,5 +1,6 @@
 package com.dsla.mpi;
 import mpi.MPI;
+import mpi.Request;
 import com.dsla.distributed.model.*;
 import com.dsla.model.*;
 import com.dsla.reader.LogReader;
@@ -11,14 +12,41 @@ import java.util.*;
 /** Direct MPJ Express transport; compiled only by the optional MPJ build. */
 public final class MpiMain {
     private static final int ROOT=0, TASK_LENGTH=10,TASK_BYTES=11, RESPONSE_LENGTH=12,RESPONSE_BYTES=13;
-    private static void send(byte[] data,int rank,int lengthTag,int dataTag) throws Exception {
-        MPI.COMM_WORLD.Send(new int[]{data.length},0,1,MPI.INT,rank,lengthTag);
-        MPI.COMM_WORLD.Send(data,0,data.length,MPI.BYTE,rank,dataTag);
+    private record Outbound(int[] length, byte[] bytes, Request lengthRequest, Request dataRequest) {
+        void await() throws Exception {
+            Request.Waitall(new Request[]{lengthRequest, dataRequest});
+        }
     }
-    private static byte[] receive(int rank,int lengthTag,int dataTag) throws Exception {
-        int[] length={0};MPI.COMM_WORLD.Recv(length,0,1,MPI.INT,rank,lengthTag);MpiFrames.checkLength(length[0]);
-        byte[] data=new byte[length[0]];MPI.COMM_WORLD.Recv(data,0,data.length,MPI.BYTE,rank,dataTag);return data;
+
+    private record IncomingLength(int source, int tag, int[] length, Request request) {
+        byte[] receive() throws Exception {
+            request.Wait();
+            MpiFrames.checkLength(length[0]);
+            byte[] bytes = new byte[length[0]];
+            var status = MPI.COMM_WORLD.Irecv(bytes, 0, bytes.length, MPI.BYTE, source, tag).Wait();
+            if (status.Get_count(MPI.BYTE) != bytes.length) {
+                throw new IllegalStateException("MPI frame payload does not match the advertised length");
+            }
+            return bytes;
+        }
     }
+
+    private record RemoteTask(int rank, Outbound outgoing, IncomingLength incoming) {}
+
+    private static Outbound send(byte[] data, int rank, int lengthTag, int dataTag) throws Exception {
+        MpiFrames.checkLength(data.length);
+        int[] length = {data.length};
+        var header = MPI.COMM_WORLD.Isend(length, 0, 1, MPI.INT, rank, lengthTag);
+        var payload = MPI.COMM_WORLD.Isend(data, 0, data.length, MPI.BYTE, rank, dataTag);
+        return new Outbound(length, data, header, payload);
+    }
+
+    private static IncomingLength postLength(int rank, int lengthTag, int dataTag) throws Exception {
+        int[] length = {0};
+        return new IncomingLength(rank, dataTag, length,
+                MPI.COMM_WORLD.Irecv(length, 0, 1, MPI.INT, rank, lengthTag));
+    }
+
     public static void main(String[] raw) throws Exception {
         String prefix = "--dsla-startup-delay-ms=";
         if (raw.length > 0 && raw[raw.length - 1].startsWith(prefix)) {
@@ -85,12 +113,27 @@ public final class MpiMain {
             long compute=0,payload=0,p2p=0;int records=0;var processor=new RankProcessor();
             for(int round=0;round<rounds[0];round++){
                 if(rank==ROOT){
-                    for(int r=1;r<size;r++)if(round<counts[r]){byte[] data=MpiFrames.task(plan.get(r).get(round));long t=System.nanoTime();send(data,r,TASK_LENGTH,TASK_BYTES);p2p+=System.nanoTime()-t;}
+                    var remote = new ArrayList<RemoteTask>();
+                    for (int r = 1; r < size; r++) {
+                        if (round >= counts[r]) continue;
+                        byte[] data = MpiFrames.task(plan.get(r).get(round));
+                        long exchangeStarted = System.nanoTime();
+                        var incoming = postLength(r, RESPONSE_LENGTH, RESPONSE_BYTES);
+                        var outgoing = send(data, r, TASK_LENGTH, TASK_BYTES);
+                        remote.add(new RemoteTask(r, outgoing, incoming));
+                        p2p += System.nanoTime() - exchangeStarted;
+                    }
                     if(round<mine[0]){var t=plan.get(0).get(round);var result=processor.process(t,0);responses.get(0).add(result);compute+=result.processingNanos();records+=t.recordCount();}
-                    for(int r=1;r<size;r++)if(round<counts[r]){long t=System.nanoTime();byte[] data=receive(r,RESPONSE_LENGTH,RESPONSE_BYTES);p2p+=System.nanoTime()-t;responses.get(r).add(MpiFrames.readResponse(data));}
+                    for (var exchange : remote) {
+                        long exchangeStarted = System.nanoTime();
+                        exchange.outgoing().await();
+                        byte[] data = exchange.incoming().receive();
+                        p2p += System.nanoTime() - exchangeStarted;
+                        responses.get(exchange.rank()).add(MpiFrames.readResponse(data));
+                    }
                 } else if(round<mine[0]){
-                    long t=System.nanoTime();byte[] bytes=receive(ROOT,TASK_LENGTH,TASK_BYTES);p2p+=System.nanoTime()-t;var task=MpiFrames.readTask(bytes);var result=processor.process(task,rank);
-                    byte[] reply=MpiFrames.response(result);t=System.nanoTime();send(reply,ROOT,RESPONSE_LENGTH,RESPONSE_BYTES);p2p+=System.nanoTime()-t;
+                    long t=System.nanoTime();byte[] bytes=postLength(ROOT,TASK_LENGTH,TASK_BYTES).receive();p2p+=System.nanoTime()-t;var task=MpiFrames.readTask(bytes);var result=processor.process(task,rank);
+                    byte[] reply=MpiFrames.response(result);t=System.nanoTime();send(reply,ROOT,RESPONSE_LENGTH,RESPONSE_BYTES).await();p2p+=System.nanoTime()-t;
                     compute+=result.processingNanos();records+=task.recordCount();payload+=bytes.length+reply.length+8L;
                 }
             }
