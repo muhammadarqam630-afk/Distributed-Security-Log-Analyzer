@@ -3,11 +3,16 @@ package com.dsla.distributed.cli;
 import com.dsla.benchmark.ResultValidator;
 import com.dsla.distributed.analysis.DistributedAnalyzer;
 import com.dsla.distributed.analysis.DistributedConfiguration;
+import com.dsla.distributed.analysis.DistributedExecutionResult;
+import com.dsla.distributed.coordinator.WorkerClient;
+import com.dsla.distributed.coordinator.WorkerHealthRegistry;
+import com.dsla.distributed.coordinator.WorkerHeartbeatMonitor;
 import com.dsla.distributed.coordinator.WorkerRegistry;
 import com.dsla.distributed.model.ProcessingMode;
 import com.dsla.distributed.scheduler.RetryPolicy;
 import com.dsla.distributed.scheduler.TaskAttempt;
 import com.dsla.distributed.scheduler.TaskExecutionException;
+import com.dsla.model.LogEntry;
 import com.dsla.reader.LogReader;
 import com.dsla.report.ReportGenerator;
 import com.dsla.sequential.SequentialAnalyzer;
@@ -15,23 +20,30 @@ import com.dsla.sequential.SequentialAnalyzer;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 
 /** Production distributed entry point; existing Main and WorkerMain remain unchanged. */
 public final class CoordinatorMain {
     private CoordinatorMain() { }
     private static final Set<String> VALUES = Set.of("--dataset", "--workers", "--mode", "--partition-size",
             "--parallelism", "--task-threshold", "--failure-threshold", "--concurrency", "--max-attempts",
-            "--retry-delay-ms", "--connect-timeout-ms", "--read-timeout-ms", "--operation-timeout-ms", "--report");
-    private static final Set<String> FLAGS = Set.of("--verify", "--attempts");
+            "--retry-delay-ms", "--connect-timeout-ms", "--read-timeout-ms", "--operation-timeout-ms", "--report",
+            "--heartbeat-interval-ms", "--heartbeat-timeout-ms", "--worker-wait-ms", "--checkpoint-dir", "--job-id");
+    private static final Set<String> FLAGS = Set.of("--verify", "--attempts", "--monitor-workers");
 
     record Options(String dataset, WorkerRegistry registry, DistributedConfiguration configuration,
-                   Path report, boolean verify, boolean attempts) { }
+                   Path report, boolean verify, boolean attempts, Monitoring monitoring) { }
+
+    record Monitoring(Duration interval, Duration timeout, Duration workerWait, Path checkpoints, UUID jobId) {}
 
     public static void main(String[] args) throws Exception { run(args, System.out); }
 
@@ -64,10 +76,9 @@ public final class CoordinatorMain {
         out.println("Maximum concurrency: " + config.maxConcurrentTasks());
         out.println("Maximum attempts per task: " + config.retryPolicy().maxAttempts());
         out.println("Reader invalid records: " + reader.getInvalidRecords());
-        var analyzer = new DistributedAnalyzer(config, options.registry());
-        com.dsla.distributed.analysis.DistributedExecutionResult execution;
+        DistributedExecutionResult execution;
         try {
-            execution = analyzer.execute(logs, reader.getInvalidRecords());
+            execution = execute(options, logs, reader.getInvalidRecords(), out);
         } catch (TaskExecutionException failure) {
             for (var attempt : failure.attempts()) printAttempt(out, attempt);
             out.println("Exhausted task: " + failure.taskId());
@@ -87,6 +98,11 @@ public final class CoordinatorMain {
         out.println("Participating workers: " + schedule.successfulWorkers().size());
         out.println("Successful worker IDs: " + new TreeSet<>(schedule.successfulWorkers()));
         out.println("Total attempts: " + schedule.attempts().size());
+        if (options.monitoring() != null && options.monitoring().checkpoints() != null) {
+            long newlyAccepted = schedule.attempts().stream()
+                    .filter(attempt -> attempt.outcome() == TaskAttempt.Outcome.SUCCESS).count();
+            out.println("Restored checkpoint responses: " + (schedule.responses().size() - newlyAccepted));
+        }
         out.println("Failed attempts: " + schedule.failedAttempts());
         out.println("Retry attempts: " + schedule.retryAttempts());
         out.println("Worker reassignments: " + schedule.reassignments());
@@ -115,6 +131,29 @@ public final class CoordinatorMain {
             out.println("Report saved: " + options.report());
         }
         out.println("DISTRIBUTED ANALYSIS COMPLETE");
+    }
+
+    private static DistributedExecutionResult execute(Options options, List<LogEntry> logs, int invalid,
+                                                      PrintStream out) throws Exception {
+        var config = options.configuration();
+        var monitoring = options.monitoring();
+        if (monitoring == null) {
+            return new DistributedAnalyzer(config, options.registry()).execute(logs, invalid);
+        }
+        var workers = new WorkerHealthRegistry(Clock.systemUTC(), monitoring.timeout());
+        var client = new WorkerClient(config.connectTimeoutMs(), config.readTimeoutMs(), config.operationTimeoutMs());
+        try (var monitor = new WorkerHeartbeatMonitor(workers, client::probe, monitoring.interval(),
+                Math.min(options.registry().size(), config.maxConcurrentTasks()))) {
+            options.registry().endpoints().forEach(monitor::register);
+            var analyzer = monitoring.checkpoints() == null
+                    ? new DistributedAnalyzer(config, workers, monitoring.workerWait())
+                    : new DistributedAnalyzer(config, workers, monitoring.workerWait(),
+                            monitoring.checkpoints(), monitoring.jobId());
+            var result = analyzer.execute(logs, invalid);
+            workers.snapshot().forEach(worker -> out.printf("Worker %s health: %s%n",
+                    worker.endpoint().workerId(), worker.state()));
+            return result;
+        }
     }
 
     static Options parse(String[] args) {
@@ -153,8 +192,34 @@ public final class CoordinatorMain {
                 number(values, "--operation-timeout-ms", defaults.operationTimeoutMs()));
         return new Options(values.get("--dataset"), WorkerRegistry.parse(values.get("--workers")), config,
                 values.containsKey("--report") ? Path.of(values.get("--report")) : null,
-                flags.contains("--verify"), flags.contains("--attempts"));
+                flags.contains("--verify"), flags.contains("--attempts"), monitoring(values, flags));
     }
+    private static Monitoring monitoring(Map<String, String> values, Set<String> flags) {
+        boolean enabled = flags.contains("--monitor-workers");
+        if (!enabled) {
+            if (values.containsKey("--heartbeat-interval-ms") || values.containsKey("--heartbeat-timeout-ms")
+                    || values.containsKey("--worker-wait-ms") || values.containsKey("--checkpoint-dir")
+                    || values.containsKey("--job-id")) {
+                throw new IllegalArgumentException("Heartbeat and checkpoint options require --monitor-workers");
+            }
+            return null;
+        }
+
+        int interval = number(values, "--heartbeat-interval-ms", 1000);
+        int timeout = number(values, "--heartbeat-timeout-ms", 5000);
+        int wait = number(values, "--worker-wait-ms", 10000);
+        if (interval < 1 || timeout <= interval || wait < 1 || wait > 300000) {
+            throw new IllegalArgumentException("Invalid heartbeat interval, timeout, or worker wait");
+        }
+        boolean checkpointed = values.containsKey("--checkpoint-dir");
+        if (checkpointed != values.containsKey("--job-id")) {
+            throw new IllegalArgumentException("--checkpoint-dir and --job-id must be supplied together");
+        }
+        return new Monitoring(Duration.ofMillis(interval), Duration.ofMillis(timeout), Duration.ofMillis(wait),
+                checkpointed ? Path.of(values.get("--checkpoint-dir")) : null,
+                checkpointed ? UUID.fromString(values.get("--job-id")) : null);
+    }
+
     private static int number(Map<String,String> values, String key, int defaultValue) {
         return values.containsKey(key) ? Integer.parseInt(values.get(key)) : defaultValue;
     }
@@ -172,6 +237,8 @@ public final class CoordinatorMain {
         out.println("--max-attempts 3 --retry-delay-ms 50");
         out.println("--connect-timeout-ms 2000 --read-timeout-ms 15000 --operation-timeout-ms 30000");
         out.println("--verify (full structured sequential comparison) --attempts (print attempt telemetry)");
+        out.println("--monitor-workers [--heartbeat-interval-ms 1000 --heartbeat-timeout-ms 5000 --worker-wait-ms 10000]");
+        out.println("--checkpoint-dir <path> --job-id <UUID> (optional, requires --monitor-workers)");
         out.println("--report <path> (optional security report export; written only after success)");
     }
 }
