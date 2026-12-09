@@ -114,6 +114,8 @@ public final class MpiMain {
         }
         rawRows.add("run,ranks,records,mpi_ns,baseline_ns,max_rank_compute_ns,non_compute_residual_ns,payload_bytes,security_sha256,results_match");
         rankRows.add("run,rank,records,tasks,compute_ns,payload_bytes,p2p_call_ns");
+        List<String> allocationRows = new ArrayList<>();
+        allocationRows.add("run,rank,weight_used,records,compute_ns,next_weight");
         for(int iteration=0;iteration<config[1]+config[2];iteration++) {
             long baseline=0;
             if(rank==ROOT){long t=System.nanoTime();var seq=new SequentialAnalyzer(config[3]).analyze(logs,invalid);baseline=System.nanoTime()-t;MpiSecurity.requireMatch(expected,seq);}
@@ -176,12 +178,25 @@ public final class MpiMain {
                     if(totals[1]!=Arrays.stream(counts).asLongStream().sum())throw new IllegalStateException("Allreduce task total mismatch");
                     MpiSecurity.requireMatch(expected,last);last.setExecutionMode("MPI");last.setExecutionTimeNanos(elapsed);
                     long max=peakCompute[0],bytes=0;int run=iteration-config[1]+1;
+                    long[] recordsByRank = new long[size];
+                    long[] computeByRank = new long[size];
                     for(int r=0;r<size;r++){
                         int offset=5*r;bytes=Math.addExact(bytes,all[offset+3]);
+                        recordsByRank[r] = all[offset];
+                        computeByRank[r] = all[offset + 2];
                         long assigned=plan.get(r).stream().mapToLong(DistributedTask::recordCount).sum();
                         if(all[offset]!=assigned||all[offset+1]!=counts[r])throw new IllegalStateException("Rank accounting mismatch");
                         if(run>0)rankRows.add(run+","+r+","+all[offset]+","+all[offset+1]+","+all[offset+2]+","+all[offset+3]+","+all[offset+4]);
                     }
+                    double[] nextWeights = options.adaptive()
+                            ? RankCapacityFeedback.update(weights, recordsByRank, computeByRank) : weights;
+                    if (run > 0) {
+                        for (int r = 0; r < size; r++) {
+                            allocationRows.add(run + "," + r + "," + weights[r] + "," + recordsByRank[r]
+                                    + "," + computeByRank[r] + "," + nextWeights[r]);
+                        }
+                    }
+                    weights = nextWeights;
                     if(run>0)rawRows.add(run+","+size+","+last.getTotalLogs()+","+elapsed+","+baseline+","+max+","+Math.max(0,elapsed-max)+","+bytes+","+MpiSecurity.digest(last)+",true");
                     System.out.println("DSLA_MPI_ITERATION_PASS iteration="+iteration+" ranks="+size+" records="+last.getTotalLogs());
                 } catch(Exception e){valid[0]=0;validationError=e;}
@@ -193,6 +208,7 @@ public final class MpiMain {
         if(rank==ROOT){
             Files.createDirectories(options.output());Files.write(options.output().resolve("raw.csv"),rawRows);
             Files.write(options.output().resolve("ranks.csv"),rankRows);Files.write(options.output().resolve("deployment.csv"),deployment);new ReportGenerator().saveReport(last,options.output().resolve("security.txt"));
+            Files.write(options.output().resolve("allocation.csv"), allocationRows);
             Files.writeString(options.output().resolve("validation.txt"),"PASS: full ResultValidator equivalence; ranks="+size+"; measured="+config[2]+"\n");
             System.out.println("DSLA_MPI_PASS ranks="+size+" runs="+config[2]);
         }
