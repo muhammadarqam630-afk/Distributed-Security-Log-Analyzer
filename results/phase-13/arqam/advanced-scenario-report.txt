@@ -1,0 +1,28 @@
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Sequential
+Total Logs: 12
+Valid Logs: 12
+Successful Logins: 4
+Failed Logins: 8
+Invalid Logs: 0
+Total Alerts: 11
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.1 | Failed attempts: 2 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.2 | Failed attempts: 2 | Repeated failed logins from one IP
+3. [HIGH] SUSPICIOUS_IP | Target: 192.0.2.7 | Failed attempts: 2 | Repeated failed logins from one IP
+4. [HIGH] TARGETED_ACCOUNT | Target: distributed | Failed attempts: 2 | Repeated failed logins against an account
+5. [HIGH] TARGETED_ACCOUNT | Target: expired | Failed attempts: 2 | Repeated failed logins against an account
+6. [HIGH] TARGETED_ACCOUNT | Target: recovery | Failed attempts: 2 | Repeated failed logins against an account
+7. [HIGH] BRUTE_FORCE_BURST | Target: 192.0.2.1 | recovery | Failed attempts: 2 | failureThreshold + " or more failures within 60 seconds"
+8. [HIGH] SUCCESS_AFTER_FAILURES | Target: 192.0.2.1 | recovery | Failed attempts: 2 | Risk score: 70 | Successful login after repeated failures from the same IP
+9. [HIGH] PASSWORD_SPRAY | Target: 192.0.2.2 | Distinct accounts: 2 | Risk score: 60 | Failed logins from one IP against multiple accounts
+10. [HIGH] DISTRIBUTED_BRUTE_FORCE | Target: distributed | Distinct IPs: 2 | Risk score: 65 | Failed logins against one account from multiple IPs
+11. [MEDIUM] UNUSUAL_LOGIN_TIME | Target: overnight | Failed attempts: 0 | Risk score: 35 | 1 successful login(s) outside configured login hours
+----------------------------------------
+Execution Time: 40.563 ms
+========================================
+
