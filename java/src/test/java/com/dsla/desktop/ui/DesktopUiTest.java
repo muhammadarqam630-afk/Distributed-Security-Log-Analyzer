@@ -1,14 +1,38 @@
 package com.dsla.desktop.ui;
 
+import com.dsla.desktop.backend.ReportSnapshot;
 import java.io.IOException;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.util.List;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopUiTest {
+    @Test void threatSummariesGroupCombinedTargetsAndClearOnNextRun() throws Exception {
+        var alerts = List.of(
+                new ReportSnapshot.Alert("HIGH", "SUCCESS_AFTER_FAILURES",
+                        "Target: 192.0.2.1 | alice | Failed attempts: 2 | Risk score: 70 | Recovery"),
+                new ReportSnapshot.Alert("HIGH", "TARGETED_ACCOUNT",
+                        "Target: alice | Failed attempts: 2 | Repeated failures"));
+        var snapshot = new ReportSnapshot(3, 3, 1, 2, 0, 2, 1, alerts, "");
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new ThreatSummaryPanel();
+            panel.update(snapshot);
+            var accounts = (JTable) ((JScrollPane) panel.getComponentAt(0)).getViewport().getView();
+            var addresses = (JTable) ((JScrollPane) panel.getComponentAt(1)).getViewport().getView();
+            assertEquals("alice", accounts.getValueAt(0, 0));
+            assertEquals(2, accounts.getValueAt(0, 1));
+            assertEquals("192.0.2.1", addresses.getValueAt(0, 0));
+            assertEquals(1, addresses.getValueAt(0, 1));
+            panel.update(new ReportSnapshot(0, 0, 0, 0, 0, 0, 0, List.of(), ""));
+            assertEquals(0, accounts.getRowCount());
+            assertEquals(0, addresses.getRowCount());
+        });
+    }
     @Test void csvSupportsQuotedCommaAndQuote()throws Exception {var c=CsvTable.parse("engine,detail\r\nMPI,\"a,b\"\r\nCUDA,\"a\"\"b\"\r\n");assertEquals(2,c.getRowCount());assertEquals("a,b",c.getValueAt(0,1));assertEquals("a\"b",c.getValueAt(1,1));}
     @Test void csvSupportsEmbeddedNewlineAndBom()throws Exception {var c=CsvTable.parse("\uFEFFengine,note\nMPI,\"line1\nline2\"\n");assertEquals("engine",c.getColumnName(0));assertEquals("line1\nline2",c.getValueAt(0,1));}
     @Test void csvRejectsWidthMismatch(){assertThrows(IOException.class,()->CsvTable.parse("a,b\n1,2,3\n"));}
