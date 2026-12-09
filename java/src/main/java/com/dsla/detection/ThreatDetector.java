@@ -11,40 +11,42 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 public class ThreatDetector {
 
     private final int failureThreshold;
-    private final Duration recoveryWindow;
+    private final DetectionWindows windows;
     private final Map<String, List<DistinctFailureWindow.Failure>> sprayFailures = new TreeMap<>();
     private final Map<AccountSource, List<FailureRecoveryRule.Attempt>> recoveryAttempts =
             new LinkedHashMap<>();
 
     private record AccountSource(String ip, String username) {}
 
-public ThreatDetector() {
-    this(5);
-}
-
-public ThreatDetector(int failureThreshold) {
-    this(failureThreshold, null);
-}
-
-    /** Enables recovery alerts when a positive window is supplied. */
-    public ThreatDetector(int failureThreshold, Duration recoveryWindow) {
-
-    if (failureThreshold < 1) {
-        throw new IllegalArgumentException(
-            "Threshold must be positive"
-        );
+    public ThreatDetector() {
+        this(5);
     }
 
-    if (recoveryWindow != null && (recoveryWindow.isZero() || recoveryWindow.isNegative())) {
-        throw new IllegalArgumentException("Recovery window must be positive");
+    public ThreatDetector(int failureThreshold) {
+        this(failureThreshold, (DetectionWindows) null);
     }
-    this.failureThreshold = failureThreshold;
-    this.recoveryWindow = recoveryWindow;
+
+    /** Enables correlation with the same positive window for each rule. */
+    public ThreatDetector(int failureThreshold, Duration window) {
+        this(failureThreshold, window == null ? null : DetectionWindows.uniform(window));
+    }
+
+    public static ThreatDetector withWindows(int failureThreshold, DetectionWindows windows) {
+        return new ThreatDetector(failureThreshold, Objects.requireNonNull(windows, "Detection windows"));
+    }
+
+    private ThreatDetector(int failureThreshold, DetectionWindows windows) {
+        if (failureThreshold < 1) {
+            throw new IllegalArgumentException("Threshold must be positive");
+        }
+        this.failureThreshold = failureThreshold;
+        this.windows = windows;
     }
 
     private static final int WINDOW_SECONDS = 60;
@@ -91,7 +93,7 @@ public ThreatDetector(int failureThreshold) {
 
             result.recordFailure(ip, username);
             trackRecoveryAttempt(timestamp, ip, username, false);
-            if (recoveryWindow != null) {
+            if (windows != null) {
                 sprayFailures.computeIfAbsent(ip, key -> new ArrayList<>())
                         .add(new DistinctFailureWindow.Failure(timestamp, username));
             }
@@ -123,7 +125,7 @@ public ThreatDetector(int failureThreshold) {
 
     private void trackRecoveryAttempt(LocalDateTime timestamp, String ip,
                                       String username, boolean successful) {
-        if (recoveryWindow != null) {
+        if (windows != null) {
             recoveryAttempts.computeIfAbsent(new AccountSource(ip, username), key -> new ArrayList<>())
                     .add(new FailureRecoveryRule.Attempt(timestamp, successful));
         }
@@ -133,7 +135,7 @@ public ThreatDetector(int failureThreshold) {
         for (var entry : recoveryAttempts.entrySet()) {
             var attempts = entry.getValue();
             attempts.sort(Comparator.comparing(FailureRecoveryRule.Attempt::timestamp));
-            int failures = FailureRecoveryRule.maximumFailuresBeforeSuccess(attempts, recoveryWindow);
+            int failures = FailureRecoveryRule.maximumFailuresBeforeSuccess(attempts, windows.recovery());
             if (failures >= failureThreshold) {
                 AccountSource source = entry.getKey();
                 result.addAlert(new SecurityAlert("SUCCESS_AFTER_FAILURES",
@@ -148,7 +150,7 @@ public ThreatDetector(int failureThreshold) {
         for (var entry : sprayFailures.entrySet()) {
             var failures = entry.getValue();
             failures.sort(Comparator.comparing(DistinctFailureWindow.Failure::timestamp));
-            int targets = DistinctFailureWindow.maximumDistinctFailures(failures, recoveryWindow);
+            int targets = DistinctFailureWindow.maximumDistinctFailures(failures, windows.passwordSpray());
             if (targets >= Math.max(2, failureThreshold)) {
                 result.addAlert(new SecurityAlert("PASSWORD_SPRAY", entry.getKey(), targets,
                         "HIGH", "Failed logins from one IP against multiple accounts"));
