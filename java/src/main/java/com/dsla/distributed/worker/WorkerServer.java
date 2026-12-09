@@ -397,6 +397,8 @@ public final class WorkerServer
 
             switch (outcome) {
 
+                case HEARTBEAT -> { }
+
                 case SUCCESS ->
                         successful.incrementAndGet();
 
