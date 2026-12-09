@@ -84,7 +84,7 @@ public final class MpiMain {
                 var reader=new LogReader();logs=reader.readLogs(options.dataset().toString());invalid=reader.getInvalidRecords();
                 expected=new SequentialAnalyzer(options.threshold()).analyze(logs,invalid);
                 // Validate protocol and allocation before entering the first communication round.
-                RankPlan.build(logs,weights,options.chunk(),options.threshold());
+                RankPlan.build(logs,weights,options.chunk(),options.threshold(),options.maxTaskBytes());
                 config=new int[]{1,options.warmups(),options.runs(),options.threshold(),logs.size()};
             } catch(Exception e){preparationError=e;}
         }
@@ -121,7 +121,7 @@ public final class MpiMain {
             if(rank==ROOT){long t=System.nanoTime();var seq=new SequentialAnalyzer(config[3]).analyze(logs,invalid);baseline=System.nanoTime()-t;MpiSecurity.requireMatch(expected,seq);}
             MPI.COMM_WORLD.Barrier();long start=System.nanoTime();
             List<List<DistributedTask>> plan=null;List<List<TaskResponse>> responses=new ArrayList<>();int[] counts=new int[size];
-            if(rank==ROOT){plan=RankPlan.build(logs,weights,options.chunk(),config[3]);for(int i=0;i<size;i++){counts[i]=plan.get(i).size();responses.add(new ArrayList<>());}}
+            if(rank==ROOT){plan=RankPlan.build(logs,weights,options.chunk(),config[3],options.maxTaskBytes());for(int i=0;i<size;i++){counts[i]=plan.get(i).size();responses.add(new ArrayList<>());}}
             int[] dispatch = new int[size * 2];
             if (rank == ROOT) {
                 int totalRounds = Arrays.stream(counts).max().orElse(0);
