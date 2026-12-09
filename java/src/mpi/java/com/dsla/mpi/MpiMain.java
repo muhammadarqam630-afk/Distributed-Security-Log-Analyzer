@@ -20,6 +20,26 @@ public final class MpiMain {
         byte[] data=new byte[length[0]];MPI.COMM_WORLD.Recv(data,0,data.length,MPI.BYTE,rank,dataTag);return data;
     }
     public static void main(String[] raw) throws Exception {
+        String prefix = "--dsla-startup-delay-ms=";
+        if (raw.length > 0 && raw[raw.length - 1].startsWith(prefix)) {
+            long delay = Long.parseLong(
+                raw[raw.length - 1].substring(prefix.length())
+            );
+
+            if (delay < 0 || delay > 60000) {
+                throw new IllegalArgumentException("Invalid MPI startup delay");
+            }
+
+            raw = Arrays.copyOf(raw, raw.length - 1);
+
+            if (delay > 0) {
+                System.out.println(
+                    "DSLA MPI startup delay: " + delay + " ms"
+                );
+                Thread.sleep(delay);
+            }
+        }
+
         String[] args=MPI.Init(raw);
         try { run(args); } finally { MPI.Finalize(); }
     }

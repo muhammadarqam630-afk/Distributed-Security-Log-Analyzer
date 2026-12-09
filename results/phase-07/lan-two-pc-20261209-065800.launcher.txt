@@ -1,0 +1,14 @@
+device=niodev
+command=""C:\mpj-v0_44\mpj-v0_44\bin\mpjrun.bat" -np 2 -dev niodev -cp C:\DSLA-MPI-validation\java\target\mpi-classes -machinesfile C:\DSLA-MPI-validation\machines com.dsla.mpi.MpiMain C:\DSLA-MPI-validation\datasets\sample\auth_sample.csv C:\DSLA-MPI-validation\results\phase-07\lan-two-pc-20261209-065800 32 5 0 1 equal --dsla-startup-delay-ms=10000"
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true
+MPJ Express (0.44) is started in the cluster configuration with niodev
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true
+Starting process <0> on <DESKTOP-FBQGIAI>
+DSLA MPI startup delay: 10000 ms
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true
+Starting process <1> on <SaaD>
+DSLA MPI startup delay: 10000 ms
+DSLA_MPI_ITERATION_PASS iteration=0 ranks=2 records=112
+DSLA_MPI_PASS ranks=2 runs=1
+Stopping Process <0> on <DESKTOP-FBQGIAI>
+Stopping Process <1> on <SaaD>
