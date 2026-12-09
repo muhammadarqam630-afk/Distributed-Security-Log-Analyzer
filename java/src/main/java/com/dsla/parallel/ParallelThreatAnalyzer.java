@@ -8,10 +8,12 @@ import com.dsla.model.LogEntry;
 import com.dsla.parser.AuthenticationLogDecoder;
 import com.dsla.parser.AuthenticationLogDecoder.Attempt;
 
-import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -79,19 +81,33 @@ public final class ParallelThreatAnalyzer {
 
     private void decodeBatches(ThreatDetector detector, LogEntry[] logs, int workers, ExecutorService pool)
             throws InterruptedException {
-        var pending = new ArrayDeque<Future<Attempt[]>>();
-        int offset = 0;
+        var completed = new ExecutorCompletionService<DecodedBatch>(pool);
+        var pending = new HashSet<Future<DecodedBatch>>();
+        var ready = new HashMap<Integer, Attempt[]>();
+        int nextSubmit = 0;
+        int nextApply = 0;
+        long batchLimit = 2L * workers;
+
         try {
-            while (offset < logs.length || !pending.isEmpty()) {
-                while (offset < logs.length && pending.size() < workers) {
-                    int start = offset;
+            while (nextApply < logs.length) {
+                while (nextSubmit < logs.length && (long) pending.size() + ready.size() < batchLimit) {
+                    int start = nextSubmit;
                     int end = start + Math.min(batchSize, logs.length - start);
-                    pending.addLast(pool.submit(() -> decode(logs, start, end)));
-                    offset = end;
+                    pending.add(completed.submit(() -> new DecodedBatch(start, decode(logs, start, end))));
+                    nextSubmit = end;
                 }
 
-                for (Attempt attempt : pending.removeFirst().get()) {
-                    apply(detector, attempt);
+                var future = completed.take();
+                pending.remove(future);
+                var batch = future.get();
+                ready.put(batch.offset(), batch.attempts());
+
+                Attempt[] ordered;
+                while ((ordered = ready.remove(nextApply)) != null) {
+                    for (Attempt attempt : ordered) {
+                        apply(detector, attempt);
+                    }
+                    nextApply += ordered.length;
                 }
             }
         } catch (ExecutionException failedBatch) {
@@ -100,6 +116,8 @@ public final class ParallelThreatAnalyzer {
             pending.forEach(future -> future.cancel(true));
         }
     }
+
+    private record DecodedBatch(int offset, Attempt[] attempts) {}
 
     private static Attempt[] decode(LogEntry[] logs, int start, int end) throws InterruptedException {
         var decoded = new Attempt[end - start];
