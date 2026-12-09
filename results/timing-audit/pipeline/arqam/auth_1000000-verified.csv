@@ -1,3 +1,4 @@
 dataset,consumers,queue_capacity,measured_runs,sequential_ms,parallel_ms,pipeline_ms,speedup,throughput
 datasets/generated/auth_1000000.csv,1,16,5,871.1584,983.0749,2529.5386,0.34439419109872454,395329.0137576869
 datasets/generated/auth_1000000.csv,1,128,5,821.187,976.0362,1175.8931,0.6983517464300114,850417.4401567625
+datasets/generated/auth_1000000.csv,1,1024,5,799.275,942.8572,1156.5609,0.691079043049095,864632.376902937
