@@ -19,6 +19,7 @@ public class ThreatDetector {
     private final int failureThreshold;
     private final DetectionWindows windows;
     private final Map<String, List<DistinctFailureWindow.Failure>> sprayFailures = new TreeMap<>();
+    private final Map<String, List<DistinctFailureWindow.Failure>> distributedFailures = new TreeMap<>();
     private final Map<AccountSource, List<FailureRecoveryRule.Attempt>> recoveryAttempts =
             new LinkedHashMap<>();
 
@@ -96,6 +97,8 @@ public class ThreatDetector {
             if (windows != null) {
                 sprayFailures.computeIfAbsent(ip, key -> new ArrayList<>())
                         .add(new DistinctFailureWindow.Failure(timestamp, username));
+                distributedFailures.computeIfAbsent(username, key -> new ArrayList<>())
+                        .add(new DistinctFailureWindow.Failure(timestamp, ip));
             }
 
             ipFailures.put(
@@ -157,6 +160,19 @@ public class ThreatDetector {
             }
         }
         sprayFailures.clear();
+    }
+
+    private void detectDistributedBruteForce() {
+        for (var entry : distributedFailures.entrySet()) {
+            var failures = entry.getValue();
+            failures.sort(Comparator.comparing(DistinctFailureWindow.Failure::timestamp));
+            int sources = DistinctFailureWindow.maximumDistinctFailures(failures, windows.distributedBruteForce());
+            if (sources >= Math.max(2, failureThreshold)) {
+                result.addAlert(new SecurityAlert("DISTRIBUTED_BRUTE_FORCE", entry.getKey(), sources,
+                        "HIGH", "Failed logins against one account from multiple IPs"));
+            }
+        }
+        distributedFailures.clear();
     }
 
     public void recordInvalidLog() {
@@ -277,6 +293,7 @@ public class ThreatDetector {
 
             detectFailureRecovery();
             detectPasswordSpray();
+            detectDistributedBruteForce();
 
             finished = true;
         }
