@@ -67,12 +67,6 @@ public class ThreatDetector {
 
     private static final int WINDOW_SECONDS = 60;
 
-    private final Map<String, Integer> ipFailures =
-            new TreeMap<>();
-
-    private final Map<String, Integer> usernameFailures =
-            new TreeMap<>();
-
     private final Map<String, List<LocalDateTime>> loginHistory =
             new TreeMap<>();
 
@@ -118,16 +112,6 @@ public class ThreatDetector {
                 distributedFailures.computeIfAbsent(username, key -> new ArrayList<>())
                         .add(new DistinctFailureWindow.Failure(timestamp, ip));
             }
-
-            ipFailures.put(
-                ip,
-                ipFailures.getOrDefault(ip, 0) + 1
-            );
-
-            usernameFailures.put(
-                username,
-                usernameFailures.getOrDefault(username, 0) + 1
-            );
 
             String key = ip + " | " + username;
 
@@ -224,7 +208,7 @@ public class ThreatDetector {
     private void detectSuspiciousIPs(Consumer<SecurityAlert> alerts) {
 
         for (Map.Entry<String, Integer> entry
-                : ipFailures.entrySet()) {
+                : result.getFailuresByIp().entrySet()) {
 
             if (entry.getValue() >= failureThreshold) {
 
@@ -244,7 +228,7 @@ public class ThreatDetector {
     private void detectTargetedAccounts(Consumer<SecurityAlert> alerts) {
 
         for (Map.Entry<String, Integer> entry
-                : usernameFailures.entrySet()) {
+                : result.getFailuresByUsername().entrySet()) {
 
             if (entry.getValue() >= failureThreshold) {
 
