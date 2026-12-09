@@ -2,10 +2,14 @@ package com.dsla.sequential;
 
 import com.dsla.model.LogEntry;
 import com.dsla.model.AnalysisResult;
+import com.dsla.detection.DetectionWindows;
+import com.dsla.detection.LoginHours;
 import com.dsla.detection.ThreatDetector;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -14,6 +18,8 @@ import java.time.format.ResolverStyle;
 public class SequentialAnalyzer {
 
     private final int failureThreshold;
+    private final DetectionWindows windows;
+    private final LoginHours loginHours;
 
     private static final DateTimeFormatter FORMATTER =
             DateTimeFormatter
@@ -26,6 +32,20 @@ public class SequentialAnalyzer {
     }
 
     public SequentialAnalyzer(int failureThreshold) {
+        this(failureThreshold, null);
+    }
+
+    public SequentialAnalyzer(int failureThreshold, Duration window) {
+        this(failureThreshold, window == null ? null : DetectionWindows.uniform(window), null);
+    }
+
+    public static SequentialAnalyzer withAdvancedDetection(int failureThreshold, DetectionWindows windows,
+                                                           LoginHours loginHours) {
+        return new SequentialAnalyzer(failureThreshold, Objects.requireNonNull(windows, "Detection windows"),
+                loginHours);
+    }
+
+    private SequentialAnalyzer(int failureThreshold, DetectionWindows windows, LoginHours loginHours) {
 
         if (failureThreshold < 1) {
 
@@ -35,6 +55,18 @@ public class SequentialAnalyzer {
         }
 
         this.failureThreshold = failureThreshold;
+        this.windows = windows;
+        this.loginHours = loginHours;
+    }
+
+    private ThreatDetector newDetector() {
+        if (windows == null) {
+            return new ThreatDetector(failureThreshold);
+        }
+        if (loginHours == null) {
+            return ThreatDetector.withWindows(failureThreshold, windows);
+        }
+        return ThreatDetector.withLoginHours(failureThreshold, windows, loginHours);
     }
 
     public AnalysisResult analyze(List<LogEntry> logs) {
@@ -54,8 +86,7 @@ public class SequentialAnalyzer {
 
         long startTime = System.nanoTime();
 
-        ThreatDetector detector =
-                new ThreatDetector(failureThreshold);
+        ThreatDetector detector = newDetector();
 
         for (int i = 0; i < invalidRecords; i++) {
 

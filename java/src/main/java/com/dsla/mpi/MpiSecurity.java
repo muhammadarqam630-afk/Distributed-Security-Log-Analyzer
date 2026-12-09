@@ -40,7 +40,11 @@ public final class MpiSecurity {
             for(var alert:a.getAlerts()) {
                 var buf=new ByteArrayOutputStream();var row=new DataOutputStream(buf);
                 str(row,alert.getRule());str(row,alert.getTarget());row.writeInt(alert.getFailedAttempts());
-                str(row,alert.getSeverity());str(row,alert.getDescription());alerts.add(buf.toByteArray());
+                str(row,alert.getSeverity());str(row,alert.getDescription());
+                // Keep the original fingerprint encoding for unscored alerts.
+                var score = alert.getRiskScore();
+                if (score.isPresent()) row.writeInt(score.getAsInt());
+                alerts.add(buf.toByteArray());
             }
             alerts.sort(Arrays::compareUnsigned);out.writeInt(alerts.size());
             for(var alert:alerts){out.writeInt(alert.length);out.write(alert);}

@@ -7,28 +7,60 @@ import java.time.LocalDateTime;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 public class ThreatDetector {
 
     private final int failureThreshold;
+    private final DetectionWindows windows;
+    private final LoginHours loginHours;
+    private final Map<String, Integer> unusualLogins = new TreeMap<>();
+    private final Map<String, List<DistinctFailureWindow.Failure>> sprayFailures = new TreeMap<>();
+    private final Map<String, List<DistinctFailureWindow.Failure>> distributedFailures = new TreeMap<>();
+    private final Map<AccountSource, List<FailureRecoveryRule.Attempt>> recoveryAttempts =
+            new LinkedHashMap<>();
 
-public ThreatDetector() {
-    this(5);
-}
+    private record AccountSource(String ip, String username) {}
 
-public ThreatDetector(int failureThreshold) {
-
-    if (failureThreshold < 1) {
-        throw new IllegalArgumentException(
-            "Threshold must be positive"
-        );
+    public ThreatDetector() {
+        this(5);
     }
 
-    this.failureThreshold = failureThreshold;
-}
+    public ThreatDetector(int failureThreshold) {
+        this(failureThreshold, (DetectionWindows) null);
+    }
+
+    /** Enables correlation with the same positive window for each rule. */
+    public ThreatDetector(int failureThreshold, Duration window) {
+        this(failureThreshold, window == null ? null : DetectionWindows.uniform(window));
+    }
+
+    public static ThreatDetector withWindows(int failureThreshold, DetectionWindows windows) {
+        return new ThreatDetector(failureThreshold, Objects.requireNonNull(windows, "Detection windows"));
+    }
+
+    public static ThreatDetector withLoginHours(int failureThreshold, DetectionWindows windows, LoginHours hours) {
+        return new ThreatDetector(failureThreshold, Objects.requireNonNull(windows, "Detection windows"),
+                Objects.requireNonNull(hours, "Login hours"));
+    }
+
+    private ThreatDetector(int failureThreshold, DetectionWindows windows) {
+        this(failureThreshold, windows, null);
+    }
+
+    private ThreatDetector(int failureThreshold, DetectionWindows windows, LoginHours loginHours) {
+        if (failureThreshold < 1) {
+            throw new IllegalArgumentException("Threshold must be positive");
+        }
+        this.failureThreshold = failureThreshold;
+        this.windows = windows;
+        this.loginHours = loginHours;
+    }
 
     private static final int WINDOW_SECONDS = 60;
 
@@ -68,10 +100,21 @@ public ThreatDetector(int failureThreshold) {
         if ("SUCCESS".equals(status)) {
 
             result.incrementSuccessfulLogins();
+            if (loginHours != null && !loginHours.contains(timestamp.toLocalTime())) {
+                unusualLogins.merge(username, 1, Integer::sum);
+            }
+            trackRecoveryAttempt(timestamp, ip, username, true);
 
         } else if ("FAILED".equals(status)) {
 
             result.recordFailure(ip, username);
+            trackRecoveryAttempt(timestamp, ip, username, false);
+            if (windows != null) {
+                sprayFailures.computeIfAbsent(ip, key -> new ArrayList<>())
+                        .add(new DistinctFailureWindow.Failure(timestamp, username));
+                distributedFailures.computeIfAbsent(username, key -> new ArrayList<>())
+                        .add(new DistinctFailureWindow.Failure(timestamp, ip));
+            }
 
             ipFailures.put(
                 ip,
@@ -96,6 +139,71 @@ public ThreatDetector(int failureThreshold) {
 
             result.incrementInvalidLogs();
         }
+    }
+
+    private void trackRecoveryAttempt(LocalDateTime timestamp, String ip,
+                                      String username, boolean successful) {
+        if (windows != null) {
+            recoveryAttempts.computeIfAbsent(new AccountSource(ip, username), key -> new ArrayList<>())
+                    .add(new FailureRecoveryRule.Attempt(timestamp, successful));
+        }
+    }
+
+    private void detectFailureRecovery() {
+        for (var entry : recoveryAttempts.entrySet()) {
+            var attempts = entry.getValue();
+            attempts.sort(Comparator.comparing(FailureRecoveryRule.Attempt::timestamp));
+            int failures = FailureRecoveryRule.maximumFailuresBeforeSuccess(attempts, windows.recovery());
+            if (failures >= failureThreshold) {
+                AccountSource source = entry.getKey();
+                addScoredAlert(AlertRisk.Signal.SUCCESS_AFTER_FAILURES, source.ip() + " | " + source.username(),
+                        failures, failures, failureThreshold,
+                        "Successful login after repeated failures from the same IP");
+            }
+        }
+        recoveryAttempts.clear();
+    }
+
+    private void detectPasswordSpray() {
+        int threshold = Math.max(2, failureThreshold);
+        for (var entry : sprayFailures.entrySet()) {
+            var failures = entry.getValue();
+            failures.sort(Comparator.comparing(DistinctFailureWindow.Failure::timestamp));
+            int targets = DistinctFailureWindow.maximumDistinctFailures(failures, windows.passwordSpray());
+            if (targets >= threshold) {
+                addScoredAlert(AlertRisk.Signal.PASSWORD_SPRAY, entry.getKey(), targets, targets, threshold,
+                        "Failed logins from one IP against multiple accounts");
+            }
+        }
+        sprayFailures.clear();
+    }
+
+    private void detectDistributedBruteForce() {
+        int threshold = Math.max(2, failureThreshold);
+        for (var entry : distributedFailures.entrySet()) {
+            var failures = entry.getValue();
+            failures.sort(Comparator.comparing(DistinctFailureWindow.Failure::timestamp));
+            int sources = DistinctFailureWindow.maximumDistinctFailures(failures, windows.distributedBruteForce());
+            if (sources >= threshold) {
+                addScoredAlert(AlertRisk.Signal.DISTRIBUTED_BRUTE_FORCE, entry.getKey(), sources, sources, threshold,
+                        "Failed logins against one account from multiple IPs");
+            }
+        }
+        distributedFailures.clear();
+    }
+
+    private void detectUnusualLoginTimes() {
+        unusualLogins.forEach((account, count) ->
+                addScoredAlert(AlertRisk.Signal.UNUSUAL_LOGIN_TIME, account, 0, count, 1,
+                        count + " successful login(s) outside configured login hours"));
+        unusualLogins.clear();
+    }
+
+    private void addScoredAlert(AlertRisk.Signal signal, String target, int failures,
+                                int observations, int threshold, String description) {
+        int score = AlertRisk.score(signal, observations, threshold);
+        result.addAlert(new SecurityAlert(signal.name(), target, failures,
+                AlertSeverity.forRiskScore(score).name(), description, score));
     }
 
     public void recordInvalidLog() {
@@ -213,6 +321,11 @@ public ThreatDetector(int failureThreshold) {
             detectTargetedAccounts();
 
             detectBruteForceBursts();
+
+            detectFailureRecovery();
+            detectPasswordSpray();
+            detectDistributedBruteForce();
+            detectUnusualLoginTimes();
 
             finished = true;
         }

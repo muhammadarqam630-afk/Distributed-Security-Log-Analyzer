@@ -17,6 +17,19 @@ import com.dsla.benchmark.phase5.Phase5Cli;
 public class Main {
 
     public static void main(String[] args) {
+        if (args.length > 0 && "advanced-detection".equals(args[0])) {
+            try {
+                AdvancedDetectionCli.execute(args, System.out);
+            } catch (IOException | IllegalArgumentException failure) {
+                System.err.println("Advanced detection failed: " + failure.getMessage());
+                System.exit(1);
+            }
+            return;
+        }
+        if (args.length == 1 && "--help".equals(args[0])) {
+            System.out.println(AdvancedDetectionCli.USAGE);
+        }
+
         // DSLA MPI dispatch
         if (args.length > 0 && "mpi".equals(args[0])) {
             try {
