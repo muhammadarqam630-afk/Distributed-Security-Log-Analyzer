@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -33,6 +34,39 @@ public final class TaskCheckpointStore {
 
     public TaskCheckpointStore(Path directory) throws IOException {
         this.directory = Files.createDirectories(Objects.requireNonNull(directory, "Checkpoint directory"));
+    }
+
+    @FunctionalInterface
+    public interface RunLock extends AutoCloseable {
+        @Override
+        void close() throws IOException;
+    }
+
+    /** Keeps two coordinator runs from writing the same checkpoint directory. */
+    public RunLock lockRun() throws IOException {
+        var channel = FileChannel.open(directory.resolve(".dsla.lock"), StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+        try {
+            if (channel.tryLock() == null) {
+                throw new IOException("Checkpoint directory is already in use");
+            }
+            return channel::close;
+        } catch (OverlappingFileLockException inUse) {
+            var failure = new IOException("Checkpoint directory is already in use", inUse);
+            closeAfterFailure(channel, failure);
+            throw failure;
+        } catch (IOException failure) {
+            closeAfterFailure(channel, failure);
+            throw failure;
+        }
+    }
+
+    private static void closeAfterFailure(FileChannel channel, IOException failure) {
+        try {
+            channel.close();
+        } catch (IOException cleanupFailure) {
+            failure.addSuppressed(cleanupFailure);
+        }
     }
 
     public Optional<TaskResponse> load(DistributedTask task) throws IOException {
