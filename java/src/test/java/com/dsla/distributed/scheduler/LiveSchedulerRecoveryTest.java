@@ -80,6 +80,26 @@ class LiveSchedulerRecoveryTest {
         assertEquals(MpiSecurity.digest(expected), MpiSecurity.digest(actual));
     }
 
+    @Test
+    void refusesChangedUnfinishedInputBeforeDispatchingAnyWork() throws Exception {
+        var job = UUID.randomUUID();
+        var initial = tasks(job);
+        var store = new TaskCheckpointStore(directory);
+        try (var ignored = store.lockRun()) {
+            store.bindPlan(initial);
+            var first = initial.get(0);
+            store.save(first, TaskResponse.success(first, PRIMARY.workerId(), new WorkerAnalyzer().analyze(first), 0));
+        }
+        var changedLogs = new ArrayList<>(logs());
+        changedLogs.set(1, new LogEntry("2026-01-01 10:00:01", "192.0.2.1", "different", "FAILED"));
+        var changedPlan = TaskPartitioner.partitionForJob(changedLogs, 1, ProcessingMode.SEQUENTIAL, 1, 1, 2, job);
+        var scheduler = new DistributedScheduler(workers(), (worker, task) -> {
+            throw new AssertionError("A mismatched plan must not dispatch work");
+        }, 1, new RetryPolicy(1, 0), WAIT, store);
+
+        assertThrows(IOException.class, () -> scheduler.schedule(changedPlan, 2));
+    }
+
     private static WorkerHealthRegistry workers() {
         var registry = new WorkerHealthRegistry(Clock.systemUTC(), Duration.ofMinutes(1));
         registry.register(PRIMARY);

@@ -128,6 +128,7 @@ public final class DistributedScheduler {
         long started = System.nanoTime();
         List<DistributedTask> tasks = List.copyOf(input);
         TaskResultLedger ledger = new TaskResultLedger(tasks, expectedRecords);
+        if (checkpoints != null) checkpoints.bindPlan(tasks);
         if (tasks.isEmpty()) return new ScheduleResult(List.of(), List.of(), 0, 0, elapsed(started));
 
         // Dispatch preferred workers in interleaved order, retaining original task indices.
