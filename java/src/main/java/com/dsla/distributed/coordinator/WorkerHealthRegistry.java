@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongSupplier;
 
 /** Coordinator-side lifecycle state for dynamically registered workers. */
 public final class WorkerHealthRegistry {
@@ -24,13 +25,19 @@ public final class WorkerHealthRegistry {
     public record Health(WorkerEndpoint endpoint, State state, Optional<Instant> lastHeartbeat, int activeTasks) {}
 
     private final Clock clock;
-    private final Duration heartbeatTimeout;
+    private final long heartbeatTimeoutNanos;
+    private final LongSupplier ticker;
     private final Map<String, Worker> workers = new LinkedHashMap<>();
 
     public WorkerHealthRegistry(Clock clock, Duration heartbeatTimeout) {
+        this(clock, heartbeatTimeout, System::nanoTime);
+    }
+
+    WorkerHealthRegistry(Clock clock, Duration heartbeatTimeout, LongSupplier ticker) {
         this.clock = Objects.requireNonNull(clock, "Clock");
-        this.heartbeatTimeout = Objects.requireNonNull(heartbeatTimeout, "Heartbeat timeout");
-        if (heartbeatTimeout.isNegative() || heartbeatTimeout.isZero()) {
+        this.ticker = Objects.requireNonNull(ticker, "Monotonic ticker");
+        this.heartbeatTimeoutNanos = Objects.requireNonNull(heartbeatTimeout, "Heartbeat timeout").toNanos();
+        if (heartbeatTimeoutNanos < 1) {
             throw new IllegalArgumentException("Heartbeat timeout must be positive");
         }
     }
@@ -53,7 +60,7 @@ public final class WorkerHealthRegistry {
         }
 
         var registration = new Registration(endpoint.workerId(), UUID.randomUUID());
-        workers.put(endpoint.workerId(), new Worker(endpoint, registration, lastHeartbeat));
+        workers.put(endpoint.workerId(), new Worker(endpoint, registration, lastHeartbeat, ticker.getAsLong()));
         notifyAll();
         return registration;
     }
@@ -64,13 +71,14 @@ public final class WorkerHealthRegistry {
             return false;
         }
         worker.lastHeartbeat = clock.instant();
+        worker.lastHeartbeatTick = ticker.getAsLong();
         worker.unavailable = false;
         notifyAll();
         return true;
     }
 
     public synchronized List<Health> snapshot() {
-        var now = clock.instant();
+        long now = ticker.getAsLong();
         return workers.values().stream()
                 .map(worker -> new Health(worker.endpoint, stateOf(worker, now),
                         Optional.ofNullable(worker.lastHeartbeat), worker.activeTasks))
@@ -79,7 +87,7 @@ public final class WorkerHealthRegistry {
 
     public synchronized boolean startTask(Registration registration) {
         var worker = find(registration);
-        if (worker == null || stateOf(worker, clock.instant()) != State.HEALTHY) {
+        if (worker == null || stateOf(worker, ticker.getAsLong()) != State.HEALTHY) {
             return false;
         }
         worker.activeTasks = Math.incrementExact(worker.activeTasks);
@@ -135,7 +143,7 @@ public final class WorkerHealthRegistry {
     }
 
     private Worker selectWorker(Set<String> avoided) {
-        var now = clock.instant();
+        long now = ticker.getAsLong();
         Worker fallback = null;
         for (var worker : workers.values()) {
             if (worker.activeTasks == 0 && stateOf(worker, now) == State.HEALTHY) {
@@ -201,14 +209,14 @@ public final class WorkerHealthRegistry {
         return worker != null && worker.registration.equals(registration) ? worker : null;
     }
 
-    private State stateOf(Worker worker, Instant now) {
+    private State stateOf(Worker worker, long now) {
         if (worker.draining) {
             return State.DRAINING;
         }
         if (worker.lastHeartbeat == null) {
             return State.UNVERIFIED;
         }
-        return worker.unavailable || Duration.between(worker.lastHeartbeat, now).compareTo(heartbeatTimeout) >= 0
+        return worker.unavailable || now - worker.lastHeartbeatTick >= heartbeatTimeoutNanos
                 ? State.STALE : State.HEALTHY;
     }
 
@@ -222,14 +230,16 @@ public final class WorkerHealthRegistry {
         private final WorkerEndpoint endpoint;
         private final Registration registration;
         private Instant lastHeartbeat;
+        private long lastHeartbeatTick;
         private int activeTasks;
         private boolean draining;
         private boolean unavailable;
 
-        private Worker(WorkerEndpoint endpoint, Registration registration, Instant lastHeartbeat) {
+        private Worker(WorkerEndpoint endpoint, Registration registration, Instant lastHeartbeat, long lastHeartbeatTick) {
             this.endpoint = endpoint;
             this.registration = registration;
             this.lastHeartbeat = lastHeartbeat;
+            this.lastHeartbeatTick = lastHeartbeatTick;
         }
     }
 }

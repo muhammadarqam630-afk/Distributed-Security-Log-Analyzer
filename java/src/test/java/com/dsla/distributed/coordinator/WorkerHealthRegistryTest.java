@@ -21,7 +21,7 @@ class WorkerHealthRegistryTest {
     @Test
     void stopsAssigningTasksAtHeartbeatExpiryAndRecoversOnHeartbeat() {
         var clock = new ManualClock();
-        var registry = new WorkerHealthRegistry(clock, TIMEOUT);
+        var registry = new WorkerHealthRegistry(clock, TIMEOUT, clock::tick);
         var registration = registry.register(WORKER);
 
         clock.advance(TIMEOUT);
@@ -32,6 +32,19 @@ class WorkerHealthRegistryTest {
         assertEquals(WorkerHealthRegistry.State.HEALTHY, registry.snapshot().get(0).state());
         assertTrue(registry.startTask(registration));
         registry.finishTask(registration);
+    }
+
+    @Test
+    void wallClockCorrectionsDoNotChangeHeartbeatExpiry() {
+        var clock = new ManualClock();
+        var registry = new WorkerHealthRegistry(clock, TIMEOUT, clock::tick);
+        registry.register(WORKER);
+        clock.now = Instant.EPOCH.plus(Duration.ofDays(1));
+        assertEquals(WorkerHealthRegistry.State.HEALTHY, registry.snapshot().get(0).state());
+
+        clock.advance(TIMEOUT);
+        clock.now = Instant.EPOCH.minus(Duration.ofDays(1));
+        assertEquals(WorkerHealthRegistry.State.STALE, registry.snapshot().get(0).state());
     }
 
     @Test
@@ -56,9 +69,15 @@ class WorkerHealthRegistryTest {
 
     private static final class ManualClock extends Clock {
         private Instant now = Instant.EPOCH;
+        private long elapsed;
+
+        long tick() {
+            return elapsed;
+        }
 
         void advance(Duration duration) {
             now = now.plus(duration);
+            elapsed += duration.toNanos();
         }
 
         @Override
