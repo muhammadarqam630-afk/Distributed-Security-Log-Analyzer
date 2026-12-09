@@ -52,19 +52,20 @@ public final class ParallelDetectionBenchmark {
         }
 
         output.println("run,parsed_records,reader_invalid,threshold,threads_limit,batch_size,dataset_sha256,"
-                + "sequential_ns,parallel_ns,security_sha256");
+                + "sequential_ns,parallel_ns,workers_used,security_sha256");
         var validator = new ResultValidator();
         for (int trial = 0; trial < warmups + runs; trial++) {
             AnalysisResult reference;
-            AnalysisResult candidate;
+            ParallelThreatAnalyzer.Execution execution;
             if (trial % 2 == 0) {
                 reference = sequential.analyze(records, invalid);
-                candidate = parallel.analyze(records, invalid);
+                execution = parallel.execute(records, invalid);
             } else {
-                candidate = parallel.analyze(records, invalid);
+                execution = parallel.execute(records, invalid);
                 reference = sequential.analyze(records, invalid);
             }
 
+            AnalysisResult candidate = execution.result();
             validator.requireMatch(reference, candidate);
             String fingerprint = MpiSecurity.digest(reference);
             if (!fingerprint.equals(MpiSecurity.digest(candidate))) {
@@ -75,7 +76,8 @@ public final class ParallelDetectionBenchmark {
                         Integer.toString(records.size()), Integer.toString(invalid), Integer.toString(threshold),
                         Integer.toString(threads), Integer.toString(batchSize), datasetHash,
                         Long.toString(reference.getExecutionTimeNanos()),
-                        Long.toString(candidate.getExecutionTimeNanos()), fingerprint));
+                        Long.toString(candidate.getExecutionTimeNanos()), Integer.toString(execution.workersUsed()),
+                        fingerprint));
             }
         }
     }

@@ -22,12 +22,13 @@ class ParallelDetectionBenchmarkTest {
         var rows = bytes.toString(StandardCharsets.UTF_8).lines().toList();
         assertEquals(4, rows.size());
         assertTrue(rows.get(0).endsWith("security_sha256"));
-        String digest = rows.get(1).split(",")[9];
+        String digest = rows.get(1).split(",")[10];
         for (int i = 1; i < rows.size(); i++) {
             var columns = rows.get(i).split(",");
             assertEquals(Integer.toString(i), columns[0]);
             assertEquals("12", columns[1]);
-            assertEquals(digest, columns[9]);
+            assertEquals(digest, columns[10]);
+            assertEquals(Math.min(4, Runtime.getRuntime().availableProcessors()), Integer.parseInt(columns[9]));
             assertTrue(Long.parseLong(columns[7]) > 0);
             assertTrue(Long.parseLong(columns[8]) > 0);
         }
