@@ -31,4 +31,8 @@ $datasets = 'results/phase-10/arqam/matched-20261208T155622-6ab0054c'
 python scripts/quality/arqam/measure_parallel_detection.py --dataset "$datasets/n1000/input.csv" "$datasets/n10000/input.csv" "$datasets/n100000/input.csv" --output java/target/phase14-benchmark.csv
 ~~~
 
+## Regression validation
+
+The Java regression suite passed 816 tests with zero failures, errors, or skips. The cross-batch tests include unsorted timestamps, tied timestamps, malformed input, and skewed account and source distributions. A separate [seven-engine compatibility run](../results/phase-14/arqam/seven-engine-compatibility.csv) verified identical standard-mode findings on the same 1,000-record dataset, including actual CUDA, MPJ, and local TCP worker executions.
+
 Codex assisted with implementation, tests, measurements, and documentation. Muhammad Arqam is the Git author and committer.
