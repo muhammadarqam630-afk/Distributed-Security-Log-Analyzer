@@ -108,10 +108,20 @@ public final class MpiMain {
             MPI.COMM_WORLD.Barrier();long start=System.nanoTime();
             List<List<DistributedTask>> plan=null;List<List<TaskResponse>> responses=new ArrayList<>();int[] counts=new int[size];
             if(rank==ROOT){plan=RankPlan.build(logs,weights,options.chunk(),config[3]);for(int i=0;i<size;i++){counts[i]=plan.get(i).size();responses.add(new ArrayList<>());}}
-            int[] mine={0};MPI.COMM_WORLD.Scatter(counts,0,1,MPI.INT,mine,0,1,MPI.INT,ROOT);
-            int[] rounds={rank==ROOT?Arrays.stream(counts).max().orElse(0):0};MPI.COMM_WORLD.Bcast(rounds,0,1,MPI.INT,ROOT);
+            int[] dispatch = new int[size * 2];
+            if (rank == ROOT) {
+                int totalRounds = Arrays.stream(counts).max().orElse(0);
+                for (int r = 0; r < size; r++) {
+                    dispatch[2 * r] = counts[r];
+                    dispatch[2 * r + 1] = totalRounds;
+                }
+            }
+            int[] assignment = new int[2];
+            MPI.COMM_WORLD.Scatter(dispatch, 0, 2, MPI.INT, assignment, 0, 2, MPI.INT, ROOT);
+            int assignedTasks = assignment[0];
+            int sharedRounds = assignment[1];
             long compute=0,payload=0,p2p=0;int records=0;var processor=new RankProcessor();
-            for(int round=0;round<rounds[0];round++){
+            for(int round=0;round<sharedRounds;round++){
                 if(rank==ROOT){
                     var remote = new ArrayList<RemoteTask>();
                     for (int r = 1; r < size; r++) {
@@ -123,7 +133,7 @@ public final class MpiMain {
                         remote.add(new RemoteTask(r, outgoing, incoming));
                         p2p += System.nanoTime() - exchangeStarted;
                     }
-                    if(round<mine[0]){var t=plan.get(0).get(round);var result=processor.process(t,0);responses.get(0).add(result);compute+=result.processingNanos();records+=t.recordCount();}
+                    if(round<assignedTasks){var t=plan.get(0).get(round);var result=processor.process(t,0);responses.get(0).add(result);compute+=result.processingNanos();records+=t.recordCount();}
                     for (var exchange : remote) {
                         long exchangeStarted = System.nanoTime();
                         exchange.outgoing().await();
@@ -131,13 +141,13 @@ public final class MpiMain {
                         p2p += System.nanoTime() - exchangeStarted;
                         responses.get(exchange.rank()).add(MpiFrames.readResponse(data));
                     }
-                } else if(round<mine[0]){
+                } else if(round<assignedTasks){
                     long t=System.nanoTime();byte[] bytes=postLength(ROOT,TASK_LENGTH,TASK_BYTES).receive();p2p+=System.nanoTime()-t;var task=MpiFrames.readTask(bytes);var result=processor.process(task,rank);
                     byte[] reply=MpiFrames.response(result);t=System.nanoTime();send(reply,ROOT,RESPONSE_LENGTH,RESPONSE_BYTES).await();p2p+=System.nanoTime()-t;
                     compute+=result.processingNanos();records+=task.recordCount();payload+=bytes.length+reply.length+8L;
                 }
             }
-            long[] local={records,mine[0],compute,payload,p2p},all=new long[5*size];
+            long[] local={records,assignedTasks,compute,payload,p2p},all=new long[5*size];
             MPI.COMM_WORLD.Gather(local,0,5,MPI.LONG,all,0,5,MPI.LONG,ROOT);
             int[] total={0};MPI.COMM_WORLD.Reduce(new int[]{records},0,total,0,1,MPI.INT,MPI.SUM,ROOT);
             MPI.COMM_WORLD.Barrier();
