@@ -76,7 +76,7 @@ public final class MpiMain {
     private static void run(String[] args) throws Exception {
         int rank=MPI.COMM_WORLD.Rank(),size=MPI.COMM_WORLD.Size();
         MpiOptions options=null; List<LogEntry> logs=null; int invalid=0; double[] weights=null; AnalysisResult expected=null;
-        int[] config=new int[4]; Exception preparationError=null;
+        int[] config=new int[5]; Exception preparationError=null;
         if(rank==ROOT) {
             try {
                 options=MpiOptions.parse(args);weights=options.capacities(size);
@@ -85,7 +85,7 @@ public final class MpiMain {
                 expected=new SequentialAnalyzer(options.threshold()).analyze(logs,invalid);
                 // Validate protocol and allocation before entering the first communication round.
                 RankPlan.build(logs,weights,options.chunk(),options.threshold());
-                config=new int[]{1,options.warmups(),options.runs(),options.threshold()};
+                config=new int[]{1,options.warmups(),options.runs(),options.threshold(),logs.size()};
             } catch(Exception e){preparationError=e;}
         }
         MPI.COMM_WORLD.Bcast(config,0,config.length,MPI.INT,ROOT);
@@ -132,7 +132,7 @@ public final class MpiMain {
             MPI.COMM_WORLD.Scatter(dispatch, 0, 2, MPI.INT, assignment, 0, 2, MPI.INT, ROOT);
             int assignedTasks = assignment[0];
             int sharedRounds = assignment[1];
-            long compute=0,payload=0,p2p=0;int records=0;var processor=new RankProcessor();
+            long compute=0,payload=0,p2p=0;int records=0, completedTasks=0;var processor=new RankProcessor();
             for(int round=0;round<sharedRounds;round++){
                 if(rank==ROOT){
                     var remote = new ArrayList<RemoteTask>();
@@ -145,7 +145,7 @@ public final class MpiMain {
                         remote.add(new RemoteTask(r, outgoing, incoming));
                         p2p += System.nanoTime() - exchangeStarted;
                     }
-                    if(round<assignedTasks){var t=plan.get(0).get(round);var result=processor.process(t,0);responses.get(0).add(result);compute+=result.processingNanos();records+=t.recordCount();}
+                    if(round<assignedTasks){var t=plan.get(0).get(round);var result=processor.process(t,0);responses.get(0).add(result);compute+=result.processingNanos();records+=t.recordCount();completedTasks++;}
                     for (var exchange : remote) {
                         long exchangeStarted = System.nanoTime();
                         exchange.outgoing().await();
@@ -156,22 +156,28 @@ public final class MpiMain {
                 } else if(round<assignedTasks){
                     long t=System.nanoTime();byte[] bytes=postLength(ROOT,TASK_LENGTH,TASK_BYTES).receive();p2p+=System.nanoTime()-t;var task=MpiFrames.readTask(bytes);var result=processor.process(task,rank);
                     byte[] reply=MpiFrames.response(result);t=System.nanoTime();send(reply,ROOT,RESPONSE_LENGTH,RESPONSE_BYTES).await();p2p+=System.nanoTime()-t;
-                    compute+=result.processingNanos();records+=task.recordCount();payload+=bytes.length+reply.length+8L;
+                    compute+=result.processingNanos();records+=task.recordCount();completedTasks++;payload+=bytes.length+reply.length+8L;
                 }
             }
-            long[] local={records,assignedTasks,compute,payload,p2p},all=new long[5*size];
+            long[] local={records,completedTasks,compute,payload,p2p},all=new long[5*size];
             MPI.COMM_WORLD.Gather(local,0,5,MPI.LONG,all,0,5,MPI.LONG,ROOT);
-            int[] total={0};MPI.COMM_WORLD.Reduce(new int[]{records},0,total,0,1,MPI.INT,MPI.SUM,ROOT);
+            long[] totals = new long[2];
+            MPI.COMM_WORLD.Allreduce(new long[]{records, completedTasks}, 0, totals, 0, 2, MPI.LONG, MPI.SUM);
+            if (totals[0] != config[4]) {
+                throw new IllegalStateException("Allreduce record total mismatch");
+            }
+            long[] peakCompute = new long[1];
+            MPI.COMM_WORLD.Reduce(new long[]{compute}, 0, peakCompute, 0, 1, MPI.LONG, MPI.MAX, ROOT);
             MPI.COMM_WORLD.Barrier();
             int[] valid={1}; Exception validationError=null;
             if(rank==ROOT){
                 try {
                     last=MpiSecurity.aggregate(plan,responses,logs.size(),invalid,config[3]);long elapsed=System.nanoTime()-start;
-                    if(total[0]!=logs.size())throw new IllegalStateException("Reduced record total mismatch");
+                    if(totals[1]!=Arrays.stream(counts).asLongStream().sum())throw new IllegalStateException("Allreduce task total mismatch");
                     MpiSecurity.requireMatch(expected,last);last.setExecutionMode("MPI");last.setExecutionTimeNanos(elapsed);
-                    long max=0,bytes=0;int run=iteration-config[1]+1;
+                    long max=peakCompute[0],bytes=0;int run=iteration-config[1]+1;
                     for(int r=0;r<size;r++){
-                        int offset=5*r;max=Math.max(max,all[offset+2]);bytes=Math.addExact(bytes,all[offset+3]);
+                        int offset=5*r;bytes=Math.addExact(bytes,all[offset+3]);
                         long assigned=plan.get(r).stream().mapToLong(DistributedTask::recordCount).sum();
                         if(all[offset]!=assigned||all[offset+1]!=counts[r])throw new IllegalStateException("Rank accounting mismatch");
                         if(run>0)rankRows.add(run+","+r+","+all[offset]+","+all[offset+1]+","+all[offset+2]+","+all[offset+3]+","+all[offset+4]);
