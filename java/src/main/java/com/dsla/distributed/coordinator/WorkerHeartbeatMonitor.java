@@ -46,7 +46,7 @@ public final class WorkerHeartbeatMonitor implements AutoCloseable {
         if (closed) {
             throw new IllegalStateException("Heartbeat monitor is closed");
         }
-        Registration registration = registry.register(endpoint);
+        Registration registration = registry.registerPending(endpoint);
         var task = executor.scheduleWithFixedDelay(() -> check(endpoint, registration),
                 0, intervalMillis, TimeUnit.MILLISECONDS);
         scheduled.put(registration, task);

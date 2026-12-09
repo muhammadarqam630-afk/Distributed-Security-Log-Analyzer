@@ -10,14 +10,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Coordinator-side lifecycle state for dynamically registered workers. */
 public final class WorkerHealthRegistry {
-    public enum State { HEALTHY, STALE, DRAINING }
+    public enum State { UNVERIFIED, HEALTHY, STALE, DRAINING }
 
     public record Registration(String workerId, UUID sessionId) {}
-    public record Health(WorkerEndpoint endpoint, State state, Instant lastHeartbeat, int activeTasks) {}
+    public record Health(WorkerEndpoint endpoint, State state, Optional<Instant> lastHeartbeat, int activeTasks) {}
 
     private final Clock clock;
     private final Duration heartbeatTimeout;
@@ -32,6 +33,14 @@ public final class WorkerHealthRegistry {
     }
 
     public synchronized Registration register(WorkerEndpoint endpoint) {
+        return register(endpoint, clock.instant());
+    }
+
+    synchronized Registration registerPending(WorkerEndpoint endpoint) {
+        return register(endpoint, null);
+    }
+
+    private Registration register(WorkerEndpoint endpoint, Instant lastHeartbeat) {
         Objects.requireNonNull(endpoint, "Worker endpoint");
         if (workers.size() >= WorkerRegistry.MAX_WORKERS
                 || workers.containsKey(endpoint.workerId())
@@ -41,7 +50,7 @@ public final class WorkerHealthRegistry {
         }
 
         var registration = new Registration(endpoint.workerId(), UUID.randomUUID());
-        workers.put(endpoint.workerId(), new Worker(endpoint, registration, clock.instant()));
+        workers.put(endpoint.workerId(), new Worker(endpoint, registration, lastHeartbeat));
         return registration;
     }
 
@@ -58,7 +67,7 @@ public final class WorkerHealthRegistry {
         var now = clock.instant();
         return workers.values().stream()
                 .map(worker -> new Health(worker.endpoint, stateOf(worker, now),
-                        worker.lastHeartbeat, worker.activeTasks))
+                        Optional.ofNullable(worker.lastHeartbeat), worker.activeTasks))
                 .toList();
     }
 
@@ -82,9 +91,11 @@ public final class WorkerHealthRegistry {
 
     /** Stops new assignments immediately. Outstanding assignments may finish. */
     public synchronized void drain(Registration registration) {
-        var worker = require(registration);
-        worker.draining = true;
-        removeIfDrained(worker);
+        var worker = find(registration);
+        if (worker != null) {
+            worker.draining = true;
+            removeIfDrained(worker);
+        }
     }
 
     private Worker require(Registration registration) {
@@ -104,6 +115,9 @@ public final class WorkerHealthRegistry {
     private State stateOf(Worker worker, Instant now) {
         if (worker.draining) {
             return State.DRAINING;
+        }
+        if (worker.lastHeartbeat == null) {
+            return State.UNVERIFIED;
         }
         return Duration.between(worker.lastHeartbeat, now).compareTo(heartbeatTimeout) >= 0
                 ? State.STALE : State.HEALTHY;
