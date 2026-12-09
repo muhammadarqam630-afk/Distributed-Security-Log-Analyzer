@@ -58,12 +58,22 @@ public class SecurityAlert {
         return riskScore == null ? OptionalInt.empty() : OptionalInt.of(riskScore);
     }
 
+    private String countLabel() {
+        if ("PASSWORD_SPRAY".equals(rule)) {
+            return "Distinct accounts";
+        }
+        if ("DISTRIBUTED_BRUTE_FORCE".equals(rule)) {
+            return "Distinct IPs";
+        }
+        return "Failed attempts";
+    }
+
     @Override
     public String toString() {
         return "[" + severity + "] "
                 + rule
                 + " | Target: " + target
-                + " | Failed attempts: " + failedAttempts
+                + " | " + countLabel() + ": " + failedAttempts
                 + (riskScore == null ? "" : " | Risk score: " + riskScore)
                 + " | " + description;
     }
