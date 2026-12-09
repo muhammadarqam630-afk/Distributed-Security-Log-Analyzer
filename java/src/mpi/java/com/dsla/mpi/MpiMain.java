@@ -6,6 +6,8 @@ import com.dsla.model.*;
 import com.dsla.reader.LogReader;
 import com.dsla.sequential.SequentialAnalyzer;
 import com.dsla.report.ReportGenerator;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
@@ -91,14 +93,24 @@ public final class MpiMain {
         List<String> rawRows=new ArrayList<>(),rankRows=new ArrayList<>();AnalysisResult last=null;
         String host=System.getenv("COMPUTERNAME");
         if(host==null||host.isBlank()){try{host=java.net.InetAddress.getLocalHost().getHostName();}catch(Exception e){host="unknown";}}
-        byte[] name=host.getBytes(java.nio.charset.StandardCharsets.UTF_8),hostSlot=new byte[256],hostSlots=new byte[256*size];
-        System.arraycopy(name,0,hostSlot,0,Math.min(name.length,255));
-        MPI.COMM_WORLD.Gather(hostSlot,0,256,MPI.BYTE,hostSlots,0,256,MPI.BYTE,ROOT);
-        long[] pids=new long[size];MPI.COMM_WORLD.Gather(new long[]{ProcessHandle.current().pid()},0,1,MPI.LONG,pids,0,1,MPI.LONG,ROOT);
-        List<String> deployment=new ArrayList<>();deployment.add("rank,hostname,pid");
-        if(rank==ROOT)for(int r=0;r<size;r++){
-            String h=new String(hostSlots,r*256,256,java.nio.charset.StandardCharsets.UTF_8).replace("\u0000", "").replaceAll("[^a-zA-Z0-9._-]","_");
-            deployment.add(r+","+h+","+pids[r]);
+        int hostBytes = 256;
+        int identityBytes = Long.BYTES + hostBytes;
+        byte[] name = host.getBytes(StandardCharsets.UTF_8);
+        byte[] identity = ByteBuffer.allocate(identityBytes)
+                .putLong(ProcessHandle.current().pid())
+                .put(name, 0, Math.min(name.length, hostBytes - 1)).array();
+        byte[] identities = new byte[identityBytes * size];
+        MPI.COMM_WORLD.Gather(identity, 0, identityBytes, MPI.BYTE, identities, 0, identityBytes, MPI.BYTE, ROOT);
+        List<String> deployment = new ArrayList<>();
+        deployment.add("rank,hostname,pid");
+        if (rank == ROOT) {
+            for (int r = 0; r < size; r++) {
+                int offset = r * identityBytes;
+                long pid = ByteBuffer.wrap(identities, offset, Long.BYTES).getLong();
+                String hostname = new String(identities, offset + Long.BYTES, hostBytes, StandardCharsets.UTF_8)
+                        .replace("\u0000", "").replaceAll("[^a-zA-Z0-9._-]", "_");
+                deployment.add(r + "," + hostname + "," + pid);
+            }
         }
         rawRows.add("run,ranks,records,mpi_ns,baseline_ns,max_rank_compute_ns,non_compute_residual_ns,payload_bytes,security_sha256,results_match");
         rankRows.add("run,rank,records,tasks,compute_ns,payload_bytes,p2p_call_ns");
