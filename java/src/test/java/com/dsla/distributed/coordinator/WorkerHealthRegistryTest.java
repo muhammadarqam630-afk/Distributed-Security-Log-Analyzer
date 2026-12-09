@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,6 +33,30 @@ class WorkerHealthRegistryTest {
         assertEquals(WorkerHealthRegistry.State.HEALTHY, registry.snapshot().get(0).state());
         assertTrue(registry.startTask(registration));
         registry.finishTask(registration);
+    }
+
+    @Test
+    void leasesAvoidBusyAndPreviouslyAttemptedWorkersUntilAHealthyFallbackIsNeeded() throws Exception {
+        var registry = new WorkerHealthRegistry(new ManualClock(), TIMEOUT);
+        var backup = WorkerEndpoint.parse("backup@127.0.0.1:5002");
+        registry.register(WORKER);
+        var backupRegistration = registry.register(backup);
+        try (var preferred = registry.awaitLease(Set.of(WORKER.workerId()), Duration.ZERO).orElseThrow()) {
+            assertEquals(backup, preferred.endpoint());
+            try (var fallback = registry.awaitLease(Set.of(WORKER.workerId()), Duration.ZERO).orElseThrow()) {
+                assertEquals(WORKER, fallback.endpoint());
+                assertTrue(registry.awaitLease(Set.of(), Duration.ZERO).isEmpty());
+                preferred.markUnavailable();
+            }
+        }
+        try (var next = registry.awaitLease(Set.of(), Duration.ZERO).orElseThrow()) {
+            assertEquals(WORKER, next.endpoint());
+            assertTrue(registry.awaitLease(Set.of(), Duration.ZERO).isEmpty());
+            assertTrue(registry.heartbeat(backupRegistration));
+            try (var recovered = registry.awaitLease(Set.of(), Duration.ZERO).orElseThrow()) {
+                assertEquals(backup, recovered.endpoint());
+            }
+        }
     }
 
     @Test
