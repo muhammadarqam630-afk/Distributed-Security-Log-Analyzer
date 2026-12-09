@@ -20,14 +20,14 @@ final class FailureRecoveryRule {
         int maximum = 0;
 
         for (Attempt attempt : attempts) {
-            if (!attempt.successful()) {
-                failures.addLast(attempt.timestamp());
-                continue;
-            }
-
             while (!failures.isEmpty()
                     && Duration.between(failures.getFirst(), attempt.timestamp()).compareTo(window) > 0) {
                 failures.removeFirst();
+            }
+
+            if (!attempt.successful()) {
+                failures.addLast(attempt.timestamp());
+                continue;
             }
 
             maximum = Math.max(maximum, failures.size());
