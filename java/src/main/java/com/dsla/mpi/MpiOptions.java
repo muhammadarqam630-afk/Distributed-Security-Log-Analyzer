@@ -9,13 +9,15 @@ public record MpiOptions(Path dataset,Path output,int chunk,int threshold,int wa
         if(weights==null||weights.isBlank()) throw new IllegalArgumentException("Missing rank weights");
     }
     public static MpiOptions parse(String[] args){
-        if(args.length!=7)throw new IllegalArgumentException("Usage: dataset output chunk threshold warmups runs weights(equal or comma-separated)");
+        if(args.length!=7)throw new IllegalArgumentException("Usage: dataset output chunk threshold warmups runs weights(equal, adaptive, or comma-separated)");
         return new MpiOptions(Path.of(args[0]),Path.of(args[1]),Integer.parseInt(args[2]),Integer.parseInt(args[3]),Integer.parseInt(args[4]),Integer.parseInt(args[5]),args[6]);
     }
+    public boolean adaptive() { return weights.equalsIgnoreCase("adaptive"); }
+
     public double[] capacities(int size){
         if(size<1)throw new IllegalArgumentException("Invalid rank count");
         double[] result=new double[size];
-        if(weights.equalsIgnoreCase("equal")){Arrays.fill(result,1);return result;}
+        if(weights.equalsIgnoreCase("equal") || adaptive()){Arrays.fill(result,1);return result;}
         String[] parts=weights.split(",",-1);if(parts.length!=size)throw new IllegalArgumentException("One weight per rank required");
         for(int i=0;i<size;i++){result[i]=Double.parseDouble(parts[i]);if(!Double.isFinite(result[i])||result[i]<=0)throw new IllegalArgumentException("Invalid weight");}
         return result;

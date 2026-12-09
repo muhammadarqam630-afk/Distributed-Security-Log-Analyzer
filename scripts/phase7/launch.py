@@ -19,7 +19,7 @@ def main():
         p.error('Startup delay is only for niodev')
     if os.name!='nt':p.error('This launcher targets Windows MPJ Express; use native mpjrun directly elsewhere.')
     if not 1<=a.ranks<=64 or not 1<=a.chunk<=4096 or a.threshold<1 or not 0<=a.warmups<=100 or not 1<=a.runs<=100 or a.timeout<1:p.error('Invalid numeric arguments')
-    if a.weights!='equal':
+    if a.weights.lower() not in ('equal', 'adaptive'):
         try: w=[float(x) for x in a.weights.split(',')]
         except ValueError:p.error('Invalid weights')
         if len(w)!=a.ranks or any(not math.isfinite(x) or x<=0 for x in w):p.error('Invalid weights')
