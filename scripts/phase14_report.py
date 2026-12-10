@@ -35,7 +35,21 @@ def bars(rows, label, value, unit):
     ) + "</ul>"
 
 
-def render(sweep):
+def workload_table(rows):
+    groups = {}
+    for row in rows:
+        key = (int(row["requested_parallelism"]), row["mode"], row["measurement"])
+        workers = groups.setdefault(key, {})
+        records = int(row["records"])
+        if records < 0 or row["worker"] in workers:
+            raise ValueError("Invalid worker distribution")
+        workers[row["worker"]] = records
+    return table(("Requested", "Mode", "Measurement", "Listed workers", "Total records", "Min", "Max"),
+                 ((*key, len(counts), sum(counts), min(counts), max(counts))
+                  for key, workers in sorted(groups.items()) for counts in [list(workers.values())]))
+
+
+def render(sweep, workload=None):
     if any(row["security_equivalence"] != "PASS" for row in sweep):
         raise ValueError("Sweep contains unverified security results")
     columns = ("requested_parallelism", "mode", "workers", "median_ms", "speedup",
@@ -50,6 +64,9 @@ def render(sweep):
     label = lambda row: f"{row['mode']}, {row['requested_parallelism']} requested"
     elapsed = bars(parallel, label, "median_ms", "ms")
     speedup = bars(parallel, label, "speedup", "×")
+    workload_section = "" if workload is None else (
+        "<h2>Worker distribution</h2><p>Static assignments and observed worker counts "
+        "are reported separately by measurement type.</p>" + workload_table(workload))
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><title>DSLA parallel evaluation</title>
 <style>
@@ -66,6 +83,7 @@ Timing scope: parsed records through completed global detection.</p>
 {elapsed}
 <h2>Speedup against sequential</h2>
 {speedup}
+{workload_section}
 </html>
 """
 
@@ -74,5 +92,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sweep", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--workload", type=Path)
     args = parser.parse_args()
-    args.output.write_text(render(read_csv(args.sweep)), encoding="utf-8")
+    workload = read_csv(args.workload) if args.workload else None
+    args.output.write_text(render(read_csv(args.sweep), workload), encoding="utf-8")
