@@ -1,5 +1,6 @@
 package com.dsla.app;
 
+import com.dsla.detection.DetectionWindows;
 import com.dsla.streaming.LogMonitor;
 import com.dsla.streaming.MonitorConfiguration;
 
@@ -8,13 +9,15 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 final class MonitoringCli {
     static final String USAGE = "monitor PATH [--threshold N] [--window-seconds N] "
-            + "[--queue N] [--retained N] [--poll-ms N] [--run-seconds N]";
+            + "[--queue N] [--retained N] [--poll-ms N] [--run-seconds N] [--start beginning|end] "
+            + "[--recovery-seconds N] [--spray-seconds N] [--distributed-seconds N]";
 
     record Options(MonitorConfiguration config, int runSeconds) {}
 
@@ -25,13 +28,21 @@ final class MonitoringCli {
         var path = Path.of(args[1]);
         var defaults = MonitorConfiguration.defaults(path);
         Map<String, Integer> values = new HashMap<>();
+        MonitorConfiguration.StartPosition start = null;
         for (int i = 2; i < args.length; i += 2) {
             String name = args[i];
             switch (name) {
-                case "--threshold", "--window-seconds", "--queue", "--retained", "--poll-ms", "--run-seconds" -> {
+                case "--threshold", "--window-seconds", "--queue", "--retained", "--poll-ms",
+                        "--run-seconds", "--recovery-seconds", "--spray-seconds", "--distributed-seconds" -> {
                     if (values.putIfAbsent(name, Integer.parseInt(args[i + 1])) != null) {
                         throw new IllegalArgumentException("Duplicate option " + name);
                     }
+                }
+                case "--start" -> {
+                    if (start != null) {
+                        throw new IllegalArgumentException("Duplicate option " + name);
+                    }
+                    start = MonitorConfiguration.StartPosition.valueOf(args[i + 1].toUpperCase(Locale.ROOT));
                 }
                 default -> throw new IllegalArgumentException("Unknown option " + name);
             }
@@ -40,12 +51,18 @@ final class MonitoringCli {
         if (values.containsKey("--run-seconds") && runSeconds < 1) {
             throw new IllegalArgumentException("Run duration must be positive");
         }
+        int window = values.getOrDefault("--window-seconds", (int) defaults.window().toSeconds());
+        var windows = new DetectionWindows(
+                Duration.ofSeconds(values.getOrDefault("--recovery-seconds", window)),
+                Duration.ofSeconds(values.getOrDefault("--spray-seconds", window)),
+                Duration.ofSeconds(values.getOrDefault("--distributed-seconds", window)));
         var config = new MonitorConfiguration(path,
                 values.getOrDefault("--threshold", defaults.threshold()),
-                Duration.ofSeconds(values.getOrDefault("--window-seconds", (int) defaults.window().toSeconds())),
+                Duration.ofSeconds(window),
                 values.getOrDefault("--retained", defaults.retainedEvents()),
                 values.getOrDefault("--queue", defaults.queueCapacity()),
-                Duration.ofMillis(values.getOrDefault("--poll-ms", (int) defaults.pollInterval().toMillis())));
+                Duration.ofMillis(values.getOrDefault("--poll-ms", (int) defaults.pollInterval().toMillis())),
+                windows, start == null ? defaults.startPosition() : start);
         return new Options(config, runSeconds);
     }
 

@@ -1,5 +1,6 @@
 package com.dsla.app;
 
+import com.dsla.streaming.MonitorConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -8,6 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,5 +42,16 @@ class MonitoringCliTest {
         }
         assertTrue(bytes.toString().contains("BRUTE_FORCE_BURST"));
         assertTrue(bytes.toString().contains("failed=2"));
+    }
+
+    @Test
+    void supportsTailModeAndIndependentWindowOverrides() {
+        var options = MonitoringCli.parse(new String[]{"monitor", "auth.csv",
+                "--start", "end", "--window-seconds", "45", "--spray-seconds", "12"});
+        assertEquals(MonitorConfiguration.StartPosition.END, options.config().startPosition());
+        assertEquals(Duration.ofSeconds(45), options.config().correlationWindows().recovery());
+        assertEquals(Duration.ofSeconds(12), options.config().correlationWindows().passwordSpray());
+        assertThrows(IllegalArgumentException.class, () -> MonitoringCli.parse(
+                new String[]{"monitor", "auth.csv", "--start", "middle"}));
     }
 }
