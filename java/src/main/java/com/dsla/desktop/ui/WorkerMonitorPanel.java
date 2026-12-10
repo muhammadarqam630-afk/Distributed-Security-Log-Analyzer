@@ -4,6 +4,8 @@ import com.dsla.desktop.backend.WorkerSnapshot;
 import com.dsla.distributed.coordinator.WorkerHealthRegistry.State;
 
 import javax.swing.JLabel;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JTable;
@@ -27,6 +29,9 @@ final class WorkerMonitorPanel extends JPanel {
     private final JLabel reliability = Theme.label("", 13, false, Theme.MUTED);
     private final JLabel notification = Theme.label("", 13, true, Theme.GOLD);
     private final Map<String, State> previousStates = new HashMap<>();
+    private final JCheckBox autoRefresh = new JCheckBox("Auto-refresh", true);
+    private final JButton refresh = Theme.button("Refresh now", false);
+    private WorkerSnapshot latest;
 
     WorkerMonitorPanel() {
         super(new BorderLayout(0, 10));
@@ -42,7 +47,12 @@ final class WorkerMonitorPanel extends JPanel {
         header.add(reliability, BorderLayout.SOUTH);
         add(header, BorderLayout.NORTH);
         add(Theme.scroll(table), BorderLayout.CENTER);
-        add(notification, BorderLayout.SOUTH);
+        add(Theme.flow(autoRefresh, refresh, notification), BorderLayout.SOUTH);
+        refresh.setEnabled(false);
+        refresh.addActionListener(event -> renderLatest());
+        autoRefresh.addActionListener(event -> {
+            if (autoRefresh.isSelected()) renderLatest();
+        });
     }
 
     void reset() {
@@ -53,9 +63,19 @@ final class WorkerMonitorPanel extends JPanel {
         reliability.setText("");
         notification.setText("");
         previousStates.clear();
+        latest = null;
+        refresh.setEnabled(false);
     }
 
     void update(WorkerSnapshot snapshot) {
+        latest = snapshot;
+        refresh.setEnabled(true);
+        if (autoRefresh.isSelected()) renderLatest();
+    }
+
+    private void renderLatest() {
+        if (latest == null) return;
+        WorkerSnapshot snapshot = latest;
         var current = new HashMap<String, State>();
         for (var worker : snapshot.workers()) {
             current.put(worker.id(), worker.state());
