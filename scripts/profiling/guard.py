@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import json
 import math
 import sys
 from pathlib import Path
@@ -10,6 +11,16 @@ from report import KEY, table
 
 
 METRICS = ("wall_median_ns", "max_sampled_heap_bytes")
+RUNTIME = ("environment", "java", "os", "architecture", "logical_processors", "jvm",
+           "sample_ms", "warmups", "trials")
+
+
+def require_comparable_runtime(baseline, candidate):
+    left, right = [json.loads(path.with_name("environment.json").read_text(encoding="utf-8"))
+                   for path in (baseline, candidate)]
+    for field in RUNTIME:
+        if left[field] != right[field]:
+            raise ValueError(f"Benchmark runtime mismatch: {field}")
 
 
 def indexed(path):
@@ -45,6 +56,7 @@ def main():
     if not all(math.isfinite(value) and value >= 0 for value in (args.wall_percent, args.heap_percent)):
         parser.error("Regression limits must be finite and nonnegative")
     try:
+        require_comparable_runtime(args.baseline, args.candidate)
         baseline = indexed(args.baseline)
         candidate = indexed(args.candidate)
         rows = list(compare(baseline, candidate, args.wall_percent, args.heap_percent))
