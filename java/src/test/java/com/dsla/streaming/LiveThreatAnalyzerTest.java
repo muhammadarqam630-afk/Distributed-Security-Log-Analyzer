@@ -1,11 +1,13 @@
 package com.dsla.streaming;
 
 import com.dsla.detection.DetectionWindows;
+import com.dsla.detection.LoginHours;
 import com.dsla.parser.AuthenticationLogDecoder.Attempt;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.concurrent.Executors;
 
@@ -92,6 +94,17 @@ class LiveThreatAnalyzerTest {
                 .alerts().isEmpty());
         var result = detector.accept(new Attempt(START.plusSeconds(6), "192.0.2.2", "alice", "FAILED"));
         assertEquals("DISTRIBUTED_BRUTE_FORCE", result.alerts().get(0).getRule());
+    }
+
+    @Test
+    void supportsOvernightLoginHoursAndEmitsOnlyForSuccess() {
+        var window = Duration.ofMinutes(1);
+        var hours = new LoginHours(LocalTime.of(22, 0), LocalTime.of(6, 0));
+        var detector = new LiveThreatAnalyzer(2, window, 20, DetectionWindows.uniform(window), hours);
+        assertTrue(detector.accept(new Attempt(START, "ip", "alice", "SUCCESS")).alerts().isEmpty());
+        assertTrue(detector.accept(new Attempt(START.plusHours(6), "ip", "alice", "FAILED")).alerts().isEmpty());
+        var alerts = detector.accept(new Attempt(START.plusHours(6), "ip", "alice", "SUCCESS")).alerts();
+        assertEquals("UNUSUAL_LOGIN_TIME", alerts.get(0).getRule());
     }
 
     private static Attempt failure(int second) {

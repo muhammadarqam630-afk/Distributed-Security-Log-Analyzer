@@ -2,6 +2,7 @@ package com.dsla.streaming;
 
 import com.dsla.detection.AlertRisk;
 import com.dsla.detection.DetectionWindows;
+import com.dsla.detection.LoginHours;
 import com.dsla.model.SecurityAlert;
 import com.dsla.parser.AuthenticationLogDecoder.Attempt;
 
@@ -32,6 +33,7 @@ final class LiveThreatAnalyzer {
     private final SlidingIndex<AccountSource, Boolean> recovery;
     private final DistinctFailureDetector spray;
     private final DistinctFailureDetector distributed;
+    private final LoginHours loginHours;
     private LocalDateTime latest;
 
     LiveThreatAnalyzer(int threshold, Duration window, int capacity) {
@@ -39,10 +41,16 @@ final class LiveThreatAnalyzer {
     }
 
     LiveThreatAnalyzer(int threshold, Duration window, int capacity, DetectionWindows windows) {
+        this(threshold, window, capacity, windows, null);
+    }
+
+    LiveThreatAnalyzer(int threshold, Duration window, int capacity, DetectionWindows windows,
+                       LoginHours loginHours) {
         if (threshold < 1 || threshold > capacity) {
             throw new IllegalArgumentException("Threshold must be within window capacity");
         }
         this.threshold = threshold;
+        this.loginHours = loginHours;
         failures = new SlidingIndex<>(window, capacity);
         recovery = new SlidingIndex<>(windows.recovery(), capacity);
         spray = new DistinctFailureDetector(windows.passwordSpray(), capacity, threshold, Attempt::ip, Attempt::username,
@@ -84,6 +92,7 @@ final class LiveThreatAnalyzer {
             addAlert(alerts, account.join().get(accepted));
             addAlert(alerts, source.join().get(accepted));
             addAlert(alerts, target.join().get(accepted));
+            addAlert(alerts, checkLoginTime(ordered.get(accepted)));
             results.add(new Result(alerts, false));
             accepted++;
         }
@@ -124,6 +133,15 @@ final class LiveThreatAnalyzer {
             }
         }
         return null;
+    }
+
+    private SecurityAlert checkLoginTime(Attempt event) {
+        if (loginHours == null || !"SUCCESS".equals(event.status())
+                || loginHours.contains(event.timestamp().toLocalTime())) {
+            return null;
+        }
+        return AlertRisk.alert(AlertRisk.Signal.UNUSUAL_LOGIN_TIME, event.username(), 0, 1, 1,
+                "Successful login outside configured login hours");
     }
 
     long capacityEvictions() {

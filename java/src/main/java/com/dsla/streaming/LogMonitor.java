@@ -100,7 +100,7 @@ public final class LogMonitor implements AutoCloseable {
 
     private void analyze() {
         var detector = new LiveThreatAnalyzer(config.threshold(), config.window(), config.retainedEvents(),
-                config.correlationWindows());
+                config.correlationWindows(), config.loginHours());
         var statistics = new LiveStatistics(config.window(), config.retainedEvents());
         var rules = Executors.newFixedThreadPool(3);
         var batch = new ArrayList<StreamingCsvDecoder.Record>(MAX_BATCH);

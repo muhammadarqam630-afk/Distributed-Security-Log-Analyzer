@@ -1,6 +1,7 @@
 package com.dsla.streaming;
 
 import com.dsla.detection.DetectionWindows;
+import com.dsla.detection.LoginHours;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -8,8 +9,16 @@ import java.util.Objects;
 
 public record MonitorConfiguration(Path path, int threshold, Duration window,
                                    int retainedEvents, int queueCapacity, Duration pollInterval,
-                                   DetectionWindows correlationWindows, StartPosition startPosition) {
+                                   DetectionWindows correlationWindows, StartPosition startPosition,
+                                   LoginHours loginHours) {
     public enum StartPosition { BEGINNING, END }
+
+    public MonitorConfiguration(Path path, int threshold, Duration window,
+                                int retainedEvents, int queueCapacity, Duration pollInterval,
+                                DetectionWindows correlationWindows, StartPosition startPosition) {
+        this(path, threshold, window, retainedEvents, queueCapacity, pollInterval, correlationWindows,
+                startPosition, null);
+    }
 
     public MonitorConfiguration(Path path, int threshold, Duration window,
                                 int retainedEvents, int queueCapacity, Duration pollInterval,
