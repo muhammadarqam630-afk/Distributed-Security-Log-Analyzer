@@ -1,0 +1,26 @@
+package com.dsla.streaming;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Objects;
+
+public record MonitorConfiguration(Path path, int threshold, Duration window,
+                                   int retainedEvents, int queueCapacity, Duration pollInterval) {
+    public MonitorConfiguration {
+        Objects.requireNonNull(path, "Log path");
+        Objects.requireNonNull(window, "Window");
+        Objects.requireNonNull(pollInterval, "Poll interval");
+        if (threshold < 1 || retainedEvents < threshold || retainedEvents > 1_000_000
+                || queueCapacity < 1 || queueCapacity > 65_536
+                || window.isNegative() || window.isZero()
+                || pollInterval.compareTo(Duration.ofMillis(1)) < 0
+                || pollInterval.compareTo(Duration.ofSeconds(10)) > 0) {
+            throw new IllegalArgumentException("Invalid monitor window, threshold, queue, or poll interval");
+        }
+    }
+
+    public static MonitorConfiguration defaults(Path path) {
+        return new MonitorConfiguration(path, 5, Duration.ofSeconds(60), 100_000,
+                1024, Duration.ofMillis(100));
+    }
+}
