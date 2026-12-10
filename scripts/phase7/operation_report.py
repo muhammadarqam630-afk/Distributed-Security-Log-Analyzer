@@ -1,0 +1,120 @@
+"""Summarize local MPJ operation samples and archived DSLA scaling evidence."""
+
+import argparse
+import csv
+from collections import defaultdict
+from html import escape
+from pathlib import Path
+from statistics import median
+
+
+def read_rows(path):
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.DictReader(source))
+    if not rows:
+        raise ValueError(f"Empty measurement file: {path}")
+    return rows
+
+
+def operation_medians(rows):
+    trials = defaultdict(dict)
+    for row in rows:
+        ranks, rank, count, run, elapsed = (
+            int(row[key]) for key in ("ranks", "rank", "elements", "run", "elapsed_ns")
+        )
+        key = (row["operation"], ranks, count, run)
+        if not 0 <= rank < ranks or min(count, run) < 1 or elapsed < 0 or rank in trials[key]:
+            raise ValueError(f"Invalid timing row: {key}")
+        trials[key][rank] = elapsed
+    groups = defaultdict(list)
+    for (operation, ranks, count, _), times in trials.items():
+        if len(times) != ranks:
+            raise ValueError(f"Missing ranks for {operation}, {ranks} ranks, {count} elements")
+        groups[operation, ranks, count].append(max(times.values()))
+    return [(operation, ranks, count, len(times), median(times) / 1000)
+            for (operation, ranks, count), times in sorted(groups.items())]
+
+
+def rank_medians(allocation, communication):
+    def key(row):
+        return tuple(row[field] for field in ("scaling", "ranks", "run", "rank"))
+
+    calls = {key(row): row for row in communication}
+    if len(calls) != len(communication) or len({key(row) for row in allocation}) != len(allocation):
+        raise ValueError("Duplicate rank trace")
+    if calls.keys() != {key(row) for row in allocation}:
+        raise ValueError("Allocation and communication traces describe different trials")
+    groups = defaultdict(list)
+    for row in allocation:
+        scope, ranks, _, rank = key(row)
+        call = calls[key(row)]
+        groups[scope, int(ranks), int(rank)].append((
+            int(row["records"]), int(row["compute_ns"]),
+            int(call["p2p_post_ns"]) + int(call["p2p_wait_ns"]),
+            int(call["scatter_and_reduce_ns"]),
+        ))
+    summary = []
+    for group, rows in sorted(groups.items()):
+        records, *timings = zip(*rows)
+        summary.append((*group, median(records), *(f"{median(v) / 1000:.2f}" for v in timings)))
+    return summary
+
+
+def table(headings, rows):
+    heading = "".join(f"<th scope='col'>{escape(label)}</th>" for label in headings)
+    body = "".join("<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in row) + "</tr>"
+                   for row in rows)
+    return f"<table><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def render(operations, archived):
+    summary = operation_medians(read_rows(operations))
+    operation_table = table(("Operation", "Ranks", "Ints per rank", "Trials", "Median slowest rank (µs)"),
+                            ((*row[:-1], f"{row[-1]:.2f}") for row in summary))
+    scaling = read_rows(archived / "scaling-summary.csv")
+    maximum = max(int(row["median_mpi_ns"]) for row in scaling)
+    charts = "".join(
+        f"<p>{escape(row['scaling'])}, {int(row['ranks'])} rank(s), "
+        f"{int(row['records']):,} records: <meter max='{maximum}' value='{int(row['median_mpi_ns'])}'></meter>"
+        f" {int(row['median_mpi_ns']) / 1_000_000:.3f} ms "
+        + (f"(speedup {float(row['speedup']):.3f}, efficiency {float(row['efficiency']):.3f})"
+           if row["speedup"] and row["efficiency"] else "")
+        + "</p>"
+        for row in scaling
+    )
+    workload = table(("Scaling", "Ranks", "Rank", "Median records", "Compute (µs)",
+                      "Point-to-point calls (µs)", "Scatter and reductions (µs)"),
+                     rank_medians(read_rows(archived / "allocations.csv"),
+                                  read_rows(archived / "communication.csv")))
+    return f"""<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>DSLA MPI benchmark report</title>
+<style>
+body {{ font: 16px system-ui; max-width: 65rem; padding: 0 1rem; margin: 2rem auto; }}
+table {{ border-collapse: collapse; }} th, td {{ border: 1px solid #bbb; padding: .4rem; }}
+th {{ background: #eaf1fa; }} meter {{ width: 10rem; }}
+</style>
+<h1>DSLA MPI benchmark report</h1>
+<h2>Local operation timings</h2>
+<p>MPJ Express multicore. The aggregation takes the slowest rank for each
+trial, then the median across trials. Payload checks and synchronization
+before each call are outside the timing interval.</p>
+{operation_table}
+<h2>Archived DSLA scaling</h2>
+<p>Arqam's local multicore measurements. Strong scaling fixes total records.
+Weak scaling fixes records per rank.</p>
+{charts}
+<h2>Rank workload and communication</h2>
+<p>Each row shows rank-local medians from the scaling trials. The compute and
+communication intervals can overlap across ranks.</p>
+{workload}
+</html>
+"""
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("operations", type=Path)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    args.output.write_text(render(args.operations, args.archive), encoding="utf-8")
