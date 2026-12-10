@@ -15,6 +15,8 @@ import com.dsla.model.LogEntry;
 import java.io.PrintStream;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -54,7 +56,7 @@ final class MonitoredWorkerRun {
             try {
                 result = analyzer.execute(input, invalid);
             } finally {
-                sampler.shutdownNow();
+                sampler.shutdown();
                 synchronized (sampleLock) {
                     publish(directory, health, heartbeat, analyzer, true, output);
                 }
@@ -69,7 +71,30 @@ final class MonitoredWorkerRun {
             var schedule = result.schedule();
             output.printf("Distributed tasks | completed=%d | failed attempts=%d | retries=%d | reassignments=%d%n",
                     result.taskCount(), schedule.failedAttempts(), schedule.retryAttempts(), schedule.reassignments());
+            output.printf(java.util.Locale.ROOT, "Distributed performance | scheduling ms=%.3f | peak exchanges=%d%n",
+                    schedule.elapsedMilliseconds(), schedule.peakConcurrentExchanges());
+            try {
+                writeAttempts(directory, schedule);
+            } catch (IOException unavailable) {
+                output.println("Could not export worker attempt evidence.");
+            }
             return result.securityResult();
+        }
+    }
+
+    private static void writeAttempts(Path directory, com.dsla.distributed.scheduler.ScheduleResult schedule)
+            throws IOException {
+        try (var writer = Files.newBufferedWriter(directory.resolve("worker-attempts.csv"), StandardOpenOption.CREATE_NEW)) {
+            writer.write("task_index,attempt,worker,previous_worker,outcome,elapsed_ns\n");
+            int previousTask = -1;
+            String previousWorker = "";
+            for (var attempt : schedule.attempts()) {
+                if (attempt.taskIndex() != previousTask) previousWorker = "";
+                writer.write(attempt.taskIndex() + "," + attempt.attemptNumber() + "," + attempt.workerId()
+                        + "," + previousWorker + "," + attempt.outcome() + "," + attempt.elapsedNanos() + "\n");
+                previousTask = attempt.taskIndex();
+                previousWorker = attempt.workerId();
+            }
         }
     }
 
