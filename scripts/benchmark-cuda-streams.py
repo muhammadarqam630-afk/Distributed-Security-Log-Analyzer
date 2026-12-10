@@ -4,8 +4,20 @@ import argparse
 import csv
 import math
 from pathlib import Path
+from statistics import median
 import subprocess
 from tempfile import TemporaryDirectory
+
+
+def summarize(measurements):
+    pairs = {}
+    for records, trial, streams, *timings in measurements:
+        pairs.setdefault(records, {}).setdefault(trial, {})[streams] = timings[-1]
+    for records, trials in pairs.items():
+        single = [pair[1] for pair in trials.values()]
+        dual = [pair[2] for pair in trials.values()]
+        yield [records, len(trials), median(single), median(dual),
+               median(one / two for one, two in zip(single, dual))]
 
 
 def measure(executable, dataset, records, streams):
@@ -21,7 +33,8 @@ def measure(executable, dataset, records, streams):
             or [int(value) for value in users.split()] != expected):
         raise ValueError(f"Unexpected result with {streams} streams")
     elapsed = [float(value) for value in timings.split()]
-    if len(elapsed) != 5 or not all(math.isfinite(value) and value >= 0 for value in elapsed):
+    if (len(elapsed) != 5 or not all(math.isfinite(value) and value >= 0 for value in elapsed)
+            or elapsed[-1] == 0):
         raise ValueError("Invalid CUDA timing")
     return elapsed
 
@@ -31,7 +44,8 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    if args.output.exists():
+    summary = args.output.with_suffix(".summary.csv")
+    if args.output.exists() or summary.exists():
         parser.error("Output already exists")
 
     executable = args.executable.resolve(strict=True)
@@ -54,7 +68,13 @@ def main():
         writer.writerow(["records", "trial", "streams", "upload_ms", "kernel_ms",
                          "download_ms", "initialization_ms", "native_ms"])
         writer.writerows(measurements)
+    with summary.open("x", newline="", encoding="utf-8") as output:
+        writer = csv.writer(output)
+        writer.writerow(["records", "pairs", "one_stream_median_ms", "two_stream_median_ms",
+                         "paired_median_one_over_two"])
+        writer.writerows(summarize(measurements))
 
 
 if __name__ == "__main__":
     main()
+
