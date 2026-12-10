@@ -20,5 +20,10 @@ speedup by the worker count, including the producer for producer-consumer.
 Timing begins after loading the CSV. Fork/Join reports estimated steals and
 leaf task counts. The other modes leave those metrics blank.
 
-These measurements describe one JVM and one synthetic workload. Heap use
-and per-worker workload distributions are still unmeasured.
+[Heap comparison](../results/phase-14/parallel-sweep-heap.csv) repeats the
+same sweep with JVM heap snapshots immediately before and after each
+timed execution. The CSV averages those snapshots across measured runs.
+The change can be negative when garbage collection runs during a sample.
+These process-wide snapshots include live data from the harness and cannot
+measure peak memory, allocation volume, or the memory of individual workers.
+Per-worker workload distributions remain unmeasured.
