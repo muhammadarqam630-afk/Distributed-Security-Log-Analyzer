@@ -64,6 +64,12 @@ def render(sweep, workload=None):
     label = lambda row: f"{row['mode']}, {row['requested_parallelism']} requested"
     elapsed = bars(parallel, label, "median_ms", "ms")
     speedup = bars(parallel, label, "speedup", "×")
+    heap = [row for row in sweep if row.get("mean_heap_after_bytes")]
+    heap_section = "" if not heap else (
+        "<h2>JVM heap after each run</h2>"
+        "<p>Mean observed process-wide heap snapshot. GC can affect the observed values. "
+        "These samples do not measure peak heap or allocation volume.</p>"
+        + bars(heap, label, "mean_heap_after_bytes", "bytes"))
     workload_section = "" if workload is None else (
         "<h2>Worker distribution</h2><p>Static assignments and observed worker counts "
         "are reported separately by measurement type.</p>" + workload_table(workload))
@@ -83,6 +89,7 @@ Timing scope: parsed records through completed global detection.</p>
 {elapsed}
 <h2>Speedup against sequential</h2>
 {speedup}
+{heap_section}
 {workload_section}
 </html>
 """
