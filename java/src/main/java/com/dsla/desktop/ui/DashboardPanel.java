@@ -8,7 +8,8 @@ import java.util.List;
 final class DashboardPanel extends JPanel {
     private final JLabel total=value(),success=value(),failed=value(),alerts=value(),source=Theme.label("No analysis loaded",14,true,Theme.MUTED),detail=Theme.label("Choose a CSV file and run an engine to view verified security findings.",13,false,Theme.MUTED);
     private final ChartPanel logins=new ChartPanel(),rules=new ChartPanel();
-    private final JComboBox<String> threatGrouping = new JComboBox<>(new String[]{"Detection rule", "Severity"});
+    private final JComboBox<String> threatGrouping = new JComboBox<>(
+            new String[]{"Detection rule", "Severity", "Scored detection rules"});
     private ReportSnapshot lastSnapshot;
     DashboardPanel(Runnable newAnalysis){super(new BorderLayout(0,16));setOpaque(false);
         JPanel tiles=Theme.panel(new GridLayout(1,4,12,0));tiles.add(tile("TOTAL RECORDS",total,Theme.CYAN));tiles.add(tile("SUCCESSFUL LOGINS",success,Theme.GREEN));tiles.add(tile("FAILED LOGINS",failed,Theme.RED));tiles.add(tile("SECURITY ALERTS",alerts,Theme.GOLD));
@@ -35,6 +36,10 @@ final class DashboardPanel extends JPanel {
         Map<String, Long> groups = new TreeMap<>();
         if (bySeverity) {
             for (var alert : lastSnapshot.alerts()) groups.merge(alert.severity(), 1L, Long::sum);
+        } else if (threatGrouping.getSelectedIndex() == 2) {
+            for (var alert : lastSnapshot.alerts()) {
+                if (alert.riskScore().isPresent()) groups.merge(alert.rule(), 1L, Long::sum);
+            }
         } else {
             groups.putAll(lastSnapshot.rules());
         }
@@ -46,7 +51,8 @@ final class DashboardPanel extends JPanel {
                     : ruleColors[colorIndex++ % ruleColors.length];
             bars.add(new ChartPanel.Bar(group.getKey(), group.getValue(), color, fmt(group.getValue())));
         }
-        rules.setBars(bars, "No alerts detected by the configured rules.");
+        rules.setBars(bars, threatGrouping.getSelectedIndex() == 2
+                ? "No scored detections in this run." : "No alerts detected by the configured rules.");
     }
     private static Color severityColor(String severity) {
         return switch (severity) {
