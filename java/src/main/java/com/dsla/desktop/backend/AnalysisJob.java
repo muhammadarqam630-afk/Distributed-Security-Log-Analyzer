@@ -79,10 +79,27 @@ public final class AnalysisJob {
     private static AnalysisResult externalWorkers(RunRequest request, List<LogEntry> logs, int invalid, Path directory)
             throws Exception {
         var endpoints = LocalWorkers.read(request.workerFile());
-        var tls = com.dsla.distributed.security.TlsSettings.loadEnvironment();
+        com.dsla.distributed.security.TlsTransport tls;
+        try {
+            tls = com.dsla.distributed.security.TlsSettings.loadEnvironment();
+        } catch (IllegalArgumentException | IOException invalidTls) {
+            throw new IOException("Secure worker configuration is invalid. Check the identity and trust files.");
+        }
         if (tls == null) return distributed(request, logs, invalid, endpoints);
-        var client = com.dsla.distributed.coordinator.WorkerClient.secure(3000, 10000, 15000, tls);
-        return MonitoredWorkerRun.execute(request, logs, invalid, endpoints, directory, System.out, client);
+        var audit = new com.dsla.distributed.security.SecurityAudit("desktop");
+        audit.record(com.dsla.distributed.security.SecurityAudit.Event.TLS_JOB_STARTED);
+        try {
+            var client = com.dsla.distributed.coordinator.WorkerClient.secure(3000, 10000, 15000, tls);
+            var result = MonitoredWorkerRun.execute(request, logs, invalid, endpoints, directory, System.out, client);
+            audit.record(com.dsla.distributed.security.SecurityAudit.Event.TLS_JOB_COMPLETED);
+            return result;
+        } catch (InterruptedException interrupted) {
+            audit.record(com.dsla.distributed.security.SecurityAudit.Event.TLS_JOB_FAILED);
+            throw interrupted;
+        } catch (Exception failed) {
+            audit.record(com.dsla.distributed.security.SecurityAudit.Event.TLS_JOB_FAILED);
+            throw new IOException("Authenticated worker analysis failed. Check worker availability and certificate identity.");
+        }
     }
     private static AnalysisResult distributed(RunRequest r,List<LogEntry> logs,int invalid,List<Worker> workers)throws Exception{
         double[] weights=new double[workers.size()];Arrays.fill(weights,1);
