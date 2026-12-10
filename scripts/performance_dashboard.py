@@ -69,6 +69,7 @@ th {{ background: #eaf2fb; }} meter {{ width: 12rem; }}
 {engine_chart(rows, "Speedup versus sequential", "speedup", "×")}
 <p>Efficiency divides speedup by configured units. Units can be threads, ranks, workers or a GPU.</p>
 {engine_chart(rows, "Efficiency per configured unit", "efficiency", "ratio")}
+{engine_chart(rows, "Throughput by engine", "records_per_second", "records/s")}
 </html>
 """
 
