@@ -71,6 +71,17 @@ def table(headers, rows):
     return f"<table><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table>"
 
 
+def stream_deltas(rows):
+    pairs = defaultdict(dict)
+    for row in rows:
+        pairs[int(row["records"]), int(row["trial"])][int(row["streams"])] = measurement(row, "native_ms")
+    grouped = defaultdict(list)
+    for (records, _), pair in pairs.items():
+        grouped[records].append(pair[1] - pair[2])
+    return [(records, len(deltas), sum(delta > 0 for delta in deltas), f"{median(deltas):.4f}")
+            for records, deltas in sorted(grouped.items())]
+
+
 def matched_gpu_runs(rows, environment):
     runs = defaultdict(dict)
     for row in rows:
@@ -93,7 +104,8 @@ def matched_gpu_runs(rows, environment):
 
 
 def generate(evidence, profiling=None):
-    streams = paired_stream_medians(read_rows(evidence / "stream-comparison/trials.csv"))
+    stream_trials = read_rows(evidence / "stream-comparison/trials.csv")
+    streams = paired_stream_medians(stream_trials)
     blocks = []
     for row in read_rows(evidence / "block-tuning/median.csv"):
         blocks.append((
@@ -158,6 +170,9 @@ Device inventory: {escape(environment["gpu"])}.</p>
 <p>CUDA event times are accumulated across chunks. Stages can overlap.
 Native process time includes host-side work.</p>
 {stream_table}
+<h3>Paired native wall-time differences</h3>
+<p>Positive differences favor two streams. Each difference uses both variants of the same trial.</p>
+{table(("Records", "Pairs", "Two streams faster", "Median difference (ms)"), stream_deltas(stream_trials))}
 <h3>Median kernel event time</h3>
 {kernel_chart}
 <h2>Block size and CPU comparison</h2>
