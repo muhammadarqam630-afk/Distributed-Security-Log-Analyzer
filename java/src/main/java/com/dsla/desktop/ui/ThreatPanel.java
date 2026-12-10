@@ -74,6 +74,11 @@ final class ThreatPanel extends JPanel {
         views.setSelectedIndex(0);
     }
 
+    int smokeShowScoredAlerts() {
+        if (!scoredOnly.isSelected()) scoredOnly.doClick();
+        return table.getRowCount();
+    }
+
     private void showSelectedFinding() {
         int selected = table.getSelectedRow();
         if (selected < 0) {

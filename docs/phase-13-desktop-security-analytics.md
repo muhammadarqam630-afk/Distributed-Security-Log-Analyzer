@@ -5,11 +5,17 @@ In **Log analysis**, select an authentication CSV and choose
 run the analysis. Desktop advanced mode uses 60-second detection windows
 and expected login hours from 09:00 to 17:00 in the input's log time.
 
-The dashboard groups security findings by detection rule or severity.
+The dashboard groups security findings by detection rule, severity or
+scored detection rule. Hover over a bar to read its full label and count.
 In **Threat detection**, combine search, severity and detection-rule
-filters, or sort by numeric risk score. Select an alert to read its
-details. The account and IP tabs group emitted alerts by target.
-An alert can contribute to both tabs.
+filters, or use **Scored alerts only** to focus on the advanced rules.
+**Clear filters** restores the full report. Select an alert to read its
+details and the explanation of its attack pattern.
+
+The account and IP tabs group emitted alerts by target and show the highest
+score observed for each target. Select a row and use **Search alerts for
+selected target** to investigate matching findings. An alert can contribute
+to both tabs. Counts are counts of alerts and can include overlapping rules.
 
 Risk ranges follow the backend's severity thresholds. Scores of 85–100
 are critical, 60–84 are high, 30–59 are medium, and 0–29 are low.

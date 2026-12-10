@@ -72,6 +72,10 @@ public final class DesktopFrame extends JFrame {
         form.threshold.setValue(threshold);
         smokeClickAnalysis(engine);
     }
+    int smokeShowScoredAlerts() {
+        navigate("Threat detection");
+        return threats.smokeShowScoredAlerts();
+    }
     void smokeClickBenchmark(){benchmark.engines.setSelectedIndices(new int[]{0,1});benchmark.warmups.setValue(1);benchmark.runs.setValue(2);navigate("Benchmarks");benchmark.run.doClick();}
     String visibleReport(){return report.getText();}
 }

@@ -52,7 +52,9 @@ public final class DesktopUiCheck {
             if (!scored.equals(expected)) throw new AssertionError("Unexpected scored rules: " + scored);
         });
         capture(screenshots, "01-advanced-dashboard.png");
-        SwingUtilities.invokeAndWait(() -> frame.navigate("Threat detection"));
+        SwingUtilities.invokeAndWait(() -> {
+            if (frame.smokeShowScoredAlerts() != 4) throw new AssertionError("Expected four visible scored alerts");
+        });
         capture(screenshots, "02-advanced-threats.png");
         if (error.get() != null) throw new AssertionError(error.get());
         var snapshot = frame.latestResult().snapshot();
