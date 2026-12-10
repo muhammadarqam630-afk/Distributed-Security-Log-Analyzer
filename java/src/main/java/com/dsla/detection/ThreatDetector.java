@@ -185,9 +185,7 @@ public class ThreatDetector {
 
     private void addScoredAlert(Consumer<SecurityAlert> alerts, AlertRisk.Signal signal, String target, int failures,
                                 int observations, int threshold, String description) {
-        int score = AlertRisk.score(signal, observations, threshold);
-        alerts.accept(new SecurityAlert(signal.name(), target, failures,
-                AlertSeverity.forRiskScore(score).name(), description, score));
+        alerts.accept(AlertRisk.alert(signal, target, failures, observations, threshold, description));
     }
 
     public void recordInvalidLog() {
