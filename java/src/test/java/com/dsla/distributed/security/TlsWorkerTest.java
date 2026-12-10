@@ -1,0 +1,46 @@
+package com.dsla.distributed.security;
+
+import com.dsla.distributed.coordinator.WorkerClient;
+import com.dsla.distributed.model.DistributedTask;
+import com.dsla.distributed.model.NetworkLogRecord;
+import com.dsla.distributed.model.ProcessingMode;
+import com.dsla.distributed.model.WorkerEndpoint;
+import com.dsla.distributed.worker.WorkerServer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.net.InetAddress;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@Timeout(30)
+class TlsWorkerTest {
+    @TempDir Path directory;
+
+    @Test
+    void usesMutualTlsForHeartbeatsAndDistributedTasks() throws Exception {
+        var worker = TlsFixtures.identity(directory, "worker", "127.0.0.1", "serverAuth");
+        var coordinator = TlsFixtures.identity(directory, "coordinator", "127.0.0.1", "clientAuth");
+        var serverTls = new TlsTransport(worker.trusts(directory.resolve("worker-trust.p12"),
+                coordinator.certificate()));
+        var clientTls = new TlsTransport(coordinator.trusts(directory.resolve("coordinator-trust.p12"),
+                worker.certificate()));
+        try (var server = new WorkerServer("worker", InetAddress.getByName("127.0.0.1"),
+                0, 2, 4, 2, 3000, 8000, 1000, serverTls)) {
+            server.start();
+            var client = WorkerClient.secure(3000, 3000, 8000, clientTls);
+            var endpoint = new WorkerEndpoint("worker", "127.0.0.1", server.port());
+            client.probe(endpoint);
+            var task = new DistributedTask(UUID.randomUUID(), 0, ProcessingMode.SEQUENTIAL,
+                    1, 1, 5, List.of(NetworkLogRecord.of("2026-12-10 00:00:00",
+                    "192.0.2.1", "alice", "FAILED")));
+            var response = client.exchange(endpoint, task);
+            assertTrue(response.successful());
+            assertTrue(response.matchesTask(task));
+        }
+    }
+}
