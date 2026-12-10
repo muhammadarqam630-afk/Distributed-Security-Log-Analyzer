@@ -1,0 +1,6 @@
+DSLA_PHASE13_DESKTOP_PASS records=12 alerts=11 scored_rules=4
+DSLA_PHASE18_DESKTOP_PASS authentication_rows=3 streamed_alerts=2
+DSLA_DESKTOP_UI_PASS sample=112 alerts=9 benchmark_samples=4 screens=6
+DSLA_PHASE15_DESKTOP_PASS records=112 alerts=9
+DSLA_DESKTOP_OPTIONAL_PASS engine=MPI records=112 alerts=9
+Maven totals: tests=928 failures=0 errors=0 skipped=0
