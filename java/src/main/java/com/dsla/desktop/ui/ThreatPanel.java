@@ -11,6 +11,7 @@ import java.util.*;
 final class ThreatPanel extends JPanel {
     private static final String ALL_RULES = "All detection rules";
     private static final String ALL_SEVERITIES = "All severities";
+    private final JCheckBox scoredOnly = new JCheckBox("Scored alerts only");
     private final JComboBox<String> rule = new JComboBox<>(new String[]{ALL_RULES});
     private final DefaultTableModel model=new DefaultTableModel(new String[]{"Severity","Rule","Risk score","Details"},0){@Override public Class<?> getColumnClass(int column){return column==2?Integer.class:String.class;}@Override public boolean isCellEditable(int r,int c){return false;}};
     private final ThreatSummaryPanel summaries = new ThreatSummaryPanel();
@@ -24,9 +25,14 @@ final class ThreatPanel extends JPanel {
             search.setText("");
             severity.setSelectedItem(ALL_SEVERITIES);
             rule.setSelectedItem(ALL_RULES);
+            scoredOnly.setSelected(false);
+            filter();
             search.requestFocusInWindow();
         });
-        ((JPanel) getComponent(0)).add(clear);
+        JPanel controls = (JPanel) getComponent(0);
+        controls.add(scoredOnly);
+        controls.add(clear);
+        scoredOnly.addActionListener(event -> filter());
         table.getColumnModel().getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable source, Object value,
@@ -75,5 +81,26 @@ final class ThreatPanel extends JPanel {
         if (score == null) return "";
         return "\nRisk score: " + score + "/100 (" + AlertSeverity.forRiskScore(score) + ")";
     }
-    @SuppressWarnings("unchecked") private void filter(){if(!(table.getRowSorter() instanceof TableRowSorter<?>))return;var sorter=(TableRowSorter<DefaultTableModel>)table.getRowSorter();String q=search.getText().toLowerCase(Locale.ROOT);String level=(String)severity.getSelectedItem();String selectedRule=(String)rule.getSelectedItem();sorter.setRowFilter(new RowFilter<DefaultTableModel,Integer>(){@Override public boolean include(Entry<? extends DefaultTableModel,? extends Integer> e){if(level!=null&&!level.equals("All severities")&&!level.equals(e.getStringValue(0)))return false;if(selectedRule!=null&&!ALL_RULES.equals(selectedRule)&&!selectedRule.equals(e.getStringValue(1)))return false;for(int i=0;i<model.getColumnCount();i++)if(e.getStringValue(i).toLowerCase(Locale.ROOT).contains(q))return true;return false;}});count.setText(table.getRowCount()+" of "+model.getRowCount()+" alerts");}
+    @SuppressWarnings("unchecked")
+    private void filter() {
+        if (!(table.getRowSorter() instanceof TableRowSorter<?>)) return;
+        var sorter = (TableRowSorter<DefaultTableModel>) table.getRowSorter();
+        String query = search.getText().strip().toLowerCase(Locale.ROOT);
+        Object level = severity.getSelectedItem();
+        Object selectedRule = rule.getSelectedItem();
+        boolean requireScore = scoredOnly.isSelected();
+        sorter.setRowFilter(new RowFilter<DefaultTableModel, Integer>() {
+            @Override public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
+                if (requireScore && entry.getValue(2) == null) return false;
+                if (level != null && !ALL_SEVERITIES.equals(level) && !level.equals(entry.getStringValue(0))) return false;
+                if (selectedRule != null && !ALL_RULES.equals(selectedRule)
+                        && !selectedRule.equals(entry.getStringValue(1))) return false;
+                for (int column = 0; column < model.getColumnCount(); column++) {
+                    if (entry.getStringValue(column).toLowerCase(Locale.ROOT).contains(query)) return true;
+                }
+                return false;
+            }
+        });
+        count.setText(table.getRowCount() + " of " + model.getRowCount() + " alerts");
+    }
 }
