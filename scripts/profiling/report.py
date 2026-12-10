@@ -13,6 +13,8 @@ KEY = ("environment", "dataset_sha256", "security_sha256", "engine", "records",
 JVM_SUMMARY = (*KEY, "trials", "wall_median_ns", "wall_p95_ns",
                "cpu_median_ns", "cpu_median_percent", "max_sampled_heap_bytes")
 GC_SUMMARY = (*KEY, "collector", "trials", "median_collections", "median_collection_ms")
+NETWORK_SUMMARY = ("scope", "bytes", "trials", "median_rtt_ms", "p95_rtt_ms",
+                   "median_roundtrip_payload_mbps")
 
 
 def table(path):
@@ -89,6 +91,26 @@ def summarize_gc(root, jvm_rows):
             }
 
 
+def summarize_network(root):
+    groups = {}
+    for row in table(root / "network-trials.csv"):
+        key = row["scope"], int(row["bytes"])
+        trial = int(row["trial"])
+        trials = groups.setdefault(key, {})
+        rtt = float(row["rtt_ms"])
+        throughput = float(row["roundtrip_payload_mbps"])
+        if row["schema_version"] != "1" or trial in trials or not all(
+                math.isfinite(value) and value > 0 for value in (rtt, throughput)):
+            raise ValueError("Invalid TCP profile row")
+        trials[trial] = (rtt, throughput)
+    for (scope, size), trials in sorted(groups.items()):
+        if set(trials) != set(range(1, len(trials) + 1)):
+            raise ValueError("Missing TCP trials")
+        timings, throughput = zip(*trials.values())
+        yield dict(scope=scope, bytes=size, trials=len(trials), median_rtt_ms=median(timings),
+                   p95_rtt_ms=percentile(timings, .95), median_roundtrip_payload_mbps=median(throughput))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment", type=Path)
@@ -99,9 +121,11 @@ def main():
     metadata = json.loads((args.experiment / "environment.json").read_text(encoding="utf-8"))
     rows = list(summarize_jvm(args.experiment, metadata))
     gc = list(summarize_gc(args.experiment, rows))
+    network = list(summarize_network(args.experiment))
     args.output.mkdir()
     write_table(args.output / "jvm-summary.csv", JVM_SUMMARY, rows)
     write_table(args.output / "gc-summary.csv", GC_SUMMARY, gc)
+    write_table(args.output / "network-summary.csv", NETWORK_SUMMARY, network)
 
 
 if __name__ == "__main__":
