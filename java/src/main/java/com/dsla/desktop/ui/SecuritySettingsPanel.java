@@ -4,6 +4,7 @@ import com.dsla.desktop.backend.DesktopTlsProfile;
 
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
@@ -18,6 +19,7 @@ import java.nio.file.Path;
 final class SecuritySettingsPanel extends JPanel {
     private final JTextField[] paths = {Theme.text(""), Theme.text(""), Theme.text(""), Theme.text("")};
     private final JButton validate = Theme.button("Validate TLS files", true);
+    private final JCheckBox requireTls = new JCheckBox("Require authenticated TLS for external workers");
     private final JLabel feedback = Theme.label("Select the coordinator PKCS#12 files and password files.", 13, false, Theme.MUTED);
     private DesktopTlsProfile profile;
     private long revision;
@@ -47,7 +49,7 @@ final class SecuritySettingsPanel extends JPanel {
             fields.add(Theme.flow(label, path, browse));
         }
         add(fields, BorderLayout.NORTH);
-        add(Theme.flow(validate, feedback), BorderLayout.CENTER);
+        add(Theme.flow(requireTls, validate, feedback), BorderLayout.CENTER);
         validate.addActionListener(event -> validateFiles(root));
     }
 
@@ -95,4 +97,5 @@ final class SecuritySettingsPanel extends JPanel {
     }
 
     DesktopTlsProfile profile() { return profile; }
+    boolean tlsRequired() { return requireTls.isSelected(); }
 }
