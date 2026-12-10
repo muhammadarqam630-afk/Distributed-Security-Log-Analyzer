@@ -10,6 +10,16 @@ import java.util.TreeMap;
 
 /** Groups reported findings by target without adding together overlapping failed logins. */
 final class ThreatSummaryPanel extends JTabbedPane {
+    private static final class TargetFindings {
+        final Map<String, Integer> rules = new TreeMap<>();
+        Integer highestRisk;
+
+        void add(ReportSnapshot.Alert alert) {
+            rules.merge(alert.rule(), 1, Integer::sum);
+            alert.riskScore().ifPresent(score -> highestRisk = highestRisk == null
+                    ? score : Math.max(score, highestRisk));
+        }
+    }
     private final DefaultTableModel accounts = model("Account");
     private final DefaultTableModel addresses = model("IP address");
 
@@ -19,20 +29,20 @@ final class ThreatSummaryPanel extends JTabbedPane {
     }
 
     void update(ReportSnapshot snapshot) {
-        var accountFindings = new TreeMap<String, Map<String, Integer>>();
-        var addressFindings = new TreeMap<String, Map<String, Integer>>();
+        var accountFindings = new TreeMap<String, TargetFindings>();
+        var addressFindings = new TreeMap<String, TargetFindings>();
         for (var alert : snapshot.alerts()) {
             alert.target().ifPresent(target -> {
                 switch (alert.rule()) {
                     case "TARGETED_ACCOUNT", "DISTRIBUTED_BRUTE_FORCE", "UNUSUAL_LOGIN_TIME" ->
-                            record(accountFindings, target, alert.rule());
+                            record(accountFindings, target, alert);
                     case "SUSPICIOUS_IP", "PASSWORD_SPRAY" ->
-                            record(addressFindings, target, alert.rule());
+                            record(addressFindings, target, alert);
                     case "BRUTE_FORCE_BURST", "SUCCESS_AFTER_FAILURES" -> {
                         int split = target.indexOf(" | ");
                         if (split > 0 && split + 3 < target.length()) {
-                            record(addressFindings, target.substring(0, split), alert.rule());
-                            record(accountFindings, target.substring(split + 3), alert.rule());
+                            record(addressFindings, target.substring(0, split), alert);
+                            record(accountFindings, target.substring(split + 3), alert);
                         }
                     }
                     default -> { }
@@ -43,25 +53,26 @@ final class ThreatSummaryPanel extends JTabbedPane {
         fill(addresses, addressFindings);
     }
 
-    private static void record(Map<String, Map<String, Integer>> findings, String target, String rule) {
-        findings.computeIfAbsent(target, key -> new TreeMap<>()).merge(rule, 1, Integer::sum);
+    private static void record(Map<String, TargetFindings> findings, String target, ReportSnapshot.Alert alert) {
+        findings.computeIfAbsent(target, key -> new TargetFindings()).add(alert);
     }
 
-    private static void fill(DefaultTableModel model, Map<String, Map<String, Integer>> findings) {
+    private static void fill(DefaultTableModel model, Map<String, TargetFindings> findings) {
         model.setRowCount(0);
-        findings.forEach((target, rules) -> {
+        findings.forEach((target, profile) -> {
+            var rules = profile.rules;
             int count = rules.values().stream().mapToInt(Integer::intValue).sum();
             String breakdown = String.join(", ", rules.entrySet().stream()
                     .map(entry -> entry.getKey() + " (" + entry.getValue() + ")").toList());
-            model.addRow(new Object[]{target, count, breakdown});
+            model.addRow(new Object[]{target, count, breakdown, profile.highestRisk});
         });
     }
 
     private static DefaultTableModel model(String entity) {
-        return new DefaultTableModel(new String[]{entity, "Alert count", "Detection rules"}, 0) {
+        return new DefaultTableModel(new String[]{entity, "Alert count", "Detection rules", "Highest risk"}, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
             @Override public Class<?> getColumnClass(int column) {
-                return column == 1 ? Integer.class : String.class;
+                return column == 1 || column == 3 ? Integer.class : String.class;
             }
         };
     }
