@@ -126,7 +126,7 @@ final class LiveMonitorPanel extends JPanel {
         sorter.setRowFilter(combinedFilter(alertSearch, alertSeverity, 2));
     }
 
-    private static RowFilter<TableModel, Integer> combinedFilter(JTextField search, JComboBox<String> choice, int column) {
+    static RowFilter<TableModel, Integer> combinedFilter(JTextField search, JComboBox<String> choice, int column) {
         var filters = new java.util.ArrayList<RowFilter<TableModel, Integer>>();
         String query = search.getText().strip();
         if (!query.isEmpty()) filters.add(RowFilter.regexFilter("(?iu)" + java.util.regex.Pattern.quote(query)));
