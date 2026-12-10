@@ -48,12 +48,15 @@ def engine_chart(rows, title, field, unit):
     groups = []
     for size in sorted({int(row["records"]) for row in rows}):
         group = [row for row in rows if int(row["records"]) == size]
-        groups.append(f"<h3>{size:,} records</h3>" + bars(group, field, lambda row: row["engine"], unit))
+        groups.append(f"<section data-workload='{size}'><h3>{size:,} records</h3>"
+                      + bars(group, field, lambda row: row["engine"], unit) + "</section>")
     return f"<h2>{escape(title)}</h2>" + "".join(groups)
 
 
 def render(root):
     rows = read(root / "compatibility/seven-engine-summary.csv")
+    options = "".join(f"<option value='{size}'>{size:,} records</option>"
+                      for size in sorted({int(row["records"]) for row in rows}))
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSLA performance dashboard</title>
@@ -63,6 +66,8 @@ table {{ border-collapse: collapse; }} th, td {{ border: 1px solid #bcc9d4; padd
 th {{ background: #eaf2fb; }} meter {{ width: 12rem; }}
 </style>
 <h1>DSLA performance dashboard</h1>
+<label for="workload">Chart dataset size</label>
+<select id="workload"><option value="">All sizes</option>{options}</select>
 <h2>Matched processing-engine comparison</h2>
 {comparison(rows)}
 {engine_chart(rows, "Median elapsed time by engine", "median_ms", "ms")}
@@ -70,6 +75,14 @@ th {{ background: #eaf2fb; }} meter {{ width: 12rem; }}
 <p>Efficiency divides speedup by configured units. Units can be threads, ranks, workers or a GPU.</p>
 {engine_chart(rows, "Efficiency per configured unit", "efficiency", "ratio")}
 {engine_chart(rows, "Throughput by engine", "records_per_second", "records/s")}
+<script>
+const filter = document.querySelector("#workload");
+filter.addEventListener("change", () => {{
+    for (const section of document.querySelectorAll("[data-workload]")) {{
+        section.hidden = Boolean(filter.value) && section.dataset.workload !== filter.value;
+    }}
+}});
+</script>
 </html>
 """
 
