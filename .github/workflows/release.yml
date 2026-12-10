@@ -1,0 +1,56 @@
+name: Package and verify release
+
+on:
+  pull_request:
+    paths:
+      - 'java/**'
+      - 'scripts/release/**'
+      - '.github/workflows/release.yml'
+  push:
+    branches: ['arqam/phase-21-automated-quality']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: java/pom.xml
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Verify Maven and release tooling
+        run: |
+          mvn -B -ntp -f java/pom.xml clean verify
+          python -m unittest discover -s scripts/release
+      - name: Assemble and smoke-test the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p java/target/release
+          jars=(java/target/distributed-security-log-analyzer-*.jar)
+          test "${#jars[@]}" -eq 1
+          revision="$(git rev-parse HEAD)"
+          output="java/target/release/dsla-${revision:0:12}.zip"
+          python scripts/release/package.py "${jars[0]}" "$output" "$revision"
+          python scripts/release/package.py "${jars[0]}" java/target/reproducibility.zip "$revision"
+          cmp "$output" java/target/reproducibility.zip
+          python scripts/release/verify.py "$output"
+          python scripts/release/smoke.py "$output"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dsla-java-release
+          path: java/target/release/
+          if-no-files-found: error
