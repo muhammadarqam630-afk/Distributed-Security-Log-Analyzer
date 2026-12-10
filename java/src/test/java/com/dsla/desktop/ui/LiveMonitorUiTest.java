@@ -31,6 +31,12 @@ class LiveMonitorUiTest {
             table.update(List.of(spray, login));
             assertEquals(1, table.getRowCount());
             assertEquals(35, table.getValueAt(0, 5));
+            table.mask(true);
+            assertEquals(0, table.getRowCount());
+            search.setText("[masked]");
+            sorter.setRowFilter(LiveMonitorPanel.combinedFilter(search, severity, 2));
+            assertEquals(1, table.getRowCount());
+            assertEquals("[masked]", table.getValueAt(0, 4));
             table.update(List.of(spray));
             assertEquals(0, table.getRowCount());
         });
