@@ -2,6 +2,7 @@
 package com.dsla.distributed.worker;
 
 import com.dsla.distributed.protocol.ProtocolConstants;
+import com.dsla.distributed.security.TlsTransport;
 
 import java.io.IOException;
 
@@ -40,6 +41,7 @@ public final class WorkerServer
     private final int shutdownGraceMs;
 
     private final WorkerRequestHandler handler;
+    private final TlsTransport tls;
 
     private final AtomicBoolean running =
             new AtomicBoolean(false);
@@ -97,6 +99,13 @@ public final class WorkerServer
             int readTimeoutMs,
             int connectionDeadlineMs,
             int shutdownGraceMs) {
+        this(workerId, bindAddress, port, handlerCount, queueCapacity, maxParallelism, readTimeoutMs,
+                connectionDeadlineMs, shutdownGraceMs, null);
+    }
+
+    public WorkerServer(String workerId, InetAddress bindAddress, int port, int handlerCount,
+                        int queueCapacity, int maxParallelism, int readTimeoutMs, int connectionDeadlineMs,
+                        int shutdownGraceMs, TlsTransport tls) {
 
         this.workerId = Objects.requireNonNull(
                 workerId
@@ -159,6 +168,7 @@ public final class WorkerServer
         }
 
         this.requestedPort = port;
+        this.tls = tls;
 
         this.handlerCount = handlerCount;
 
@@ -194,8 +204,7 @@ public final class WorkerServer
             );
         }
 
-        ServerSocket listener =
-                new ServerSocket();
+        ServerSocket listener = tls == null ? new ServerSocket() : tls.listener();
 
         try {
 
@@ -420,7 +429,7 @@ public final class WorkerServer
                     failed.incrementAndGet();
                 }
 
-                case CONNECTION_FAILED,
+                case TLS_REJECTED, CONNECTION_FAILED,
                      INTERRUPTED ->
                         failed.incrementAndGet();
             }

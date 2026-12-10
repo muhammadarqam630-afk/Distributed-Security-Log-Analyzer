@@ -6,7 +6,6 @@ import javax.net.ssl.SSLServerSocket;
 import javax.net.ssl.SSLSocket;
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Objects;
@@ -53,10 +52,8 @@ public final class TlsTransport {
         throw rejected("Worker certificate does not match the configured IP address", null);
     }
 
-    public static void authenticateCoordinator(Socket socket) throws IOException {
-        if (socket instanceof SSLSocket tls) {
-            authenticate(tls, CLIENT_AUTH);
-        }
+    public static void authenticateCoordinator(SSLSocket socket) throws IOException {
+        authenticate(socket, CLIENT_AUTH);
     }
 
     private static X509Certificate authenticate(SSLSocket socket, String usage) throws IOException {

@@ -7,6 +7,7 @@ import com.dsla.distributed.model.TaskResponse;
 import com.dsla.distributed.protocol.MessageCodec;
 import com.dsla.distributed.protocol.ProtocolConstants;
 import com.dsla.distributed.protocol.ProtocolException;
+import com.dsla.distributed.security.TlsTransport;
 
 import java.io.IOException;
 
@@ -18,6 +19,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
+import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLSocket;
 
 public final class WorkerRequestHandler {
 
@@ -30,6 +33,7 @@ public final class WorkerRequestHandler {
         TASK_FAILED,
 
         PROTOCOL_REJECTED,
+        TLS_REJECTED,
 
         CONNECTION_TIMEOUT,
 
@@ -89,6 +93,9 @@ public final class WorkerRequestHandler {
             );
 
             connection.setTcpNoDelay(true);
+            if (connection instanceof SSLSocket secure) {
+                TlsTransport.authenticateCoordinator(secure);
+            }
 
             var request = MessageCodec.readWorkerRequest(connection.getInputStream());
             if (request instanceof MessageCodec.HeartbeatRequest heartbeat) {
@@ -173,6 +180,9 @@ public final class WorkerRequestHandler {
                     ? Outcome.SUCCESS
                     : Outcome.TASK_FAILED;
 
+        } catch (SSLException e) {
+            log(taskId, "TLS_REJECTED");
+            return Outcome.TLS_REJECTED;
         } catch (ProtocolException e) {
 
             log(
