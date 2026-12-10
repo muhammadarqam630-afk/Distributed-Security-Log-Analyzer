@@ -76,6 +76,7 @@ int main(int argc,char** argv){try{
      Device<Record> records(n);
      Device<unsigned> dc(3), di(in.ips), du(in.users);
      PinnedBuffer<Record> staging(n);
+     PinnedBuffer<unsigned> hostCounts(3), hostIps(in.ips), hostUsers(in.users);
      std::copy(in.rows.begin(), in.rows.end(), staging.data);
      Stream stream;
      StageTiming initialization, upload, analysis, download;
@@ -94,13 +95,16 @@ int main(int argc,char** argv){try{
          CUDA(cudaGetLastError());
      });
      download.record(stream.handle, [&] {
-         CUDA(cudaMemcpyAsync(counts, dc.p, sizeof(counts), cudaMemcpyDeviceToHost, stream.handle));
-         if (in.ips) CUDA(cudaMemcpyAsync(ips.data(), di.p, in.ips * sizeof(unsigned),
+         CUDA(cudaMemcpyAsync(hostCounts.data, dc.p, sizeof(counts), cudaMemcpyDeviceToHost, stream.handle));
+         if (in.ips) CUDA(cudaMemcpyAsync(hostIps.data, di.p, in.ips * sizeof(unsigned),
                                         cudaMemcpyDeviceToHost, stream.handle));
-         if (in.users) CUDA(cudaMemcpyAsync(users.data(), du.p, in.users * sizeof(unsigned),
+         if (in.users) CUDA(cudaMemcpyAsync(hostUsers.data, du.p, in.users * sizeof(unsigned),
                                           cudaMemcpyDeviceToHost, stream.handle));
      });
      CUDA(cudaStreamSynchronize(stream.handle));
+     std::copy_n(hostCounts.data, 3, counts);
+     if (in.ips) std::copy_n(hostIps.data, in.ips, ips.begin());
+     if (in.users) std::copy_n(hostUsers.data, in.users, users.begin());
      init = initialization.milliseconds();
      h2d = upload.milliseconds();
      kernel = analysis.milliseconds();
