@@ -8,6 +8,22 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBackendTest {
+    @Test void receivesLiveLocalWorkerEvidenceFromChildProcess() throws Exception {
+        Path root = Path.of("").toAbsolutePath().getParent();
+        Path dataset = root.resolve("datasets/sample/auth_sample.csv");
+        var request = new RunRequest(Engine.DISTRIBUTED, dataset, 2, 2, 2, 5,
+                16, 16, 60, null, null, 256, "python");
+        var samples = new ArrayList<WorkerSnapshot>();
+        var result = new RunController(root).execute(request, new RunController.Cancellation(),
+                line -> {}, samples::add);
+        var finalSample = samples.get(samples.size() - 1);
+        assertTrue(finalSample.finished());
+        assertEquals(2, finalSample.workers().size());
+        assertTrue(finalSample.successfulProbes() > 0);
+        assertEquals(7, finalSample.progress().completed());
+        assertEquals(8, Files.readAllLines(result.directory().resolve("worker-attempts.csv")).size());
+        assertEquals(com.dsla.finalbench.ComparisonMain.reference(dataset, 5), result.securityHash());
+    }
     @Test void windowsReportPreservesAdvancedAlertFields() throws Exception {
         var result = new com.dsla.model.AnalysisResult();
         result.addAlert(new com.dsla.model.SecurityAlert("PASSWORD_SPRAY", "192.0.2.1",

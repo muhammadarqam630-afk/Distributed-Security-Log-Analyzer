@@ -40,6 +40,7 @@ class LiveSchedulerNetworkFailureTest {
                     new RetryPolicy(2, 0), Duration.ofSeconds(2));
 
             var result = scheduler.schedule(tasks, 1);
+            assertEquals(new DistributedScheduler.Progress(1, 1, 0, 1, 1, 1), scheduler.progress());
 
             assertEquals(List.of("primary", "backup"), result.attempts().stream().map(TaskAttempt::workerId).toList());
             assertEquals(List.of(TaskAttempt.Outcome.IO_ERROR, TaskAttempt.Outcome.SUCCESS),

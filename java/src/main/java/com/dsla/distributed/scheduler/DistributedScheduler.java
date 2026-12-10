@@ -31,6 +31,29 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** One bounded scheduling operation at a time per instance. All state is run-local. */
 public final class DistributedScheduler {
+    public record Progress(int total, int completed, int restored, long failures, long retries, long reassignments) {
+        Progress restoreTask() {
+            return new Progress(total, completed + 1, restored + 1, failures, retries, reassignments);
+        }
+
+        Progress completeTask(List<TaskAttempt> attempts) {
+            String priorWorker = null;
+            long newFailures = failures;
+            long newReassignments = reassignments;
+            for (TaskAttempt attempt : attempts) {
+                if (attempt.outcome() != TaskAttempt.Outcome.SUCCESS) newFailures++;
+                if (priorWorker != null && !priorWorker.equals(attempt.workerId())) newReassignments++;
+                priorWorker = attempt.workerId();
+            }
+            return new Progress(total, completed + 1, restored, newFailures,
+                    retries + Math.max(0, attempts.size() - 1), newReassignments);
+        }
+    }
+
+    private volatile Progress progress = new Progress(0, 0, 0, 0, 0, 0);
+
+    public Progress progress() { return progress; }
+
     @FunctionalInterface
     public interface TaskTransport {
         TaskResponse exchange(WorkerEndpoint worker, DistributedTask task)
@@ -127,6 +150,7 @@ public final class DistributedScheduler {
             throws IOException, InterruptedException {
         long started = System.nanoTime();
         List<DistributedTask> tasks = List.copyOf(input);
+        progress = new Progress(tasks.size(), 0, 0, 0, 0, 0);
         TaskResultLedger ledger = new TaskResultLedger(tasks, expectedRecords);
         if (checkpoints != null) checkpoints.bindPlan(tasks);
         if (tasks.isEmpty()) return new ScheduleResult(List.of(), List.of(), 0, 0, elapsed(started));
@@ -149,6 +173,7 @@ public final class DistributedScheduler {
                 if (restored.isPresent()) {
                     var response = restored.orElseThrow();
                     ledger.accept(response, response.workerId());
+                    progress = progress.restoreTask();
                 } else {
                     remaining.add(index);
                 }
@@ -208,6 +233,7 @@ public final class DistributedScheduler {
                         checkpoints.save(tasks.get(taskIndex), completed.response());
                     }
                     telemetry.addAll(completed.attempts());
+                    progress = progress.completeTask(completed.attempts());
                     if (next < order.size()) {
                         inFlight.add(submit(completions, tasks, order.get(next++), permits, active, peak));
                     }

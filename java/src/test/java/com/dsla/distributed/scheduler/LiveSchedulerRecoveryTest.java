@@ -73,6 +73,7 @@ class LiveSchedulerRecoveryTest {
 
         assertEquals(List.of(1), submitted);
         assertEquals(2, result.responses().size());
+        assertEquals(new DistributedScheduler.Progress(2, 2, 1, 0, 0, 0), resumed.progress());
         var actual = new DistributedResultAggregator().aggregate(recreated, result.responses(), 2, 0, 2)
                 .securityResult();
         var expected = new SequentialAnalyzer(2).analyze(logs());
