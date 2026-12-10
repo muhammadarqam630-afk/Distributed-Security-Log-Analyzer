@@ -103,9 +103,34 @@ def matched_gpu_runs(rows, environment):
                f"{measurement(gpu, 'records_per_second'):,.0f}")
 
 
+def trace_overlap(rows):
+    uploads = []
+    kernels = []
+    for row in rows:
+        start = int(row["Start (ns)"])
+        length = int(row["Duration (ns)"])
+        if start < 0 or length < 0:
+            raise ValueError("Negative Nsight trace timestamp or duration")
+        interval = (row["Device"], row["Ctx"], row["Strm"], start, start + length)
+        if row["Name"] == "[CUDA memcpy Host-to-Device]":
+            uploads.append(interval)
+        elif row["GrdX"]:
+            kernels.append(interval)
+    return max(
+        (max(0, min(end, kernel_end) - max(start, kernel_start))
+         for device, context, stream, start, end in uploads
+         for kernel_device, kernel_context, kernel_stream, kernel_start, kernel_end in kernels
+         if (device, context) == (kernel_device, kernel_context) and stream != kernel_stream),
+        default=0,
+    )
+
+
 def generate(evidence, profiling=None):
     stream_trials = read_rows(evidence / "stream-comparison/trials.csv")
     streams = paired_stream_medians(stream_trials)
+    trace_rows = [(label, trace_overlap(read_rows(evidence / "nsight-timeline" / name)))
+                  for label, name in (("One stream", "one-stream_cuda_gpu_trace.csv"),
+                                      ("Two streams", "two-streams_cuda_gpu_trace.csv"))]
     blocks = []
     for row in read_rows(evidence / "block-tuning/median.csv"):
         blocks.append((
@@ -173,6 +198,9 @@ Native process time includes host-side work.</p>
 <h3>Paired native wall-time differences</h3>
 <p>Positive differences favor two streams. Each difference uses both variants of the same trial.</p>
 {table(("Records", "Pairs", "Two streams faster", "Median difference (ms)"), stream_deltas(stream_trials))}
+<h3>Observed copy and kernel overlap</h3>
+<p>Longest interval intersection on different streams in each captured Nsight trace.</p>
+{table(("Capture", "Longest overlap (ns)"), trace_rows)}
 <h3>Median kernel event time</h3>
 {kernel_chart}
 <h2>Block size and CPU comparison</h2>
