@@ -54,7 +54,12 @@ public final class FourModeBenchmark {
             int workers,
             double milliseconds,
             long steals,
-            long leafTasks) {
+            long leafTasks,
+            long heapBeforeBytes,
+            long heapAfterBytes) {
+        public Measurement(Mode mode, int run, int workers, double milliseconds, long steals, long leafTasks) {
+            this(mode, run, workers, milliseconds, steals, leafTasks, -1, -1);
+        }
     }
 
     public record Experiment(
@@ -263,6 +268,7 @@ public final class FourModeBenchmark {
 
         int workers;
 
+        long heapBefore = usedHeap();
         long start = System.nanoTime();
 
         switch (mode) {
@@ -332,6 +338,7 @@ public final class FourModeBenchmark {
         double milliseconds = Math.max(
             1, System.nanoTime() - start
         ) / 1_000_000.0;
+        long heapAfter = usedHeap();
 
         return new TimedExecution(
             result,
@@ -341,8 +348,15 @@ public final class FourModeBenchmark {
                 workers,
                 milliseconds,
                 steals,
-                leaves
+                leaves,
+                heapBefore,
+                heapAfter
             )
         );
+    }
+
+    private static long usedHeap() {
+        Runtime runtime = Runtime.getRuntime();
+        return runtime.totalMemory() - runtime.freeMemory();
     }
 }
