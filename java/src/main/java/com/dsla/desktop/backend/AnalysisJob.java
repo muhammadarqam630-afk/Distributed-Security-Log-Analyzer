@@ -1,5 +1,7 @@
 package com.dsla.desktop.backend;
 
+import java.io.IOException;
+
 import com.dsla.detection.DetectionWindows;
 import com.dsla.detection.LoginHours;
 import com.dsla.model.*;

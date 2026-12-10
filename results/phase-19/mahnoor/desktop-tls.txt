@@ -1,0 +1,83 @@
+=== Authenticated monitored run (exit 0) ===
+===== DSLA DISTRIBUTED COORDINATOR =====
+Dataset: <temporary-directory>\auth.csv
+Configured workers: 1
+Transport: mutual TLS
+Worker mode: SEQUENTIAL
+Partition size: 1024
+Worker parallelism: 1
+Task threshold: 128
+Failure threshold: 5
+Maximum concurrency: 3
+Maximum attempts per task: 1
+Reader invalid records: 0
+Heartbeat probes succeeded: 1
+Heartbeat probes failed: 0
+Worker worker health: HEALTHY
+Generated tasks: 1
+Accepted responses: 1
+Accepted unique task identifiers: 1
+Records covered by worker results: 2
+Participating workers: 1
+Successful worker IDs: [worker]
+Total attempts: 1
+Failed attempts: 0
+Retry attempts: 0
+Worker reassignments: 0
+Ignored duplicate responses: 0
+Peak concurrent exchanges: 1
+CSV read time (ms): 1.3443
+Partition time (ms): 2.2546
+Scheduling time (ms): 406.4262
+Merge time (ms): 1.9596
+Global detection time (ms): 16.1838
+Total analysis time (ms): 427.9481
+Reference verification time (ms): 5.6712
+Structured security equivalence: true
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Distributed (SEQUENTIAL)
+Total Logs: 2
+Valid Logs: 2
+Successful Logins: 1
+Failed Logins: 1
+Invalid Logs: 0
+Total Alerts: 0
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+No suspicious activity detected.
+----------------------------------------
+Execution Time: 427.948 ms
+========================================
+DISTRIBUTED ANALYSIS COMPLETE
+Dec 10, 2026 9:38:11 PM com.dsla.distributed.security.SecurityAudit lambda$new$0
+INFO: {"time":"2026-12-10T18:38:11.919000200Z","event":"TLS_JOB_STARTED","actor":"coordinator","previousMinuteSuppressed":0}
+Dec 10, 2026 9:38:12 PM com.dsla.distributed.security.SecurityAudit lambda$new$0
+INFO: {"time":"2026-12-10T18:38:12.539336600Z","event":"TLS_JOB_COMPLETED","actor":"coordinator","previousMinuteSuppressed":0}
+=== Certificate identity rejected (exit 1) ===
+===== DSLA DISTRIBUTED COORDINATOR =====
+Dataset: <temporary-directory>\auth.csv
+Configured workers: 1
+Transport: mutual TLS
+Worker mode: SEQUENTIAL
+Partition size: 1024
+Worker parallelism: 1
+Task threshold: 128
+Failure threshold: 5
+Maximum concurrency: 3
+Maximum attempts per task: 1
+Reader invalid records: 0
+Task=db45d536-1270-460b-8525-3dccd3ca01c7 Index=0 Attempt=1 Worker=wrong Outcome=TLS_REJECTED ExchangeMs=213.2017
+Exhausted task: db45d536-1270-460b-8525-3dccd3ca01c7
+DISTRIBUTED ANALYSIS FAILED: retry budget exhausted
+Dec 10, 2026 9:38:13 PM com.dsla.distributed.security.SecurityAudit lambda$new$0
+INFO: {"time":"2026-12-10T18:38:13.122130800Z","event":"TLS_JOB_STARTED","actor":"coordinator","previousMinuteSuppressed":0}
+Dec 10, 2026 9:38:13 PM com.dsla.distributed.security.SecurityAudit lambda$new$0
+INFO: {"time":"2026-12-10T18:38:13.455795100Z","event":"TLS_JOB_FAILED","actor":"coordinator","previousMinuteSuppressed":0}
+Distributed analysis failed. Check transport, input and worker status.
+=== Missing required configuration rejected (exit 2) ===
+Invalid coordinator configuration. Use --help for usage.
+=== Authenticated desktop child ===
+DSLA_DESKTOP_TLS_PASS records=2 security_equivalence=true
