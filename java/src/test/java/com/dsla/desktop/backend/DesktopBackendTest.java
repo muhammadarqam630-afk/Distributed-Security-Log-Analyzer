@@ -8,6 +8,15 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBackendTest {
+    @Test void windowsReportPreservesAdvancedAlertFields() throws Exception {
+        var result = new com.dsla.model.AnalysisResult();
+        result.addAlert(new com.dsla.model.SecurityAlert("PASSWORD_SPRAY", "192.0.2.1",
+                3, "HIGH", "Distinct users", 65));
+        String report = new com.dsla.report.ReportGenerator().generateReport(result).replace("\n", "\r\n");
+        var parsed = ReportSnapshot.parse(report);
+        assertEquals(65, parsed.alerts().get(0).riskScore().orElseThrow());
+        assertEquals("192.0.2.1", parsed.alerts().get(0).target().orElseThrow());
+    }
     @TempDir Path dir;
     private RunRequest request() throws IOException {
         Path input=dir.resolve("sample data.csv");Files.writeString(input,"timestamp,ip,username,status\n");

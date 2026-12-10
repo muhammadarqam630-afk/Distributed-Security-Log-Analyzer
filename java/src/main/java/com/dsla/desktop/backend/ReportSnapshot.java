@@ -25,6 +25,7 @@ public record ReportSnapshot(int total,int valid,int successful,int failed,int i
     }
     public ReportSnapshot { alerts=List.copyOf(alerts); }
     public static ReportSnapshot parse(String report)throws IOException{
+        report = report.replace("\r\n", "\n");
         int total=count(report,"Total Logs"),valid=count(report,"Valid Logs"),success=count(report,"Successful Logins"),failed=count(report,"Failed Logins"),invalid=count(report,"Invalid Logs"),count=count(report,"Total Alerts");
         if((long)success+failed!=valid||(long)valid+invalid!=total)throw new IOException("Inconsistent report totals");
         String time=field(report,"Execution Time");double ms;
