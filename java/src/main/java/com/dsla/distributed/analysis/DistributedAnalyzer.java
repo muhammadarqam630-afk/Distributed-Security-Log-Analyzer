@@ -2,33 +2,59 @@ package com.dsla.distributed.analysis;
 
 import com.dsla.distributed.coordinator.WorkerClient;
 import com.dsla.distributed.coordinator.WorkerRegistry;
+import com.dsla.distributed.coordinator.WorkerHealthRegistry;
 import com.dsla.distributed.scheduler.DistributedScheduler;
 import com.dsla.distributed.scheduler.TaskPartitioner;
+import com.dsla.distributed.scheduler.TaskCheckpointStore;
 import com.dsla.model.AnalysisResult;
 import com.dsla.model.LogEntry;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /** End-to-end distributed analysis. No successful partial result on worker exhaustion. */
 public final class DistributedAnalyzer {
     private final DistributedConfiguration configuration;
     private final DistributedScheduler scheduler;
+    private final UUID checkpointJob;
     private final DistributedResultAggregator aggregator = new DistributedResultAggregator();
     private final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean();
 
     public DistributedAnalyzer(DistributedConfiguration configuration, WorkerRegistry registry) {
-        this(configuration, new DistributedScheduler(registry,
-                new WorkerClient(configuration.connectTimeoutMs(), configuration.readTimeoutMs(),
-                        configuration.operationTimeoutMs()), configuration.maxConcurrentTasks(),
-                configuration.retryPolicy()));
+        this(configuration, new DistributedScheduler(registry, client(configuration),
+                configuration.maxConcurrentTasks(), configuration.retryPolicy()));
     }
 
-    // Test injection: production callers use the registry constructor.
+    public DistributedAnalyzer(DistributedConfiguration configuration, WorkerHealthRegistry workers, Duration workerWait) {
+        this(configuration, new DistributedScheduler(workers, client(configuration)::exchange,
+                configuration.maxConcurrentTasks(), configuration.retryPolicy(), workerWait));
+    }
+
+    public DistributedAnalyzer(DistributedConfiguration configuration, WorkerHealthRegistry workers, Duration workerWait,
+                               Path checkpointDirectory, UUID checkpointJob) throws IOException {
+        this(configuration, new DistributedScheduler(workers, client(configuration)::exchange,
+                configuration.maxConcurrentTasks(), configuration.retryPolicy(), workerWait,
+                new TaskCheckpointStore(checkpointDirectory)), Objects.requireNonNull(checkpointJob));
+    }
+
     DistributedAnalyzer(DistributedConfiguration configuration, DistributedScheduler scheduler) {
+        this(configuration, scheduler, null);
+    }
+
+    private DistributedAnalyzer(DistributedConfiguration configuration, DistributedScheduler scheduler,
+                                UUID checkpointJob) {
         this.configuration = Objects.requireNonNull(configuration);
         this.scheduler = Objects.requireNonNull(scheduler);
+        this.checkpointJob = checkpointJob;
+    }
+
+    private static WorkerClient client(DistributedConfiguration configuration) {
+        return new WorkerClient(configuration.connectTimeoutMs(), configuration.readTimeoutMs(),
+                configuration.operationTimeoutMs());
     }
 
     public DistributedConfiguration configuration() { return configuration; }
@@ -47,8 +73,12 @@ public final class DistributedAnalyzer {
             long started = System.nanoTime();
             int expectedRecords = logs.size();
             Math.addExact(expectedRecords, readerInvalidRecords);
-            var tasks = TaskPartitioner.partition(logs, configuration.partitionSize(), configuration.mode(),
-                    configuration.workerParallelism(), configuration.taskThreshold(), configuration.failureThreshold());
+            var tasks = checkpointJob == null
+                    ? TaskPartitioner.partition(logs, configuration.partitionSize(), configuration.mode(),
+                            configuration.workerParallelism(), configuration.taskThreshold(), configuration.failureThreshold())
+                    : TaskPartitioner.partitionForJob(logs, configuration.partitionSize(), configuration.mode(),
+                            configuration.workerParallelism(), configuration.taskThreshold(),
+                            configuration.failureThreshold(), checkpointJob);
             long partitionNanos = elapsed(started);
             var schedule = scheduler.schedule(tasks, expectedRecords);
             var aggregation = aggregator.aggregate(tasks, schedule.responses(), expectedRecords,

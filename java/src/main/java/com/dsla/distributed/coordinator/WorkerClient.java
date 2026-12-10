@@ -8,6 +8,8 @@ import com.dsla.distributed.protocol.ProtocolConstants;
 import com.dsla.distributed.protocol.ProtocolException;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -16,6 +18,7 @@ import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 
 import java.util.Objects;
+import java.util.UUID;
 
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -116,11 +119,45 @@ public TaskResponse exchange(
             throws IOException,
                    InterruptedException {
 
-        Objects.requireNonNull(endpoint);
-
         Objects.requireNonNull(task);
-
         validateWorkerId(expectedWorkerId);
+        return exchangeFrame(endpoint, out -> MessageCodec.writeTask(out, task), in -> {
+            TaskResponse response = MessageCodec.readResponse(in);
+            if (!response.matchesTask(task)) {
+                throw new ProtocolException("Worker response does not match assigned task");
+            }
+            requireWorker(expectedWorkerId, response.workerId());
+            return response;
+        });
+    }
+
+    /** Sends a fresh probe using the same timeouts and interruption handling as tasks. */
+    public void probe(WorkerEndpoint worker) throws IOException, InterruptedException {
+        Objects.requireNonNull(worker, "Worker endpoint");
+        UUID nonce = UUID.randomUUID();
+        exchangeFrame(worker.socketAddress(), out -> MessageCodec.writeHeartbeatRequest(out, nonce), in -> {
+            var response = MessageCodec.readHeartbeatResponse(in);
+            if (!nonce.equals(response.nonce())) {
+                throw new ProtocolException("Heartbeat response does not match the probe");
+            }
+            requireWorker(worker.workerId(), response.workerId());
+            return response;
+        });
+    }
+
+    @FunctionalInterface
+    private interface WriteFrame {
+        void write(OutputStream output) throws IOException;
+    }
+
+    @FunctionalInterface
+    private interface ReadFrame<T> {
+        T read(InputStream input) throws IOException;
+    }
+
+    private <T> T exchangeFrame(InetSocketAddress endpoint, WriteFrame writer, ReadFrame<T> reader)
+            throws IOException, InterruptedException {
+        Objects.requireNonNull(endpoint);
 
         if (endpoint.isUnresolved()
                 || endpoint.getPort() < 1
@@ -238,43 +275,10 @@ public TaskResponse exchange(
                         budget
                 );
 
-                MessageCodec.writeTask(
-                        socket.getOutputStream(),
-                        task
-                );
-
-                verifyOperation(
-                        caller,
-                        started,
-                        budget
-                );
-
-                TaskResponse response =
-                        MessageCodec.readResponse(
-                                socket.getInputStream()
-                        );
-
-                verifyOperation(
-                        caller,
-                        started,
-                        budget
-                );
-
-                if (!response.matchesTask(task)) {
-
-                    throw new ProtocolException(
-                            "Worker response does not match assigned task"
-                    );
-                }
-
-                if (!expectedWorkerId.equals(
-                        response.workerId())) {
-
-                    throw new ProtocolException(
-                            "Unexpected worker identifier"
-                    );
-                }
-
+                writer.write(socket.getOutputStream());
+                verifyOperation(caller, started, budget);
+                T response = reader.read(socket.getInputStream());
+                verifyOperation(caller, started, budget);
                 return response;
 
             } catch (IOException e) {
@@ -333,6 +337,12 @@ public TaskResponse exchange(
             throw new SocketTimeoutException(
                     "Worker operation deadline exceeded"
             );
+        }
+    }
+
+    private static void requireWorker(String expected, String actual) throws ProtocolException {
+        if (!expected.equals(actual)) {
+            throw new ProtocolException("Unexpected worker identifier");
         }
     }
 

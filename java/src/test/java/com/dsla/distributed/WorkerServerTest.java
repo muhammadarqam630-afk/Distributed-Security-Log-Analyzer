@@ -1,12 +1,15 @@
 
 package com.dsla.distributed;
 
+import com.dsla.distributed.coordinator.WorkerClient;
 import com.dsla.distributed.model.DistributedTask;
 import com.dsla.distributed.model.NetworkLogRecord;
 import com.dsla.distributed.model.ProcessingMode;
 import com.dsla.distributed.model.TaskResponse;
+import com.dsla.distributed.model.WorkerEndpoint;
 
 import com.dsla.distributed.protocol.MessageCodec;
+import com.dsla.distributed.protocol.ProtocolException;
 
 import com.dsla.distributed.worker.WorkerServer;
 
@@ -181,6 +184,25 @@ class WorkerServerTest {
                     "test-server",
                     server.workerId()
             );
+        }
+    }
+
+    @Test
+    void heartbeatVerifiesWorkerIdentityWithoutCountingAsAnAnalysisTask() throws Exception {
+        try (var server = new WorkerServer("probe-worker", InetAddress.getByName("127.0.0.1"),
+                0, 2, 8, 4, 2000, 4000, 1000)) {
+            server.start();
+            var client = new WorkerClient(1000, 1000, 3000);
+            var worker = new WorkerEndpoint("probe-worker", "127.0.0.1", server.port());
+            client.probe(worker);
+
+            assertThrows(ProtocolException.class, () ->
+                    client.probe(new WorkerEndpoint("different-worker", "127.0.0.1", server.port())));
+            assertEquals(0, server.snapshot().successfulTasks());
+
+            var task = task(ProcessingMode.SEQUENTIAL, 0);
+            assertTrue(client.exchange(worker, task).successful());
+            await(() -> server.snapshot().successfulTasks() == 1);
         }
     }
 
