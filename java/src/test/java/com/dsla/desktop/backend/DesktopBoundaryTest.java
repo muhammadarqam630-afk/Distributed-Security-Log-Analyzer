@@ -10,6 +10,12 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBoundaryTest {
+    @Test void rejectsNonFiniteElapsedTime() {
+        String report = new com.dsla.report.ReportGenerator().generateReport(new com.dsla.model.AnalysisResult());
+        String broken = report.replaceAll("Execution Time: .*", "Execution Time: Infinity ms");
+        assertThrows(IOException.class, () -> ReportSnapshot.parse(broken));
+    }
+
     @Test void rejectsNonsequentialAlertNumbers() {
         var result = new com.dsla.model.AnalysisResult();
         result.addAlert(new com.dsla.model.SecurityAlert("RULE", "alice", 1, "HIGH", "test"));
