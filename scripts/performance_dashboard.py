@@ -96,6 +96,10 @@ filter.addEventListener("change", () => {{
 <h2>Network round-trip throughput</h2>
 <p>Loopback payload throughput reflects both message directions.</p>
 {bars(read(root / "profile-rtx4050/network-summary.csv"), "median_roundtrip_payload_mbps", lambda row: row["bytes"] + " bytes", "Mbit/s")}
+<h2>CUDA device profiling</h2>
+<p>Device-wide samples from the recorded NVIDIA host. Short spikes may be missed.</p>
+{bars(read(root / "profile-rtx4050/gpu-summary.csv"), "peak_gpu_percent", lambda row: row["device_name"] + " / " + row["records"] + " records", "%")}
+{bars(read(root / "profile-rtx4050/gpu-summary.csv"), "peak_memory_used_mib", lambda row: row["device_name"] + " / " + row["records"] + " records", "MiB")}
 </html>
 """
 
