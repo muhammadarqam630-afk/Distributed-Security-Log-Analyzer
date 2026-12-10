@@ -25,6 +25,7 @@ final class LiveThreatAnalyzer {
 
     private final int threshold;
     private final SlidingIndex<AccountSource, Boolean> failures;
+    private final SlidingIndex<AccountSource, Boolean> recovery;
     private final DistinctFailureDetector spray;
     private final DistinctFailureDetector distributed;
     private LocalDateTime latest;
@@ -35,6 +36,7 @@ final class LiveThreatAnalyzer {
         }
         this.threshold = threshold;
         failures = new SlidingIndex<>(window, capacity);
+        recovery = new SlidingIndex<>(window, capacity);
         spray = new DistinctFailureDetector(window, capacity, threshold, Attempt::ip, Attempt::username,
                 AlertRisk.Signal.PASSWORD_SPRAY, "Failed logins from one IP against multiple accounts");
         distributed = new DistinctFailureDetector(window, capacity, threshold, Attempt::username, Attempt::ip,
@@ -47,15 +49,24 @@ final class LiveThreatAnalyzer {
         }
         latest = event.timestamp();
         failures.advance(latest);
+        recovery.advance(latest);
         var alerts = new ArrayList<SecurityAlert>();
+        var source = new AccountSource(event.ip(), event.username());
         if ("FAILED".equals(event.status())) {
-            var source = new AccountSource(event.ip(), event.username());
+            recovery.add(latest, source, true);
             int previous = failures.count(source, true);
             failures.add(latest, source, true);
             int current = failures.count(source, true);
             if (previous < threshold && current >= threshold) {
                 alerts.add(new SecurityAlert("BRUTE_FORCE_BURST", source.display(), current,
                         "HIGH", "Repeated failed logins within the configured live window"));
+            }
+        } else {
+            int previous = recovery.count(source, true);
+            recovery.clear(source);
+            if (previous >= threshold) {
+                alerts.add(AlertRisk.alert(AlertRisk.Signal.SUCCESS_AFTER_FAILURES, source.display(),
+                        previous, previous, threshold, "Successful login after repeated failures from the same IP"));
             }
         }
         var sprayAlert = spray.accept(event);
@@ -70,6 +81,7 @@ final class LiveThreatAnalyzer {
     }
 
     long capacityEvictions() {
-        return failures.capacityEvictions() + spray.capacityEvictions() + distributed.capacityEvictions();
+        return failures.capacityEvictions() + recovery.capacityEvictions()
+                + spray.capacityEvictions() + distributed.capacityEvictions();
     }
 }

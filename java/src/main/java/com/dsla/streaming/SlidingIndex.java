@@ -8,7 +8,7 @@ import java.util.Map;
 
 /** Bounded timestamp-ordered observations and their per-key counts. */
 final class SlidingIndex<K, V> {
-    private record Observation<K, V>(LocalDateTime at, K key, V value) {}
+    private record Observation<K, V>(LocalDateTime at, K key, V value, Map<V, Integer> counts) {}
     private final ArrayDeque<Observation<K, V>> observations = new ArrayDeque<>();
     private final Map<K, Map<V, Integer>> index = new HashMap<>();
     private final Duration window;
@@ -32,11 +32,13 @@ final class SlidingIndex<K, V> {
 
     void add(LocalDateTime at, K key, V value) {
         if (observations.size() == capacity) {
-            removeOldest();
-            capacityEvictions++;
+            if (removeOldest()) {
+                capacityEvictions++;
+            }
         }
-        observations.addLast(new Observation<>(at, key, value));
-        index.computeIfAbsent(key, ignored -> new HashMap<>()).merge(value, 1, Integer::sum);
+        var counts = index.computeIfAbsent(key, ignored -> new HashMap<>());
+        observations.addLast(new Observation<>(at, key, value, counts));
+        counts.merge(value, 1, Integer::sum);
     }
 
     int count(K key, V value) {
@@ -53,12 +55,20 @@ final class SlidingIndex<K, V> {
         return capacityEvictions;
     }
 
-    private void removeOldest() {
+    void clear(K key) {
+        index.remove(key);
+    }
+
+    private boolean removeOldest() {
         var old = observations.removeFirst();
         var counts = index.get(old.key());
+        if (counts != old.counts()) {
+            return false;
+        }
         counts.computeIfPresent(old.value(), (ignored, count) -> count == 1 ? null : count - 1);
         if (counts.isEmpty()) {
             index.remove(old.key());
         }
+        return true;
     }
 }

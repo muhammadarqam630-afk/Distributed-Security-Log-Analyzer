@@ -45,6 +45,19 @@ class LiveThreatAnalyzerTest {
         assertEquals("DISTRIBUTED_BRUTE_FORCE", distributed.alerts().get(0).getRule());
     }
 
+    @Test
+    void successfulLoginConsumesOnlyItsOwnRecoveryWindow() {
+        var detector = new LiveThreatAnalyzer(2, Duration.ofSeconds(60), 20);
+        detector.accept(failure(0));
+        detector.accept(failure(1));
+        assertTrue(detector.accept(new Attempt(START.plusSeconds(2), "other", "alice", "SUCCESS"))
+                .alerts().isEmpty());
+        var success = new Attempt(START.plusSeconds(3), "192.0.2.1", "alice", "SUCCESS");
+        var alert = detector.accept(success).alerts().get(0);
+        assertEquals("SUCCESS_AFTER_FAILURES", alert.getRule());
+        assertTrue(detector.accept(success).alerts().isEmpty());
+    }
+
     private static Attempt failure(int second) {
         return new Attempt(START.plusSeconds(second), "192.0.2.1", "alice", "FAILED");
     }

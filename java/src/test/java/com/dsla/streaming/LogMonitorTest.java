@@ -38,7 +38,7 @@ class LogMonitorTest {
         }
         assertEquals(1, monitor.snapshot().successful());
         assertEquals(1, monitor.snapshot().invalid());
-        assertEquals(1, monitor.snapshot().alerts());
+        assertEquals(2, monitor.snapshot().alerts());
     }
 
     @Test
