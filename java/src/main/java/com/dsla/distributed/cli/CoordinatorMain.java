@@ -12,6 +12,9 @@ import com.dsla.distributed.model.ProcessingMode;
 import com.dsla.distributed.scheduler.RetryPolicy;
 import com.dsla.distributed.scheduler.TaskAttempt;
 import com.dsla.distributed.scheduler.TaskExecutionException;
+import com.dsla.distributed.security.TlsSettings;
+import com.dsla.distributed.security.TlsTransport;
+import com.dsla.distributed.security.SecurityAudit;
 import com.dsla.model.LogEntry;
 import com.dsla.reader.LogReader;
 import com.dsla.report.ReportGenerator;
@@ -31,7 +34,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 
-/** Production distributed entry point; existing Main and WorkerMain remain unchanged. */
+/** Distributed entry point for static and monitored worker pools. */
 public final class CoordinatorMain {
     private CoordinatorMain() { }
     private static final Set<String> VALUES = Set.of("--dataset", "--workers", "--mode", "--partition-size",
@@ -45,7 +48,21 @@ public final class CoordinatorMain {
 
     record Monitoring(Duration interval, Duration timeout, Duration workerWait, Path checkpoints, UUID jobId) {}
 
-    public static void main(String[] args) throws Exception { run(args, System.out); }
+    public static void main(String[] args) {
+        try {
+            run(args, System.out);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            System.err.println("Distributed analysis interrupted");
+            System.exit(1);
+        } catch (IllegalArgumentException invalid) {
+            System.err.println("Invalid coordinator configuration. Use --help for usage.");
+            System.exit(2);
+        } catch (Exception failure) {
+            System.err.println("Distributed analysis failed. Check transport, input and worker status.");
+            System.exit(1);
+        }
+    }
 
     public static void run(String[] args, PrintStream out) throws Exception {
         if (args.length == 1 && ("--help".equals(args[0]) || "-h".equals(args[0]))) {
@@ -53,6 +70,23 @@ public final class CoordinatorMain {
             return;
         }
         Options options = parse(args);
+        var tls = TlsSettings.loadEnvironment();
+        if (tls == null) {
+            runConfigured(options, null, out);
+            return;
+        }
+        var audit = new SecurityAudit("coordinator");
+        audit.record(SecurityAudit.Event.TLS_JOB_STARTED);
+        try {
+            runConfigured(options, tls, out);
+            audit.record(SecurityAudit.Event.TLS_JOB_COMPLETED);
+        } catch (Exception failure) {
+            audit.record(SecurityAudit.Event.TLS_JOB_FAILED);
+            throw failure;
+        }
+    }
+
+    private static void runConfigured(Options options, TlsTransport tls, PrintStream out) throws Exception {
         if (options.report() != null) {
             Path input = Path.of(options.dataset()).toAbsolutePath().normalize();
             Path output = options.report().toAbsolutePath().normalize();
@@ -61,6 +95,9 @@ public final class CoordinatorMain {
             }
         }
         var config = options.configuration();
+        var client = tls == null
+                ? new WorkerClient(config.connectTimeoutMs(), config.readTimeoutMs(), config.operationTimeoutMs())
+                : WorkerClient.secure(config.connectTimeoutMs(), config.readTimeoutMs(), config.operationTimeoutMs(), tls);
         var reader = new LogReader();
         long readStart = System.nanoTime();
         var logs = reader.readLogs(options.dataset());
@@ -68,6 +105,7 @@ public final class CoordinatorMain {
         out.println("===== DSLA DISTRIBUTED COORDINATOR =====");
         out.println("Dataset: " + options.dataset());
         out.println("Configured workers: " + options.registry().size());
+        out.println(tls == null ? "Transport: plaintext TCP" : "Transport: mutual TLS");
         out.println("Worker mode: " + config.mode());
         out.println("Partition size: " + config.partitionSize());
         out.println("Worker parallelism: " + config.workerParallelism());
@@ -78,7 +116,7 @@ public final class CoordinatorMain {
         out.println("Reader invalid records: " + reader.getInvalidRecords());
         DistributedExecutionResult execution;
         try {
-            execution = execute(options, logs, reader.getInvalidRecords(), out);
+            execution = execute(options, client, logs, reader.getInvalidRecords(), out);
         } catch (TaskExecutionException failure) {
             for (var attempt : failure.attempts()) printAttempt(out, attempt);
             out.println("Exhausted task: " + failure.taskId());
@@ -133,22 +171,21 @@ public final class CoordinatorMain {
         out.println("DISTRIBUTED ANALYSIS COMPLETE");
     }
 
-    private static DistributedExecutionResult execute(Options options, List<LogEntry> logs, int invalid,
+    private static DistributedExecutionResult execute(Options options, WorkerClient client, List<LogEntry> logs, int invalid,
                                                       PrintStream out) throws Exception {
         var config = options.configuration();
         var monitoring = options.monitoring();
         if (monitoring == null) {
-            return new DistributedAnalyzer(config, options.registry()).execute(logs, invalid);
+            return new DistributedAnalyzer(config, options.registry(), client).execute(logs, invalid);
         }
         var workers = new WorkerHealthRegistry(Clock.systemUTC(), monitoring.timeout());
-        var client = new WorkerClient(config.connectTimeoutMs(), config.readTimeoutMs(), config.operationTimeoutMs());
         try (var monitor = new WorkerHeartbeatMonitor(workers, client::probe, monitoring.interval(),
                 Math.min(options.registry().size(), config.maxConcurrentTasks()))) {
             options.registry().endpoints().forEach(monitor::register);
             var analyzer = monitoring.checkpoints() == null
-                    ? new DistributedAnalyzer(config, workers, monitoring.workerWait())
+                    ? new DistributedAnalyzer(config, workers, monitoring.workerWait(), client)
                     : new DistributedAnalyzer(config, workers, monitoring.workerWait(),
-                            monitoring.checkpoints(), monitoring.jobId());
+                            monitoring.checkpoints(), monitoring.jobId(), client);
             var result = analyzer.execute(logs, invalid);
             var counts = monitor.probeCounts();
             out.println("Heartbeat probes succeeded: " + counts.successful());
@@ -232,7 +269,8 @@ public final class CoordinatorMain {
                 attempt.outcome(), attempt.elapsedMilliseconds());
     }
     private static void printHelp(PrintStream out) {
-        out.println("DSLA distributed coordinator (trusted laboratory network only)");
+        out.println("DSLA distributed coordinator");
+        out.println("Set DSLA_REQUIRE_TLS=true and configure TLS stores for authenticated transport.");
         out.println("Required: --dataset <CSV> --workers <id@IPv4:port,...>");
         out.println("Options: --mode SEQUENTIAL|MULTITHREADED|FORK_JOIN (default FORK_JOIN)");
         out.println("--partition-size 1024 --parallelism 4 (1 for sequential by default)");

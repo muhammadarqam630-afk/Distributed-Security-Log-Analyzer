@@ -285,6 +285,10 @@ public final class DistributedScheduler {
                 outcome = TaskAttempt.Outcome.TIMEOUT;
                 if (lease != null) lease.markUnavailable();
                 lastCause = e;
+            } catch (javax.net.ssl.SSLException e) {
+                outcome = TaskAttempt.Outcome.TLS_REJECTED;
+                if (lease != null) lease.markUnavailable();
+                lastCause = e;
             } catch (ProtocolException e) {
                 outcome = TaskAttempt.Outcome.PROTOCOL_ERROR;
                 if (lease != null) lease.markUnavailable();

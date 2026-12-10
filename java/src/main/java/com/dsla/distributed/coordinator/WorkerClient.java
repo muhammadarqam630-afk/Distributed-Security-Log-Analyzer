@@ -6,6 +6,8 @@ import com.dsla.distributed.model.TaskResponse;
 import com.dsla.distributed.protocol.MessageCodec;
 import com.dsla.distributed.protocol.ProtocolConstants;
 import com.dsla.distributed.protocol.ProtocolException;
+import com.dsla.distributed.security.TlsTransport;
+import javax.net.ssl.SSLSocket;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,7 +33,12 @@ public final class WorkerClient {
     private final int readTimeoutMs;
     private final int operationTimeoutMs;
 
-    private final Supplier<Socket> socketFactory;
+    @FunctionalInterface
+    private interface SocketFactory {
+        Socket create() throws IOException;
+    }
+
+    private final SocketFactory socketFactory;
 
     public WorkerClient() {
 
@@ -51,7 +58,7 @@ public final class WorkerClient {
                 connectTimeoutMs,
                 readTimeoutMs,
                 operationTimeoutMs,
-                Socket::new
+                (SocketFactory) Socket::new
         );
     }
 
@@ -62,6 +69,18 @@ public final class WorkerClient {
             int readTimeoutMs,
             int operationTimeoutMs,
             Supplier<Socket> socketFactory) {
+        this(connectTimeoutMs, readTimeoutMs, operationTimeoutMs,
+                (SocketFactory) Objects.requireNonNull(socketFactory)::get);
+    }
+
+    public static WorkerClient secure(int connectTimeoutMs, int readTimeoutMs, int operationTimeoutMs,
+                                      TlsTransport transport) {
+        return new WorkerClient(connectTimeoutMs, readTimeoutMs, operationTimeoutMs,
+                (SocketFactory) Objects.requireNonNull(transport)::clientSocket);
+    }
+
+    private WorkerClient(int connectTimeoutMs, int readTimeoutMs, int operationTimeoutMs,
+                         SocketFactory socketFactory) {
 
         if (connectTimeoutMs < 1
                 || readTimeoutMs < 1
@@ -121,7 +140,7 @@ public TaskResponse exchange(
 
         Objects.requireNonNull(task);
         validateWorkerId(expectedWorkerId);
-        return exchangeFrame(endpoint, out -> MessageCodec.writeTask(out, task), in -> {
+        return exchangeFrame(endpoint, expectedWorkerId, out -> MessageCodec.writeTask(out, task), in -> {
             TaskResponse response = MessageCodec.readResponse(in);
             if (!response.matchesTask(task)) {
                 throw new ProtocolException("Worker response does not match assigned task");
@@ -135,7 +154,7 @@ public TaskResponse exchange(
     public void probe(WorkerEndpoint worker) throws IOException, InterruptedException {
         Objects.requireNonNull(worker, "Worker endpoint");
         UUID nonce = UUID.randomUUID();
-        exchangeFrame(worker.socketAddress(), out -> MessageCodec.writeHeartbeatRequest(out, nonce), in -> {
+        exchangeFrame(worker.socketAddress(), worker.workerId(), out -> MessageCodec.writeHeartbeatRequest(out, nonce), in -> {
             var response = MessageCodec.readHeartbeatResponse(in);
             if (!nonce.equals(response.nonce())) {
                 throw new ProtocolException("Heartbeat response does not match the probe");
@@ -155,7 +174,7 @@ public TaskResponse exchange(
         T read(InputStream input) throws IOException;
     }
 
-    private <T> T exchangeFrame(InetSocketAddress endpoint, WriteFrame writer, ReadFrame<T> reader)
+    private <T> T exchangeFrame(InetSocketAddress endpoint, String workerId, WriteFrame writer, ReadFrame<T> reader)
             throws IOException, InterruptedException {
         Objects.requireNonNull(endpoint);
 
@@ -192,7 +211,7 @@ public TaskResponse exchange(
 
         try (Socket socket =
                      Objects.requireNonNull(
-                             socketFactory.get()
+                             socketFactory.create()
                      )) {
 
             ScheduledThreadPoolExecutor watchdog =
@@ -268,6 +287,9 @@ public TaskResponse exchange(
                 );
 
                 socket.setTcpNoDelay(true);
+                if (socket instanceof SSLSocket secure) {
+                    TlsTransport.authenticateWorker(secure, endpoint, workerId);
+                }
 
                 verifyOperation(
                         caller,
