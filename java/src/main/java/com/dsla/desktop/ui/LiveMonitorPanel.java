@@ -44,6 +44,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JComboBox<String> alertSeverity = new JComboBox<>(
             new String[]{"All severities", "CRITICAL", "HIGH", "MEDIUM", "LOW"});
     private final ChartPanel windowChart = new ChartPanel();
+    private final ChartPanel threatChart = new ChartPanel();
     private final Timer refresh = new Timer(250, event -> render());
     private LiveDesktopSession session;
     private boolean stopping;
@@ -70,6 +71,10 @@ final class LiveMonitorPanel extends JPanel {
         window.add(Theme.label("Accepted logins in the 60-second event-time window", 13, true, Theme.TEXT), BorderLayout.NORTH);
         window.add(windowChart, BorderLayout.CENTER);
         tabs.addTab("Window activity", window);
+        var threats = Theme.card(new BorderLayout(0, 8));
+        threats.add(Theme.label("Recent security alerts by severity", 13, true, Theme.TEXT), BorderLayout.NORTH);
+        threats.add(threatChart, BorderLayout.CENTER);
+        tabs.addTab("Threat activity", threats);
         var controls = Theme.panel(new java.awt.GridLayout(2, 1));
         controls.add(Theme.flow(source, browse, startPosition));
         controls.add(Theme.flow(start, stop, pauseDisplay));
@@ -149,6 +154,7 @@ final class LiveMonitorPanel extends JPanel {
         targets.setText("");
         latestAlertSequence = 0;
         windowChart.setBars(List.of(), "Waiting for authentication events.");
+        threatChart.setBars(List.of(), "Waiting for security alerts.");
         var defaults = MonitorConfiguration.defaults(path);
         var position = startPosition.getSelectedIndex() == 0
                 ? MonitorConfiguration.StartPosition.BEGINNING : MonitorConfiguration.StartPosition.END;
@@ -215,6 +221,10 @@ final class LiveMonitorPanel extends JPanel {
         events.update(view.events());
         alerts.update(view.alerts());
         updateTargets(view.alerts());
+        var severities = new java.util.TreeMap<String, Long>();
+        for (var alert : view.alerts()) severities.merge(alert.alert().getSeverity(), 1L, Long::sum);
+        threatChart.setBars(severities.entrySet().stream().map(entry -> new ChartPanel.Bar(entry.getKey(),
+                entry.getValue(), Theme.GOLD, entry.getValue().toString())).toList(), "No recent security alerts.");
         if (!view.alerts().isEmpty()) {
             var newest = view.alerts().get(view.alerts().size() - 1);
             if (newest.sequence() > latestAlertSequence) {
