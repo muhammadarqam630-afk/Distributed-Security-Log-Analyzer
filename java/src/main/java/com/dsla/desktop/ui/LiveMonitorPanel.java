@@ -38,6 +38,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JButton stop = Theme.button("Stop", false);
     private final JButton browse = Theme.button("Browse", false);
     private final JCheckBox pauseDisplay = new JCheckBox("Pause display");
+    private final JCheckBox maskTargets = new JCheckBox("Mask identities");
     private final JComboBox<String> startPosition = new JComboBox<>(new String[]{"Read existing rows", "Follow new rows"});
     private final JSpinner threshold = new JSpinner(new SpinnerNumberModel(5, 1, 1000, 1));
     private final JCheckBox expectedHours = new JCheckBox("Expected login hours 09:00–17:00");
@@ -81,7 +82,11 @@ final class LiveMonitorPanel extends JPanel {
         threats.add(threatChart, BorderLayout.CENTER);
         tabs.addTab("Threat activity", threats);
         var controls = Theme.panel(new java.awt.GridLayout(2, 1));
-        controls.add(Theme.flow(source, browse, startPosition));
+        controls.add(Theme.flow(source, browse, startPosition, maskTargets));
+        maskTargets.addActionListener(event -> {
+            events.mask(maskTargets.isSelected());
+            alerts.mask(maskTargets.isSelected());
+        });
         JLabel thresholdLabel = Theme.label("Failure threshold", 13, false, Theme.MUTED);
         thresholdLabel.setLabelFor(threshold);
         controls.add(Theme.flow(start, stop, pauseDisplay, thresholdLabel, threshold, expectedHours));

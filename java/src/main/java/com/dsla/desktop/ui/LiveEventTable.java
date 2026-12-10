@@ -22,9 +22,15 @@ final class LiveEventTable extends JTable {
         events.fireTableDataChanged();
     }
 
+    void mask(boolean enabled) {
+        events.masked = enabled;
+        events.fireTableDataChanged();
+    }
+
     private static final class Events extends AbstractTableModel {
         private final String[] columns = {"Time", "Source IP", "Account", "Status", "Window disposition"};
         private List<MonitorEvent> rows = List.of();
+        private boolean masked;
 
         @Override public int getRowCount() { return rows.size(); }
         @Override public int getColumnCount() { return columns.length; }
@@ -33,8 +39,8 @@ final class LiveEventTable extends JTable {
             var event = rows.get(row);
             return switch (column) {
                 case 0 -> event.attempt().timestamp();
-                case 1 -> event.attempt().ip();
-                case 2 -> event.attempt().username();
+                case 1 -> masked ? "[masked]" : event.attempt().ip();
+                case 2 -> masked ? "[masked]" : event.attempt().username();
                 case 3 -> event.attempt().status();
                 case 4 -> event.late() ? "Late" : "Accepted";
                 default -> throw new IndexOutOfBoundsException();
