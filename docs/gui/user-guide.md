@@ -33,7 +33,7 @@ Use `-Rebuild` if the source changed. Use `-WithMpi` to compile the existing opt
 
 ### MPI
 
-After a clean Maven build, compile the installed MPJ runtime via `scripts/phase7/build.ps1` or launch with `-WithMpi`. In Log analysis, choose **MPI / MPJ Express**, configure four ranks and Python, then run. This release uses the existing **multicore** adapter, not the unverified two-computer `niodev` deployment. Missing prerequisites or execution failure are reported; there is no silent CPU fallback.
+After a clean Maven build, compile the installed MPJ runtime via `scripts/phase7/build.ps1` or launch with `-WithMpi`. In Log analysis, choose **MPI / MPJ Express**, configure four ranks and Python, then run. If the default Python command fails on Windows, the GUI tries the installed Python launcher (`py`). This release uses the existing **multicore** adapter, not the unverified two-computer `niodev` deployment. Missing prerequisites or execution failure are reported; there is no silent CPU fallback.
 
 ### CUDA
 
@@ -47,7 +47,7 @@ Use the existing four-column TSV (`worker ID`, `host`, `port`, `threads`, tab-se
 
 Desktop runs use isolated child JVMs; the interface remains available to cancel analysis or benchmark execution. Cancellation/timeout cleanup of owned local child processes is best effort. The previous verified result remains visible after an unsuccessful or cancelled run, with the new failure reported in the status bar and execution console. Temporary artifacts are in `java/target/dsla-desktop-runs`; **export before Maven clean**. Export evidence only to authorized destinations: the reports contain security findings and may contain sensitive IPs, usernames and local paths.
 
-Live desktop comparison measures child end-to-end wall time, including launch, reading, validation and automatic TCP worker startup/cleanup. Warm-up trials are independent child processes, not a guarantee of JIT warm-up. Historical Phase 10 evidence retains its original timing boundary; do not mix these scopes. The existing evidence viewer displays original CSV fields, including comparison status, without pretending unmatched data are matched. Use the original seven-engine benchmark script for the controlled cross-engine study.
+Live comparison shows analysis and end-to-end time. The chart, speedup, and throughput use analysis time. End-to-end time includes JVM launch, CSV reading, and verification. Trial launches use independent processes. For CSVs of at least 256 MiB, the desktop processes bounded batches and includes the cross-batch reduction in analysis time. The benchmark export records both timing scopes. Archived Phase 10 reports retain their original timing boundary.
 
 ## Automatic local validation
 
