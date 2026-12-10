@@ -8,6 +8,19 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopPresentationTest {
+    @Test void liveEventsShowLateDispositionAndStayReadOnly() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var table = new LiveEventTable();
+            var attempt = new com.dsla.parser.AuthenticationLogDecoder.Attempt(
+                    java.time.LocalDateTime.parse("2026-12-10T09:00:00"), "192.0.2.1", "alice", "SUCCESS");
+            table.update(List.of(new com.dsla.streaming.MonitorEvent(attempt, false),
+                    new com.dsla.streaming.MonitorEvent(attempt, true)));
+            assertEquals("Accepted", table.getValueAt(0, 4));
+            assertEquals("Late", table.getValueAt(1, 4));
+            assertFalse(table.isCellEditable(1, 2));
+        });
+    }
+
     @Test void liveAlertsSortByNumericRisk() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var table = new LiveAlertTable();
