@@ -2,6 +2,8 @@
 package com.dsla.distributed.worker;
 
 import com.dsla.distributed.protocol.ProtocolConstants;
+import com.dsla.distributed.security.TlsTransport;
+import com.dsla.distributed.security.SecurityAudit;
 
 import java.io.IOException;
 
@@ -40,6 +42,9 @@ public final class WorkerServer
     private final int shutdownGraceMs;
 
     private final WorkerRequestHandler handler;
+    private final TlsTransport tls;
+    private final ConnectionQuota peerQuota;
+    private final SecurityAudit audit;
 
     private final AtomicBoolean running =
             new AtomicBoolean(false);
@@ -97,10 +102,24 @@ public final class WorkerServer
             int readTimeoutMs,
             int connectionDeadlineMs,
             int shutdownGraceMs) {
+        this(workerId, bindAddress, port, handlerCount, queueCapacity, maxParallelism, readTimeoutMs,
+                connectionDeadlineMs, shutdownGraceMs, null);
+    }
 
+    public WorkerServer(String workerId, InetAddress bindAddress, int port, int handlerCount,
+                        int queueCapacity, int maxParallelism, int readTimeoutMs, int connectionDeadlineMs,
+                        int shutdownGraceMs, TlsTransport tls) {
+        this(workerId, bindAddress, port, handlerCount, queueCapacity, maxParallelism, readTimeoutMs,
+                connectionDeadlineMs, shutdownGraceMs, tls, handlerCount + queueCapacity + 1);
+    }
+
+    public WorkerServer(String workerId, InetAddress bindAddress, int port, int handlerCount,
+                        int queueCapacity, int maxParallelism, int readTimeoutMs, int connectionDeadlineMs,
+                        int shutdownGraceMs, TlsTransport tls, int perAddressLimit) {
         this.workerId = Objects.requireNonNull(
                 workerId
         );
+        audit = new SecurityAudit(workerId);
 
         this.bindAddress = Objects.requireNonNull(
                 bindAddress
@@ -159,6 +178,11 @@ public final class WorkerServer
         }
 
         this.requestedPort = port;
+        this.tls = tls;
+        if (perAddressLimit > handlerCount + queueCapacity + 1) {
+            throw new IllegalArgumentException("Per-address limit exceeds worker connection capacity");
+        }
+        this.peerQuota = new ConnectionQuota(perAddressLimit);
 
         this.handlerCount = handlerCount;
 
@@ -194,8 +218,7 @@ public final class WorkerServer
             );
         }
 
-        ServerSocket listener =
-                new ServerSocket();
+        ServerSocket listener = tls == null ? new ServerSocket() : tls.listener();
 
         try {
 
@@ -257,6 +280,7 @@ public final class WorkerServer
                     );
 
             acceptThread.start();
+            audit.record(tls == null ? SecurityAudit.Event.PLAINTEXT_LISTENING : SecurityAudit.Event.TLS_LISTENING);
 
         } catch (IOException | RuntimeException e) {
 
@@ -295,13 +319,19 @@ public final class WorkerServer
 
                 accepted.incrementAndGet();
 
+                if (!peerQuota.acquire(socket.getInetAddress())) {
+                    rejected.incrementAndGet();
+                    audit.record(SecurityAudit.Event.CONNECTION_LIMIT);
+                    closeQuietly(socket);
+                    continue;
+                }
                 openSockets.add(socket);
 
                 if (!running.get()) {
 
                     closeQuietly(socket);
 
-                    openSockets.remove(socket);
+                    release(socket);
 
                     break;
                 }
@@ -367,6 +397,7 @@ public final class WorkerServer
         } catch (RejectedExecutionException e) {
 
             rejected.incrementAndGet();
+            audit.record(SecurityAudit.Event.CONNECTION_LIMIT);
 
             if (deadline != null) {
 
@@ -375,7 +406,7 @@ public final class WorkerServer
 
             closeQuietly(socket);
 
-            openSockets.remove(socket);
+            release(socket);
         }
     }
 
@@ -397,6 +428,8 @@ public final class WorkerServer
 
             switch (outcome) {
 
+                case HEARTBEAT -> { }
+
                 case SUCCESS ->
                         successful.incrementAndGet();
 
@@ -404,6 +437,7 @@ public final class WorkerServer
                         failed.incrementAndGet();
 
                 case PROTOCOL_REJECTED -> {
+                    audit.record(SecurityAudit.Event.PROTOCOL_REJECTED);
 
                     protocolRejected
                             .incrementAndGet();
@@ -418,6 +452,10 @@ public final class WorkerServer
                     failed.incrementAndGet();
                 }
 
+                case TLS_REJECTED -> {
+                    audit.record(SecurityAudit.Event.TLS_REJECTED);
+                    failed.incrementAndGet();
+                }
                 case CONNECTION_FAILED,
                      INTERRUPTED ->
                         failed.incrementAndGet();
@@ -429,7 +467,7 @@ public final class WorkerServer
 
             closeQuietly(socket);
 
-            openSockets.remove(socket);
+            release(socket);
 
             activeHandlers.decrementAndGet();
         }
@@ -647,9 +685,11 @@ public final class WorkerServer
                     closeQuietly(socket);
                 }
 
-                openSockets.removeIf(
-                        Socket::isClosed
-                );
+                for (Socket socket : openSockets) {
+                    if (socket.isClosed()) {
+                        release(socket);
+                    }
+                }
 
                 if (interrupted) {
 
@@ -664,6 +704,12 @@ public final class WorkerServer
             throw new IllegalStateException(
                     "Worker resources did not terminate"
             );
+        }
+    }
+
+    private void release(Socket socket) {
+        if (openSockets.remove(socket)) {
+            peerQuota.release(socket.getInetAddress());
         }
     }
 

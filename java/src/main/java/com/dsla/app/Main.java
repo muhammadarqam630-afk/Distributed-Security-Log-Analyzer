@@ -17,9 +17,27 @@ import com.dsla.benchmark.phase5.Phase5Cli;
 public class Main {
 
     public static void main(String[] args) {
-        if (args.length > 0 && "advanced-detection".equals(args[0])) {
+        if (args.length > 0 && "monitor".equals(args[0])) {
+            try {
+                MonitoringCli.execute(args, System.out);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                System.err.println("Log monitoring interrupted.");
+                System.exit(1);
+            } catch (java.util.concurrent.ExecutionException | IllegalArgumentException failure) {
+                System.err.println("Log monitoring failed: " + failure.getMessage());
+                System.exit(1);
+            }
+            return;
+        }
+        if (args.length > 0 && ("advanced-detection".equals(args[0])
+                || "advanced-detection-parallel".equals(args[0]))) {
             try {
                 AdvancedDetectionCli.execute(args, System.out);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                System.err.println("Advanced detection interrupted.");
+                System.exit(1);
             } catch (IOException | IllegalArgumentException failure) {
                 System.err.println("Advanced detection failed: " + failure.getMessage());
                 System.exit(1);
@@ -27,7 +45,9 @@ public class Main {
             return;
         }
         if (args.length == 1 && "--help".equals(args[0])) {
+            System.out.println(MonitoringCli.USAGE);
             System.out.println(AdvancedDetectionCli.USAGE);
+            System.out.println(AdvancedDetectionCli.PARALLEL_USAGE);
         }
 
         // DSLA MPI dispatch

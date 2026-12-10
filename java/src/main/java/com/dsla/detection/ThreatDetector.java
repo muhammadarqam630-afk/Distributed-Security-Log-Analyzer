@@ -13,6 +13,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.stream.IntStream;
+import java.util.function.Consumer;
 
 public class ThreatDetector {
 
@@ -62,13 +66,7 @@ public class ThreatDetector {
         this.loginHours = loginHours;
     }
 
-    private static final int WINDOW_SECONDS = 60;
-
-    private final Map<String, Integer> ipFailures =
-            new TreeMap<>();
-
-    private final Map<String, Integer> usernameFailures =
-            new TreeMap<>();
+    private static final Duration BRUTE_FORCE_WINDOW = Duration.ofSeconds(60);
 
     private final Map<String, List<LocalDateTime>> loginHistory =
             new TreeMap<>();
@@ -116,16 +114,6 @@ public class ThreatDetector {
                         .add(new DistinctFailureWindow.Failure(timestamp, ip));
             }
 
-            ipFailures.put(
-                ip,
-                ipFailures.getOrDefault(ip, 0) + 1
-            );
-
-            usernameFailures.put(
-                username,
-                usernameFailures.getOrDefault(username, 0) + 1
-            );
-
             String key = ip + " | " + username;
 
             loginHistory
@@ -149,61 +137,55 @@ public class ThreatDetector {
         }
     }
 
-    private void detectFailureRecovery() {
+    private void detectFailureRecovery(Consumer<SecurityAlert> alerts) {
         for (var entry : recoveryAttempts.entrySet()) {
             var attempts = entry.getValue();
             attempts.sort(Comparator.comparing(FailureRecoveryRule.Attempt::timestamp));
             int failures = FailureRecoveryRule.maximumFailuresBeforeSuccess(attempts, windows.recovery());
             if (failures >= failureThreshold) {
                 AccountSource source = entry.getKey();
-                addScoredAlert(AlertRisk.Signal.SUCCESS_AFTER_FAILURES, source.ip() + " | " + source.username(),
+                addScoredAlert(alerts, AlertRisk.Signal.SUCCESS_AFTER_FAILURES, source.ip() + " | " + source.username(),
                         failures, failures, failureThreshold,
                         "Successful login after repeated failures from the same IP");
             }
         }
-        recoveryAttempts.clear();
     }
 
-    private void detectPasswordSpray() {
+    private void detectPasswordSpray(Consumer<SecurityAlert> alerts) {
         int threshold = Math.max(2, failureThreshold);
         for (var entry : sprayFailures.entrySet()) {
             var failures = entry.getValue();
             failures.sort(Comparator.comparing(DistinctFailureWindow.Failure::timestamp));
             int targets = DistinctFailureWindow.maximumDistinctFailures(failures, windows.passwordSpray());
             if (targets >= threshold) {
-                addScoredAlert(AlertRisk.Signal.PASSWORD_SPRAY, entry.getKey(), targets, targets, threshold,
+                addScoredAlert(alerts, AlertRisk.Signal.PASSWORD_SPRAY, entry.getKey(), targets, targets, threshold,
                         "Failed logins from one IP against multiple accounts");
             }
         }
-        sprayFailures.clear();
     }
 
-    private void detectDistributedBruteForce() {
+    private void detectDistributedBruteForce(Consumer<SecurityAlert> alerts) {
         int threshold = Math.max(2, failureThreshold);
         for (var entry : distributedFailures.entrySet()) {
             var failures = entry.getValue();
             failures.sort(Comparator.comparing(DistinctFailureWindow.Failure::timestamp));
             int sources = DistinctFailureWindow.maximumDistinctFailures(failures, windows.distributedBruteForce());
             if (sources >= threshold) {
-                addScoredAlert(AlertRisk.Signal.DISTRIBUTED_BRUTE_FORCE, entry.getKey(), sources, sources, threshold,
+                addScoredAlert(alerts, AlertRisk.Signal.DISTRIBUTED_BRUTE_FORCE, entry.getKey(), sources, sources, threshold,
                         "Failed logins against one account from multiple IPs");
             }
         }
-        distributedFailures.clear();
     }
 
-    private void detectUnusualLoginTimes() {
+    private void detectUnusualLoginTimes(Consumer<SecurityAlert> alerts) {
         unusualLogins.forEach((account, count) ->
-                addScoredAlert(AlertRisk.Signal.UNUSUAL_LOGIN_TIME, account, 0, count, 1,
+                addScoredAlert(alerts, AlertRisk.Signal.UNUSUAL_LOGIN_TIME, account, 0, count, 1,
                         count + " successful login(s) outside configured login hours"));
-        unusualLogins.clear();
     }
 
-    private void addScoredAlert(AlertRisk.Signal signal, String target, int failures,
+    private void addScoredAlert(Consumer<SecurityAlert> alerts, AlertRisk.Signal signal, String target, int failures,
                                 int observations, int threshold, String description) {
-        int score = AlertRisk.score(signal, observations, threshold);
-        result.addAlert(new SecurityAlert(signal.name(), target, failures,
-                AlertSeverity.forRiskScore(score).name(), description, score));
+        alerts.accept(AlertRisk.alert(signal, target, failures, observations, threshold, description));
     }
 
     public void recordInvalidLog() {
@@ -222,14 +204,14 @@ public class ThreatDetector {
         }
     }
 
-    private void detectSuspiciousIPs() {
+    private void detectSuspiciousIPs(Consumer<SecurityAlert> alerts) {
 
         for (Map.Entry<String, Integer> entry
-                : ipFailures.entrySet()) {
+                : result.getFailuresByIp().entrySet()) {
 
             if (entry.getValue() >= failureThreshold) {
 
-                result.addAlert(
+                alerts.accept(
                     new SecurityAlert(
                         "SUSPICIOUS_IP",
                         entry.getKey(),
@@ -242,14 +224,14 @@ public class ThreatDetector {
         }
     }
 
-    private void detectTargetedAccounts() {
+    private void detectTargetedAccounts(Consumer<SecurityAlert> alerts) {
 
         for (Map.Entry<String, Integer> entry
-                : usernameFailures.entrySet()) {
+                : result.getFailuresByUsername().entrySet()) {
 
             if (entry.getValue() >= failureThreshold) {
 
-                result.addAlert(
+                alerts.accept(
                     new SecurityAlert(
                         "TARGETED_ACCOUNT",
                         entry.getKey(),
@@ -262,7 +244,7 @@ public class ThreatDetector {
         }
     }
 
-    private void detectBruteForceBursts() {
+    private void detectBruteForceBursts(Consumer<SecurityAlert> alerts) {
 
         for (Map.Entry<String, List<LocalDateTime>> entry
                 : loginHistory.entrySet()) {
@@ -283,7 +265,7 @@ public class ThreatDetector {
                         timestamps.get(left),
                         timestamps.get(right)
                     ).compareTo(
-                        Duration.ofSeconds(WINDOW_SECONDS)
+                        BRUTE_FORCE_WINDOW
                     ) > 0) {
 
                     left++;
@@ -299,7 +281,7 @@ public class ThreatDetector {
 
             if (maximumFailures >= failureThreshold) {
 
-                result.addAlert(
+                alerts.accept(
                     new SecurityAlert(
                         "BRUTE_FORCE_BURST",
                         entry.getKey(),
@@ -312,24 +294,76 @@ public class ThreatDetector {
         }
     }
 
+    @FunctionalInterface
+    private interface Rule {
+        void evaluate(Consumer<SecurityAlert> alerts);
+    }
+
+    private record RuleWork(Rule rule, int estimate) {}
+
+    private List<RuleWork> rules() {
+        int failures = result.getFailedLogins();
+        int advancedFailures = windows == null ? 0 : failures;
+        return List.of(
+                new RuleWork(this::detectSuspiciousIPs, result.getFailuresByIp().size()),
+                new RuleWork(this::detectTargetedAccounts, result.getFailuresByUsername().size()),
+                new RuleWork(this::detectBruteForceBursts, failures),
+                new RuleWork(this::detectFailureRecovery, windows == null ? 0 : result.getValidLogs()),
+                new RuleWork(this::detectPasswordSpray, advancedFailures),
+                new RuleWork(this::detectDistributedBruteForce, advancedFailures),
+                new RuleWork(this::detectUnusualLoginTimes, unusualLogins.size()));
+    }
+
     public AnalysisResult finish() {
-
         if (!finished) {
+            rules().forEach(work -> work.rule().evaluate(result::addAlert));
+            complete();
+        }
+        return result;
+    }
 
-            detectSuspiciousIPs();
-
-            detectTargetedAccounts();
-
-            detectBruteForceBursts();
-
-            detectFailureRecovery();
-            detectPasswordSpray();
-            detectDistributedBruteForce();
-            detectUnusualLoginTimes();
-
-            finished = true;
+    /**
+     * Evaluates independent rules with the supplied executor and merges their findings in rule order.
+     * Invoke outside the executor and only after all input has been processed.
+     */
+    public AnalysisResult finishInParallel(Executor executor) {
+        Objects.requireNonNull(executor, "Rule executor");
+        if (finished) {
+            return result;
         }
 
+        var rules = rules();
+        var pending = new ArrayList<CompletableFuture<List<SecurityAlert>>>(
+                Collections.nCopies(rules.size(), null));
+        var schedule = IntStream.range(0, rules.size()).boxed()
+                .sorted(Comparator.comparingInt((Integer index) -> rules.get(index).estimate()).reversed())
+                .toList();
+        try {
+            for (int index : schedule) {
+                Rule rule = rules.get(index).rule();
+                pending.set(index, CompletableFuture.supplyAsync(() -> {
+                    var alerts = new ArrayList<SecurityAlert>();
+                    rule.evaluate(alerts::add);
+                    return alerts;
+                }, executor));
+            }
+        } finally {
+            // Wait for accepted tasks even if an executor rejects a later rule.
+            CompletableFuture.allOf(pending.stream().filter(Objects::nonNull)
+                    .toArray(CompletableFuture[]::new)).join();
+        }
+
+        pending.forEach(findings -> findings.join().forEach(result::addAlert));
+        complete();
         return result;
+    }
+
+    private void complete() {
+        loginHistory.clear();
+        recoveryAttempts.clear();
+        sprayFailures.clear();
+        distributedFailures.clear();
+        unusualLogins.clear();
+        finished = true;
     }
 }

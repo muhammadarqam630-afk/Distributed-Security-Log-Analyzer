@@ -16,7 +16,11 @@ def main():
     identifier=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S')+'-'+uuid.uuid4().hex[:8];out=ROOT/'results/phase-10/arqam'/('matched-'+identifier);out.mkdir(parents=True)
     env='gpu-host-'+identifier;info=dict(environment=env,hostname=socket.gethostname(),platform=platform.platform(),logical_processors=os.cpu_count(),revision=command(['git','rev-parse','HEAD']).strip(),java=command(['java','-version']).strip(),exe_sha256=sha(a.exe),settings={k:str(v) for k,v in vars(a).items()})
     if os.name=='nt':
-        info['hardware']=command(['powershell','-NoProfile','-Command','Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors | ConvertTo-Json -Compress; Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory | ConvertTo-Json -Compress']).strip()
+        try:
+            info['hardware']=command(['powershell','-NoProfile','-Command','Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors | ConvertTo-Json -Compress; Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory | ConvertTo-Json -Compress']).strip()
+        except (OSError, RuntimeError) as failure:
+            info['hardware_inventory_warning']=str(failure)
+            info['processor']=platform.processor()
     else:
         info['processor']=platform.processor()
     try:info['gpu']=command(['nvidia-smi','--query-gpu=name,driver_version,memory.total','--format=csv,noheader']).strip()

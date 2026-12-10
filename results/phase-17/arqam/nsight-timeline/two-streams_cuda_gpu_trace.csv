@@ -1,0 +1,13 @@
+Start (ns),Duration (ns),CorrId,GrdX,GrdY,GrdZ,BlkX,BlkY,BlkZ,Reg/Trd,StcSMem (MB),DymSMem (MB),Bytes (MB),Throughput (MB/s),SrcMemKd,DstMemKd,Device,Ctx,GreenCtx,Strm,Name
+1273219635,608,139,,,,,,,,,,0.000,19.737,Device,,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,[CUDA memset]
+1273229748,320,140,,,,,,,,,,0.000,12.500,Device,,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,[CUDA memset]
+1273234356,320,141,,,,,,,,,,0.000,12.500,Device,,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,[CUDA memset]
+1273637114,291653,157,,,,,,,,,,3.146,10783.556,Pinned,Device,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,[CUDA memcpy Host-to-Device]
+1274154722,9889,161,240,1,1,256,1,1,19,0.000,0.000,,,,,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,"analyze(const dsla::Record *, int, unsigned int *, unsigned int *, unsigned int *)"
+1274453703,306725,165,,,,,,,,,,3.146,10255.073,Pinned,Device,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,14,[CUDA memcpy Host-to-Device]
+1274764844,104290,174,,,,,,,,,,0.909,8711.120,Pinned,Device,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,[CUDA memcpy Host-to-Device]
+1274798861,9760,169,240,1,1,256,1,1,19,0.000,0.000,,,,,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,14,"analyze(const dsla::Record *, int, unsigned int *, unsigned int *, unsigned int *)"
+1274894862,5856,178,240,1,1,256,1,1,19,0.000,0.000,,,,,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,"analyze(const dsla::Record *, int, unsigned int *, unsigned int *, unsigned int *)"
+1274924367,1024,183,,,,,,,,,,0.000,11.719,Device,Pinned,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,[CUDA memcpy Device-to-Host]
+1274926351,1056,184,,,,,,,,,,0.000,3.788,Device,Pinned,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,[CUDA memcpy Device-to-Host]
+1274928335,1088,185,,,,,,,,,,0.000,3.676,Device,Pinned,NVIDIA GeForce RTX 4050 Laptop GPU (0),1,,13,[CUDA memcpy Device-to-Host]

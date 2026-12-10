@@ -5,19 +5,20 @@ import com.dsla.distributed.model.DistributedTask;
 import com.dsla.distributed.model.TaskResponse;
 
 import com.dsla.distributed.protocol.MessageCodec;
-import com.dsla.distributed.protocol.ProtocolConstants;
 import com.dsla.distributed.protocol.ProtocolException;
+import com.dsla.distributed.security.TlsTransport;
 
 import java.io.IOException;
 
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 
-import java.nio.charset.StandardCharsets;
 
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
+import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLSocket;
 
 public final class WorkerRequestHandler {
 
@@ -25,9 +26,12 @@ public final class WorkerRequestHandler {
 
         SUCCESS,
 
+        HEARTBEAT,
+
         TASK_FAILED,
 
         PROTOCOL_REJECTED,
+        TLS_REJECTED,
 
         CONNECTION_TIMEOUT,
 
@@ -47,12 +51,7 @@ public final class WorkerRequestHandler {
             WorkerAnalyzer analyzer,
             int readTimeoutMs) {
 
-        if (workerId == null
-                || workerId.isBlank()
-                || workerId.getBytes(
-                        StandardCharsets.UTF_8
-                   ).length
-                   > ProtocolConstants.MAX_STRING_BYTES) {
+        if (workerId == null || !workerId.matches("[A-Za-z0-9._-]{1,64}")) {
 
             throw new IllegalArgumentException(
                     "Invalid worker identifier"
@@ -87,11 +86,17 @@ public final class WorkerRequestHandler {
             );
 
             connection.setTcpNoDelay(true);
+            if (connection instanceof SSLSocket secure) {
+                TlsTransport.authenticateCoordinator(secure);
+            }
 
-            DistributedTask task =
-                    MessageCodec.readTask(
-                            connection.getInputStream()
-                    );
+            var request = MessageCodec.readWorkerRequest(connection.getInputStream());
+            if (request instanceof MessageCodec.HeartbeatRequest heartbeat) {
+                MessageCodec.writeHeartbeatResponse(connection.getOutputStream(), heartbeat.nonce(), workerId);
+                return Outcome.HEARTBEAT;
+            }
+
+            DistributedTask task = ((MessageCodec.TaskRequest) request).task();
 
             taskId = task.taskId();
 
@@ -168,30 +173,17 @@ public final class WorkerRequestHandler {
                     ? Outcome.SUCCESS
                     : Outcome.TASK_FAILED;
 
+        } catch (SSLException e) {
+            return Outcome.TLS_REJECTED;
         } catch (ProtocolException e) {
-
-            log(
-                    taskId,
-                    "PROTOCOL_REJECTED"
-            );
 
             return Outcome.PROTOCOL_REJECTED;
 
         } catch (SocketTimeoutException e) {
 
-            log(
-                    taskId,
-                    "CONNECTION_TIMEOUT"
-            );
-
             return Outcome.CONNECTION_TIMEOUT;
 
         } catch (IOException e) {
-
-            log(
-                    taskId,
-                    "CONNECTION_FAILED"
-            );
 
             return Outcome.CONNECTION_FAILED;
         }

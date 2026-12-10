@@ -2,29 +2,20 @@ package com.dsla.sequential;
 
 import com.dsla.model.LogEntry;
 import com.dsla.model.AnalysisResult;
+import com.dsla.parser.AuthenticationLogDecoder;
 import com.dsla.detection.DetectionWindows;
 import com.dsla.detection.LoginHours;
 import com.dsla.detection.ThreatDetector;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.time.Duration;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
 
 public class SequentialAnalyzer {
 
     private final int failureThreshold;
     private final DetectionWindows windows;
     private final LoginHours loginHours;
-
-    private static final DateTimeFormatter FORMATTER =
-            DateTimeFormatter
-                .ofPattern("uuuu-MM-dd HH:mm:ss")
-                .withResolverStyle(ResolverStyle.STRICT);
 
     public SequentialAnalyzer() {
 
@@ -94,34 +85,11 @@ public class SequentialAnalyzer {
         }
 
         for (LogEntry log : logs) {
-
-            try {
-
-                if (log == null
-                        || log.getTimestamp() == null
-                        || log.getStatus() == null) {
-
-                    detector.recordInvalidLog();
-
-                    continue;
-                }
-
-                LocalDateTime timestamp =
-                        LocalDateTime.parse(
-                            log.getTimestamp(),
-                            FORMATTER
-                        );
-
-                detector.processLog(
-                    timestamp,
-                    log.getIpAddress(),
-                    log.getUsername(),
-                    log.getStatus().toUpperCase(Locale.ROOT)
-                );
-
-            } catch (DateTimeParseException e) {
-
+            var attempt = AuthenticationLogDecoder.decode(log);
+            if (attempt == null) {
                 detector.recordInvalidLog();
+            } else {
+                detector.processLog(attempt.timestamp(), attempt.ip(), attempt.username(), attempt.status());
             }
         }
 

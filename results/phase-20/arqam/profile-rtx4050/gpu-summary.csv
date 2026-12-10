@@ -1,0 +1,3 @@
+records,device_index,device_name,samples,median_gpu_percent,peak_gpu_percent,peak_memory_used_mib,median_power_watts
+100000,0,NVIDIA GeForce RTX 4050 Laptop GPU,12,2.0,18.0,1436.0,5.77
+1000000,0,NVIDIA GeForce RTX 4050 Laptop GPU,43,1.0,4.0,1470.0,14.59

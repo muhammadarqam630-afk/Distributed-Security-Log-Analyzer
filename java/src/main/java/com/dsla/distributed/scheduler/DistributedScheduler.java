@@ -2,6 +2,7 @@ package com.dsla.distributed.scheduler;
 
 import com.dsla.distributed.coordinator.WorkerClient;
 import com.dsla.distributed.coordinator.WorkerRegistry;
+import com.dsla.distributed.coordinator.WorkerHealthRegistry;
 import com.dsla.distributed.model.DistributedTask;
 import com.dsla.distributed.model.TaskResponse;
 import com.dsla.distributed.model.WorkerEndpoint;
@@ -9,6 +10,7 @@ import com.dsla.distributed.protocol.ProtocolException;
 
 import java.io.IOException;
 import java.net.SocketTimeoutException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -36,6 +38,9 @@ public final class DistributedScheduler {
     }
 
     private final WorkerRegistry registry;
+    private final WorkerHealthRegistry liveWorkers;
+    private final Duration workerWait;
+    private final TaskCheckpointStore checkpoints;
     private final TaskTransport transport;
     private final int maxConcurrentTasks;
     private final RetryPolicy retryPolicy;
@@ -60,15 +65,44 @@ public final class DistributedScheduler {
                                 int maxConcurrentTasks, RetryPolicy retryPolicy,
                                 Map<UUID,String> preferredWorkers, Set<UUID> replayForAudit) {
         this.registry = Objects.requireNonNull(registry);
+        this.liveWorkers = null;
+        this.workerWait = Duration.ZERO;
+        this.checkpoints = null;
         this.preferredWorkers = Map.copyOf(preferredWorkers);
         this.replayForAudit = Set.copyOf(replayForAudit);
         for (String id : this.preferredWorkers.values()) registry.requireWorker(id);
         this.transport = Objects.requireNonNull(transport);
         this.retryPolicy = Objects.requireNonNull(retryPolicy);
-        if (maxConcurrentTasks < 1 || maxConcurrentTasks > 64) {
+        this.maxConcurrentTasks = requireConcurrentLimit(maxConcurrentTasks);
+    }
+
+    public DistributedScheduler(WorkerHealthRegistry liveWorkers, TaskTransport transport,
+                                int maxConcurrentTasks, RetryPolicy retryPolicy, Duration workerWait) {
+        this(liveWorkers, transport, maxConcurrentTasks, retryPolicy, workerWait, null);
+    }
+
+    public DistributedScheduler(WorkerHealthRegistry liveWorkers, TaskTransport transport,
+                                int maxConcurrentTasks, RetryPolicy retryPolicy, Duration workerWait,
+                                TaskCheckpointStore checkpoints) {
+        this.registry = null;
+        this.checkpoints = checkpoints;
+        this.liveWorkers = Objects.requireNonNull(liveWorkers, "Live workers");
+        this.workerWait = Objects.requireNonNull(workerWait, "Worker wait");
+        if (workerWait.isZero() || workerWait.isNegative() || workerWait.compareTo(Duration.ofMinutes(5)) > 0) {
+            throw new IllegalArgumentException("Worker wait must be positive and at most five minutes");
+        }
+        this.transport = Objects.requireNonNull(transport);
+        this.retryPolicy = Objects.requireNonNull(retryPolicy);
+        this.maxConcurrentTasks = requireConcurrentLimit(maxConcurrentTasks);
+        this.preferredWorkers = Map.of();
+        this.replayForAudit = Set.of();
+    }
+
+    private static int requireConcurrentLimit(int limit) {
+        if (limit < 1 || limit > WorkerRegistry.MAX_WORKERS) {
             throw new IllegalArgumentException("maxConcurrentTasks must be 1..64");
         }
-        this.maxConcurrentTasks = maxConcurrentTasks;
+        return limit;
     }
 
     public ScheduleResult schedule(List<DistributedTask> input, int expectedRecords)
@@ -79,7 +113,7 @@ public final class DistributedScheduler {
         if (!running.compareAndSet(false, true)) {
             throw new IllegalStateException("A schedule is already running on this instance");
         }
-        try {
+        try (var checkpointLock = checkpoints == null ? null : checkpoints.lockRun()) {
             return runSchedule(input, expectedRecords);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -94,6 +128,7 @@ public final class DistributedScheduler {
         long started = System.nanoTime();
         List<DistributedTask> tasks = List.copyOf(input);
         TaskResultLedger ledger = new TaskResultLedger(tasks, expectedRecords);
+        if (checkpoints != null) checkpoints.bindPlan(tasks);
         if (tasks.isEmpty()) return new ScheduleResult(List.of(), List.of(), 0, 0, elapsed(started));
 
         // Dispatch preferred workers in interleaved order, retaining original task indices.
@@ -106,8 +141,26 @@ public final class DistributedScheduler {
             for (int i=0;i<tasks.size();i++) queues.get(initialWorker(tasks.get(i),i)).add(i);
             while (order.size()<tasks.size()) for (var queue:queues) if (!queue.isEmpty()) order.add(queue.remove());
         }
-        int window = Math.min(tasks.size(), Math.min(maxConcurrentTasks, registry.size()));
-        Semaphore[] permits = new Semaphore[registry.size()];
+        if (checkpoints != null) {
+            var remaining = new ArrayList<Integer>();
+            for (int index : order) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedException("Checkpoint load interrupted");
+                var restored = checkpoints.load(tasks.get(index));
+                if (restored.isPresent()) {
+                    var response = restored.orElseThrow();
+                    ledger.accept(response, response.workerId());
+                } else {
+                    remaining.add(index);
+                }
+            }
+            order = remaining;
+        }
+        if (order.isEmpty()) {
+            return new ScheduleResult(ledger.finish(), List.of(), 0, 0, elapsed(started));
+        }
+        int available = registry == null ? maxConcurrentTasks : registry.size();
+        int window = Math.min(order.size(), Math.min(maxConcurrentTasks, available));
+        Semaphore[] permits = new Semaphore[registry == null ? 0 : registry.size()];
         for (int i = 0; i < permits.length; i++) permits[i] = new Semaphore(1, true);
         AtomicInteger active = new AtomicInteger();
         AtomicInteger peak = new AtomicInteger();
@@ -150,8 +203,12 @@ public final class DistributedScheduler {
                             && ledger.accept(completed.response(), completed.workerId())) {
                         throw new IllegalStateException("Duplicate accepted");
                     }
+                    if (checkpoints != null) {
+                        int taskIndex = completed.attempts().get(0).taskIndex();
+                        checkpoints.save(tasks.get(taskIndex), completed.response());
+                    }
                     telemetry.addAll(completed.attempts());
-                    if (next < tasks.size()) {
+                    if (next < order.size()) {
                         inFlight.add(submit(completions, tasks, order.get(next++), permits, active, peak));
                     }
                 }
@@ -183,12 +240,28 @@ public final class DistributedScheduler {
             throws IOException, InterruptedException {
         List<TaskAttempt> attempts = new ArrayList<>();
         IOException lastCause = null;
+        Set<String> previouslyTried = new HashSet<>();
         for (int number = 1; number <= retryPolicy.maxAttempts(); number++) {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedException("Task cancelled");
-            int workerIndex = (int) (((long) initialWorker(task,index) + number - 1) % registry.size());
-            WorkerEndpoint worker = registry.get(workerIndex);
-            Semaphore permit = permits[workerIndex];
-            permit.acquire();
+            WorkerHealthRegistry.Lease lease = null;
+            Semaphore permit = null;
+            WorkerEndpoint worker;
+            if (liveWorkers != null) {
+                var available = liveWorkers.awaitLease(previouslyTried, workerWait);
+                if (available.isEmpty()) {
+                    var unavailable = new IOException("No healthy worker became available before the deadline");
+                    if (lastCause != null) unavailable.addSuppressed(lastCause);
+                    throw new TaskExecutionException(task.taskId(), attempts, unavailable);
+                }
+                lease = available.orElseThrow();
+                worker = lease.endpoint();
+                previouslyTried.add(worker.workerId());
+            } else {
+                int workerIndex = (int) (((long) initialWorker(task, index) + number - 1) % registry.size());
+                worker = registry.get(workerIndex);
+                permit = permits[workerIndex];
+                permit.acquire();
+            }
             long start = System.nanoTime();
             int now = active.incrementAndGet();
             peak.accumulateAndGet(now, Math::max);
@@ -210,16 +283,24 @@ public final class DistributedScheduler {
                 lastCause = null;
             } catch (SocketTimeoutException e) {
                 outcome = TaskAttempt.Outcome.TIMEOUT;
+                if (lease != null) lease.markUnavailable();
+                lastCause = e;
+            } catch (javax.net.ssl.SSLException e) {
+                outcome = TaskAttempt.Outcome.TLS_REJECTED;
+                if (lease != null) lease.markUnavailable();
                 lastCause = e;
             } catch (ProtocolException e) {
                 outcome = TaskAttempt.Outcome.PROTOCOL_ERROR;
+                if (lease != null) lease.markUnavailable();
                 lastCause = e;
             } catch (IOException e) {
                 outcome = TaskAttempt.Outcome.IO_ERROR;
+                if (lease != null) lease.markUnavailable();
                 lastCause = e;
             } finally {
                 active.decrementAndGet();
-                permit.release();
+                if (lease != null) lease.close();
+                if (permit != null) permit.release();
             }
             attempts.add(new TaskAttempt(task.taskId(), index, number, worker.workerId(), outcome, elapsed(start)));
             if (outcome == TaskAttempt.Outcome.SUCCESS) {

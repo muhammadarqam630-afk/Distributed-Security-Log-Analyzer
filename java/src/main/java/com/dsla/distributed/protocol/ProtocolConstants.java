@@ -13,6 +13,10 @@ public final class ProtocolConstants {
 
     public static final int RESPONSE_MESSAGE = 2;
 
+    public static final int HEARTBEAT_REQUEST = 3;
+
+    public static final int HEARTBEAT_RESPONSE = 4;
+
     public static final int MAX_PAYLOAD_BYTES =
             16 * 1024 * 1024;
 
