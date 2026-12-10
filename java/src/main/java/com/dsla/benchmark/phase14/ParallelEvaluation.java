@@ -48,21 +48,27 @@ public final class ParallelEvaluation {
     static void writeSummary(List<FourModeBenchmark.Experiment> experiments, PrintStream output) {
         output.println("records,requested_parallelism,mode,workers,warmups,runs,task_threshold,"
                 + "queue_capacity,failure_threshold,median_ms,speedup,efficiency_percent,"
-                + "records_per_second,mean_steals,mean_leaf_tasks,security_equivalence");
+                + "records_per_second,mean_steals,mean_leaf_tasks,mean_heap_before_bytes,"
+                + "mean_heap_after_bytes,mean_heap_change_bytes,security_equivalence");
         for (var experiment : experiments) {
             var settings = experiment.settings();
             for (var mode : FourModeBenchmark.Mode.values()) {
                 int workers = experiment.workers(mode);
                 double median = experiment.median(mode);
                 double speedup = experiment.speedup(mode);
+                var samples = experiment.forMode(mode);
+                double heapBefore = samples.stream().mapToLong(FourModeBenchmark.Measurement::heapBeforeBytes)
+                        .average().orElseThrow();
+                double heapAfter = samples.stream().mapToLong(FourModeBenchmark.Measurement::heapAfterBytes)
+                        .average().orElseThrow();
                 output.printf(Locale.ROOT, "%d,%d,%s,%d,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,"
-                                + "%.3f,%s,%s,PASS%n",
+                                + "%.3f,%s,%s,%.1f,%.1f,%.1f,PASS%n",
                         experiment.records(), settings.parallelism(), mode, workers, settings.warmups(),
                         settings.runs(), settings.threshold(), settings.queueCapacity(),
                         settings.failureThreshold(), median, speedup, 100 * speedup / workers,
                         1000 * experiment.records() / median,
                         optionalMetric(experiment.meanSteals(mode)),
-                        optionalMetric(experiment.meanLeaves(mode)));
+                        optionalMetric(experiment.meanLeaves(mode)), heapBefore, heapAfter, heapAfter - heapBefore);
             }
         }
     }
