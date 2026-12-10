@@ -73,27 +73,46 @@ int main(int argc,char** argv){try{
  if(!grid) grid=std::min(65535,std::max(1,(n+block-1)/block)); if(grid>prop.maxGridSize[0]) throw std::runtime_error("grid exceeds device limit");
  std::vector<unsigned> ips(in.ips),users(in.users); unsigned counts[3]={}; float h2d=0,kernel=0,d2h=0,init=0;
  if (n) {
-     Device<Record> records(n);
+     constexpr int chunkCapacity = 262144;
+     const int capacity = std::min(n, chunkCapacity);
+     Device<Record> records(capacity), nextRecords(n > capacity ? capacity : 0);
      Device<unsigned> dc(3), di(in.ips), du(in.users);
      PinnedBuffer<Record> staging(n);
      PinnedBuffer<unsigned> hostCounts(3), hostIps(in.ips), hostUsers(in.users);
      std::copy(in.rows.begin(), in.rows.end(), staging.data);
-     Stream stream;
-     StageTiming initialization, upload, analysis, download;
+     Stream stream, nextStream;
+     StageTiming initialization, download;
      initialization.record(stream.handle, [&] {
          CUDA(cudaMemsetAsync(dc.p, 0, sizeof(counts), stream.handle));
          if (in.ips) CUDA(cudaMemsetAsync(di.p, 0, in.ips * sizeof(unsigned), stream.handle));
          if (in.users) CUDA(cudaMemsetAsync(du.p, 0, in.users * sizeof(unsigned), stream.handle));
      });
-     upload.record(stream.handle, [&] {
-         CUDA(cudaMemcpyAsync(records.p, staging.data, n * sizeof(Record),
-                              cudaMemcpyHostToDevice, stream.handle));
-     });
-     analysis.record(stream.handle, [&] {
-         analyze<<<grid, block, 3 * block * sizeof(unsigned), stream.handle>>>(
-             records.p, n, dc.p, di.p, du.p);
-         CUDA(cudaGetLastError());
-     });
+     if (n > capacity) {
+         CUDA(cudaStreamWaitEvent(nextStream.handle, initialization.end.e, 0));
+     }
+     const int chunks = (n + capacity - 1) / capacity;
+     std::vector<StageTiming> uploads(chunks), analyses(chunks);
+     for (int chunk = 0; chunk < chunks; ++chunk) {
+         const int offset = chunk * capacity;
+         const int count = std::min(capacity, n - offset);
+         const int chunkGrid = chunks == 1 ? grid : std::min(grid, (count + block - 1) / block);
+         const bool secondLane = chunk % 2 != 0;
+         const cudaStream_t lane = secondLane ? nextStream.handle : stream.handle;
+         Record* const buffer = secondLane ? nextRecords.p : records.p;
+         uploads[chunk].record(lane, [&] {
+             CUDA(cudaMemcpyAsync(buffer, staging.data + offset, count * sizeof(Record),
+                                  cudaMemcpyHostToDevice, lane));
+         });
+         analyses[chunk].record(lane, [&] {
+             analyze<<<chunkGrid, block, 3 * block * sizeof(unsigned), lane>>>(
+                 buffer, count, dc.p, di.p, du.p);
+             CUDA(cudaGetLastError());
+         });
+     }
+     if (chunks > 1) {
+         const int lastSecondLaneChunk = chunks % 2 == 0 ? chunks - 1 : chunks - 2;
+         CUDA(cudaStreamWaitEvent(stream.handle, analyses[lastSecondLaneChunk].end.e, 0));
+     }
      download.record(stream.handle, [&] {
          CUDA(cudaMemcpyAsync(hostCounts.data, dc.p, sizeof(counts), cudaMemcpyDeviceToHost, stream.handle));
          if (in.ips) CUDA(cudaMemcpyAsync(hostIps.data, di.p, in.ips * sizeof(unsigned),
@@ -106,8 +125,10 @@ int main(int argc,char** argv){try{
      if (in.ips) std::copy_n(hostIps.data, in.ips, ips.begin());
      if (in.users) std::copy_n(hostUsers.data, in.users, users.begin());
      init = initialization.milliseconds();
-     h2d = upload.milliseconds();
-     kernel = analysis.milliseconds();
+     for (int chunk = 0; chunk < chunks; ++chunk) {
+         h2d += uploads[chunk].milliseconds();
+         kernel += analyses[chunk].milliseconds();
+     }
      d2h = download.milliseconds();
  }
  double elapsed=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
