@@ -1,7 +1,8 @@
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from operation_report import operation_medians, render
+from operation_report import compute_comparison, lan_evidence, operation_medians, render
 
 
 class OperationReportTest(unittest.TestCase):
@@ -18,6 +19,21 @@ class OperationReportTest(unittest.TestCase):
             operation_medians([row])
         with self.assertRaisesRegex(ValueError, "Invalid timing"):
             operation_medians([row, row])
+
+    def test_validates_archived_lan_hosts(self):
+        root = Path(__file__).resolve().parents[2]
+        archive = root / "results/phase-07/lan-two-pc-20261209-065800"
+        self.assertIn("Distinct hosts", lan_evidence(archive))
+        with TemporaryDirectory() as folder:
+            fake = Path(folder)
+            (fake / "deployment.csv").write_text("rank,hostname\n0,one\n1,ONE\n", encoding="utf-8")
+            (fake / "validation.txt").write_text("PASS: ranks=2;", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "two distinct hosts"):
+                lan_evidence(fake)
+
+    def test_requires_both_independent_compute_variants(self):
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            compute_comparison([("blocking_compute_pair", 2, 1024, 5, 100)])
 
 
 if __name__ == "__main__":
