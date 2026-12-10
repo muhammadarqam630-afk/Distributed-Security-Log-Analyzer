@@ -16,7 +16,7 @@ The final comparison ran all seven engines on identical seeded authentication da
 
 The measurements use the parsed-to-global timing scope recorded in the CSV. The host used Temurin JDK 17, an Intel Core i5-12450H, four local MPI ranks, two local TCP workers, and an NVIDIA GeForce RTX 4050 Laptop GPU. The recorded medians favor the sequential engine at all three sizes. At 100,000 records, multithreaded analysis was closest at 44.894 ms. Local workers and ranks share the host resources, and the CUDA wall time includes launching the native executable.
 
-The [raw trials](../results/phase-22/arqam/seven-engine-raw.csv), [median export](../results/phase-22/arqam/seven-engine-summary.csv), and [environment record](../results/phase-22/arqam/environment.json) identify the input hashes, result fingerprints, and run settings. [Phase 20 profiles](../results/phase-20/arqam/profile-rtx4050/) separately measure CPU, heap, GC, GPU utilization, and TCP loopback behavior through one million records. The [archived two-computer MPI run](phase-07-final-lan-validation.md) documents physical LAN correctness from an earlier revision.
+The [raw trials](../results/phase-22/arqam/seven-engine-raw.csv), [median export](../results/phase-22/arqam/seven-engine-summary.csv), and [environment record](../results/phase-22/arqam/environment.json) identify the input hashes, result fingerprints, and run settings. [Phase 20 profiles](../results/phase-20/arqam/profile-rtx4050/) separately measure CPU, heap, GC, GPU utilization, and TCP loopback behavior through one million records. The [archived two-computer MPI run](../results/phase-07/final-lan-20261209-071519/) documents physical LAN correctness from an earlier revision.
 
 ## Reproduce
 
