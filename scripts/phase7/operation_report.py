@@ -116,10 +116,16 @@ def render(operations, archived):
         + "</p>"
         for row in scaling
     )
+    workload_rows = rank_medians(read_rows(archived / "allocations.csv"), read_rows(archived / "communication.csv"))
     workload = table(("Scaling", "Ranks", "Rank", "Median records", "Compute (µs)",
                       "Point-to-point calls (µs)", "Scatter and reductions (µs)"),
-                     rank_medians(read_rows(archived / "allocations.csv"),
-                                  read_rows(archived / "communication.csv")))
+                     workload_rows)
+    max_records = max(row[3] for row in workload_rows) or 1
+    workload_chart = "".join(
+        f"<p>{escape(scope)} · {ranks} ranks · rank {rank} "
+        f"<meter max='{max_records}' value='{records}'></meter> {records:,.0f} records</p>"
+        for scope, ranks, rank, records, *_ in workload_rows
+    )
     frames = read_rows(archived / "message-size-summary.csv")
     frame_table = table(("Frame cap (bytes)", "Largest frame (bytes)", "Ranks", "Records", "Median (ms)"),
                         ((int(row["max_task_bytes"]), int(row["observed_max_task_bytes"]),
@@ -151,6 +157,8 @@ are shown separately below.</p>
 <p>Each row shows rank-local medians from the scaling trials. The compute and
 communication intervals can overlap across ranks.</p>
 {workload}
+<h3>Records assigned at each rank</h3>
+{workload_chart}
 <h2>Task frame-size experiment</h2>
 <p>Archived timings at fixed workload and rank count, grouped by configured byte budget.</p>
 {frame_table}
