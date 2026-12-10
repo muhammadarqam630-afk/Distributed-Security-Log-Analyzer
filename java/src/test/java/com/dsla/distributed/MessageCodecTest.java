@@ -25,6 +25,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MessageCodecTest {
 
+    @Test
+    void acceptsTheLargestTaskAllowedByTheWireSchema() throws Exception {
+        String fullField = "x".repeat(ProtocolConstants.MAX_STRING_BYTES);
+        var fullRecord = NetworkLogRecord.of(fullField, fullField, fullField, fullField);
+        var task = new DistributedTask(UUID.randomUUID(), 0, ProcessingMode.SEQUENTIAL, 1, 1, 5,
+                Collections.nCopies(ProtocolConstants.MAX_RECORDS_PER_TASK, fullRecord));
+        assertEquals(task, MessageCodec.readTask(new ByteArrayInputStream(encodeTask(task))));
+    }
+
     private DistributedTask task(
             ProcessingMode mode) {
 

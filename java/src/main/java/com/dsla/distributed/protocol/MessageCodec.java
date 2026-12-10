@@ -30,6 +30,14 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 public final class MessageCodec {
+    private static final int UUID_BYTES = 2 * Long.BYTES;
+    private static final int MAX_WIRE_STRING = Integer.BYTES + ProtocolConstants.MAX_STRING_BYTES;
+    private static final int MAX_TASK_PAYLOAD = UUID_BYTES + 5 * Integer.BYTES + 1
+            + ProtocolConstants.MAX_RECORDS_PER_TASK * (1 + 4 * MAX_WIRE_STRING);
+    private static final int MAX_STATISTICS = 4 * Integer.BYTES
+            + 2 * (Integer.BYTES + ProtocolConstants.MAX_MAP_ENTRIES * (MAX_WIRE_STRING + Integer.BYTES));
+    private static final int MAX_RESPONSE_PAYLOAD = UUID_BYTES + 2 * Integer.BYTES + MAX_WIRE_STRING
+            + 2 + Long.BYTES + Math.max(MAX_STATISTICS, MAX_WIRE_STRING);
 
     private MessageCodec() {
     }
@@ -444,16 +452,12 @@ public final class MessageCodec {
 
             require(
                     length > 0
-                    && length <= ProtocolConstants
-                                    .MAX_PAYLOAD_BYTES,
-                    "Invalid payload length: " + length
+                    && length <= maximumPayload(type),
+                    "Invalid payload length"
             );
 
             if (type == ProtocolConstants.HEARTBEAT_REQUEST) {
-                require(length == 16, "Invalid heartbeat request length");
-            } else if (type == ProtocolConstants.HEARTBEAT_RESPONSE) {
-                require(length <= 16 + Integer.BYTES + ProtocolConstants.MAX_STRING_BYTES,
-                        "Invalid heartbeat response length");
+                require(length == UUID_BYTES, "Invalid heartbeat request length");
             }
 
             byte[] payload = new byte[length];
@@ -469,6 +473,16 @@ public final class MessageCodec {
                     e
             );
         }
+    }
+
+    private static int maximumPayload(int type) {
+        return switch (type) {
+            case ProtocolConstants.TASK_MESSAGE -> MAX_TASK_PAYLOAD;
+            case ProtocolConstants.RESPONSE_MESSAGE -> MAX_RESPONSE_PAYLOAD;
+            case ProtocolConstants.HEARTBEAT_REQUEST -> UUID_BYTES;
+            case ProtocolConstants.HEARTBEAT_RESPONSE -> UUID_BYTES + MAX_WIRE_STRING;
+            default -> throw new IllegalArgumentException("Unknown message type");
+        };
     }
 
     // ===========================
