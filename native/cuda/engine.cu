@@ -4,7 +4,7 @@
 #include <iomanip>
 #include <chrono>
 #include <algorithm>
-#include <climits>
+#include <optional>
 using dsla::Record;
 static void check(cudaError_t e,const char* op){if(e!=cudaSuccess) throw std::runtime_error(std::string(op)+": "+cudaGetErrorString(e));}
 #define CUDA(x) check((x),#x)
@@ -148,7 +148,9 @@ int main(int argc,char** argv){try{
      Device<unsigned> dc(3), di(in.ips), du(in.users);
      PinnedBuffer<Record> staging(capacity), nextStaging(lanes == 2 ? capacity : 0);
      PinnedBuffer<unsigned> hostCounts(3), hostIps(in.ips), hostUsers(in.users);
-     Stream stream, nextStream;
+     Stream stream;
+     std::optional<Stream> nextStream;
+     if (lanes == 2) nextStream.emplace();
      StageTiming initialization, download;
      initialization.record(stream.handle, [&] {
          CUDA(cudaMemsetAsync(dc.p, 0, sizeof(counts), stream.handle));
@@ -156,7 +158,7 @@ int main(int argc,char** argv){try{
          if (in.users) CUDA(cudaMemsetAsync(du.p, 0, in.users * sizeof(unsigned), stream.handle));
      });
      if (lanes == 2) {
-         CUDA(cudaStreamWaitEvent(nextStream.handle, initialization.end.e, 0));
+         CUDA(cudaStreamWaitEvent(nextStream->handle, initialization.end.e, 0));
      }
      const int chunks = (n + capacity - 1) / capacity;
      std::vector<StageTiming> uploads(chunks), analyses(chunks);
@@ -165,7 +167,7 @@ int main(int argc,char** argv){try{
          const int count = std::min(capacity, n - offset);
          const int chunkGrid = chunks == 1 ? grid : std::min(grid, (count + block - 1) / block);
          const bool secondLane = chunk % lanes != 0;
-         const cudaStream_t lane = secondLane ? nextStream.handle : stream.handle;
+         const cudaStream_t lane = secondLane ? nextStream->handle : stream.handle;
          Record* const buffer = secondLane ? nextRecords.p : records.p;
          Record* const hostBuffer = secondLane ? nextStaging.data : staging.data;
          // The previous upload on this lane must finish before the CPU overwrites its input.
