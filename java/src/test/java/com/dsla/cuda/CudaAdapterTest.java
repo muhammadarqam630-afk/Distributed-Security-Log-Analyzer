@@ -34,6 +34,14 @@ class CudaAdapterTest {
     Path output(String s) throws IOException {var p=dir.resolve("output");Files.writeString(p,s);return p;}
     String valid(){return "DSLA_CUDA_RESULT_V1\n8 1 5 2 1 256\n1 2 3 4 5\n5\n5\nEND\n";}
     @Test void parseResult() throws Exception {var r=CudaNativeResult.read(output(valid()),new CudaInput(logs()),config());assertEquals(5,r.statistics().failedLogins());assertEquals(2.0,r.kernelMs());}
+    @Test void acceptsOccupancyLimitedAutomaticGrid() throws Exception {
+        var input = new CudaInput(Collections.nCopies(1024,
+                row("2026-12-08 00:00:00", "a", "u", "FAILED")));
+        Path path = output("DSLA_CUDA_RESULT_V1\n1024 0 1024 0 2 256\n1 2 3 4 5\n1024\n1024\nEND\n");
+        assertEquals(2, CudaNativeResult.read(path, input, config()).gridSize());
+        var fixedGrid = new CudaConfiguration(dir, 256, 4, 5, Duration.ofSeconds(1));
+        assertThrows(IOException.class, () -> CudaNativeResult.read(path, input, fixedGrid));
+    }
     @Test void rejectBadHeader() throws Exception {var p=output(valid().replace("RESULT_V1","RESULT_V2"));var input=new CudaInput(logs());assertThrows(IOException.class,()->CudaNativeResult.read(p,input,config()));}
     @Test void rejectTrailing() throws Exception {var p=output(valid()+"extra\n");var i=new CudaInput(logs());assertThrows(IOException.class,()->CudaNativeResult.read(p,i,config()));}
     @Test void rejectCountMismatch() throws Exception {var p=output(valid().replace("8 1 5 2","8 1 6 2"));var i=new CudaInput(logs());assertThrows(IOException.class,()->CudaNativeResult.read(p,i,config()));}

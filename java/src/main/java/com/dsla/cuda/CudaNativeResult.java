@@ -21,8 +21,12 @@ public record CudaNativeResult(ForkJoinPartialResult statistics, int gridSize, i
             if(!"DSLA_CUDA_RESULT_V1".equals(r.readLine())) throw new IllegalArgumentException("Invalid CUDA result header");
             var counts=tokens(r.readLine(),6);var ms=tokens(r.readLine(),5);
             int n=integer(counts[0]), s=integer(counts[1]), f=integer(counts[2]), v=integer(counts[3]), g=integer(counts[4]), b=integer(counts[5]);
-            if(n!=input.logs.size()||b!=cfg.blockSize()||(cfg.gridSize()!=0&&g!=cfg.gridSize())||
-                    (cfg.gridSize()==0&&g!=Math.min(65535,Math.max(1,(n+b-1)/b)))) throw new IllegalArgumentException("CUDA response does not match request");
+            // Native auto-sizing may choose fewer blocks based on device occupancy.
+            int maximumAutoGrid = Math.min(65535, Math.max(1, (input.logs.size() + cfg.blockSize() - 1) / cfg.blockSize()));
+            if (n != input.logs.size() || b != cfg.blockSize()
+                    || (cfg.gridSize() != 0 ? g != cfg.gridSize() : g > maximumAutoGrid)) {
+                throw new IllegalArgumentException("CUDA response does not match request");
+            }
             // Reject inconsistent classification at the native protocol boundary, before exposing statistics.
             if (s != input.expectedSuccessful || v != input.expectedInvalid
                     || f != n - input.expectedSuccessful - input.expectedInvalid) {
