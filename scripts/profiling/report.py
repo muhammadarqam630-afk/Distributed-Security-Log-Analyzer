@@ -12,6 +12,7 @@ KEY = ("environment", "dataset_sha256", "security_sha256", "engine", "records",
        "threads", "threshold", "timing_scope")
 JVM_SUMMARY = (*KEY, "trials", "wall_median_ns", "wall_p95_ns",
                "cpu_median_ns", "cpu_median_percent", "max_sampled_heap_bytes")
+GC_SUMMARY = (*KEY, "collector", "trials", "median_collections", "median_collection_ms")
 
 
 def table(path):
@@ -66,6 +67,28 @@ def summarize_jvm(root, metadata):
             raise ValueError(f"Engine fingerprints differ at {size} records")
 
 
+def summarize_gc(root, jvm_rows):
+    for profile in jvm_rows:
+        source = root / f"n{profile['records']}" / profile["engine"] / "gc-trials.csv"
+        collectors = {}
+        for row in table(source):
+            if row["schema_version"] != "1":
+                raise ValueError(f"Unsupported GC schema: {source}")
+            trials = collectors.setdefault(row["collector"], {})
+            trial = int(row["trial"])
+            if trial in trials:
+                raise ValueError(f"Duplicate GC measurement: {source}")
+            trials[trial] = row
+        for collector, trials in sorted(collectors.items()):
+            if set(trials) != set(range(1, profile["trials"] + 1)):
+                raise ValueError(f"Incomplete GC trials: {source}")
+            yield dict((field, profile[field]) for field in KEY) | {
+                "collector": collector, "trials": len(trials),
+                "median_collections": optional_median(trials.values(), "collections"),
+                "median_collection_ms": optional_median(trials.values(), "collection_ms"),
+            }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment", type=Path)
@@ -75,8 +98,10 @@ def main():
         parser.error("The input experiment must have completed")
     metadata = json.loads((args.experiment / "environment.json").read_text(encoding="utf-8"))
     rows = list(summarize_jvm(args.experiment, metadata))
+    gc = list(summarize_gc(args.experiment, rows))
     args.output.mkdir()
     write_table(args.output / "jvm-summary.csv", JVM_SUMMARY, rows)
+    write_table(args.output / "gc-summary.csv", GC_SUMMARY, gc)
 
 
 if __name__ == "__main__":
