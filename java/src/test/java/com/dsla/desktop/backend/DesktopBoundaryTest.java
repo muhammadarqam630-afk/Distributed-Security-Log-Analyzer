@@ -33,11 +33,11 @@ class DesktopBoundaryTest {
     }
 
     @Test void benchmarkExportCarriesScopeAndDoesNotOverwrite() throws IOException {
-        var sample = new DesktopBenchmark.Sample(Engine.SEQUENTIAL, 1, 2.5, "input", "output", folder);
-        var result = new DesktopBenchmark.Result(java.util.List.of(sample), java.util.List.of(), 3, 2, "input", "output");
+        var sample = new DesktopBenchmark.Sample(Engine.SEQUENTIAL, 1, 2.5, 1.25, "input", "output", folder);
+        var result = new DesktopBenchmark.Result(java.util.List.of(sample), java.util.List.of(), 3, 2, "input", "output", "desktop_batched_analysis");
         Path destination = folder.resolve("benchmark.csv");
         result.export(destination);
-        assertTrue(Files.readString(destination).contains("SEQUENTIAL,1,3,2,desktop_child_end_to_end,2.500000,input,output"));
+        assertTrue(Files.readString(destination).contains("SEQUENTIAL,1,3,2,desktop_child_end_to_end,2.500000,input,output,desktop_batched_analysis,1.250000"));
         assertThrows(java.nio.file.FileAlreadyExistsException.class, () -> result.export(destination));
     }
 

@@ -2,6 +2,7 @@
 package com.dsla.producerconsumer;
 
 import com.dsla.model.LogEntry;
+import com.dsla.detection.GlobalThreatAnalysis;
 import com.dsla.model.AnalysisResult;
 import com.dsla.sequential.SequentialAnalyzer;
 
@@ -76,6 +77,12 @@ public final class ProducerConsumerAnalyzer {
             List<LogEntry> logs)
             throws InterruptedException {
 
+        return analyzeStatistics(logs, false);
+    }
+
+    private ProducerConsumerResult analyzeStatistics(List<LogEntry> logs, boolean validateFields)
+            throws InterruptedException {
+
         List<LogEntry> snapshot =
                 List.copyOf(logs);
 
@@ -97,7 +104,7 @@ public final class ProducerConsumerAnalyzer {
         for (int i = 0; i < consumerCount; i++) {
 
             LogConsumer consumer =
-                    new LogConsumer(i, buffer);
+                    new LogConsumer(i, buffer, validateFields);
 
             consumers.add(consumer);
 
@@ -178,6 +185,13 @@ public final class ProducerConsumerAnalyzer {
 
        return new SequentialAnalyzer(failureThreshold)
         .analyze(result.orderedRecords());
+    }
+
+    public AnalysisResult analyzeSecurity(List<LogEntry> logs, int readerInvalid, int failureThreshold)
+            throws InterruptedException {
+        var merged = analyzeStatistics(logs, true);
+        return GlobalThreatAnalysis.finish(merged.orderedRecords(), readerInvalid, merged.successfulLogins(),
+                merged.failedLogins(), merged.failuresByIp(), merged.failuresByUsername(), failureThreshold);
     }
 
     public int getConsumerCount() {

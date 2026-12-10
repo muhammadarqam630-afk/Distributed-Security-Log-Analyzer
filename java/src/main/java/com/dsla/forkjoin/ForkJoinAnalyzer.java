@@ -3,7 +3,7 @@ package com.dsla.forkjoin;
 
 import com.dsla.model.LogEntry;
 import com.dsla.model.AnalysisResult;
-import com.dsla.sequential.SequentialAnalyzer;
+import com.dsla.detection.GlobalThreatAnalysis;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -126,22 +126,12 @@ public final class ForkJoinAnalyzer {
         long detectionStart =
                 System.nanoTime();
 
-        AnalysisResult security =
-                new SequentialAnalyzer(
-                        configuration.failureThreshold()
-                ).analyze(
-                        snapshot,
-                        readerInvalidRecords
-                );
+        AnalysisResult security = GlobalThreatAnalysis.finish(snapshot, readerInvalidRecords,
+                partial.successfulLogins(), partial.failedLogins(), partial.failuresByIp(),
+                partial.failuresByUsername(), configuration.failureThreshold());
 
-        long detectionTime =
-                System.nanoTime() - detectionStart;
-
-        verifyStatistics(
-                partial,
-                security,
-                readerInvalidRecords
-        );
+        long detectionTime = System.nanoTime() - detectionStart;
+        security.setExecutionTimeNanos(detectionTime);
 
         checkInterruption();
 
@@ -266,46 +256,6 @@ public final class ForkJoinAnalyzer {
 
         return classifyWithStatistics(logs)
                 .classifications();
-    }
-
-    private static void verifyStatistics(
-            ForkJoinPartialResult partial,
-            AnalysisResult security,
-            int readerInvalidRecords) {
-
-        int expectedInvalid = Math.addExact(
-                partial.invalidLogs(),
-                readerInvalidRecords
-        );
-
-        int expectedTotal = Math.addExact(
-                partial.totalLogs(),
-                readerInvalidRecords
-        );
-
-        if (security.getTotalLogs() != expectedTotal
-
-                || security.getSuccessfulLogins()
-                   != partial.successfulLogins()
-
-                || security.getFailedLogins()
-                   != partial.failedLogins()
-
-                || security.getInvalidLogs()
-                   != expectedInvalid
-
-                || !security.getFailuresByIp().equals(
-                        partial.failuresByIp()
-                )
-
-                || !security.getFailuresByUsername().equals(
-                        partial.failuresByUsername()
-                )) {
-
-            throw new IllegalStateException(
-                    "ForkJoin and sequential statistics differ"
-            );
-        }
     }
 
     private static void checkInterruption()

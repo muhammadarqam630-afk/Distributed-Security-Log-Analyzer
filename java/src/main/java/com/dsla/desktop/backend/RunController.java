@@ -32,13 +32,26 @@ public final class RunController {
     }
     public Result execute(RunRequest request, Cancellation cancel, Consumer<String> console,
                           Consumer<WorkerSnapshot> monitor) throws Exception {
+        cancel.check();
+        if(request.engine()==Engine.MPI)request=request.withPython(resolveMpiPython(request.python()));
+        return executePrepared(request,cancel,console,monitor);
+    }
+    String resolveMpiPython(String command)throws IOException,InterruptedException{
+        if(!Capabilities.mpiReady(root))throw new IOException("MPJ prerequisites missing; build MPI first.");
+        return ProcessSupport.resolvePython(command);
+    }
+    Result executePrepared(RunRequest request,Cancellation cancel,Consumer<String> console)throws Exception{
+        return executePrepared(request,cancel,console,snapshot -> {});
+    }
+    private Result executePrepared(RunRequest request,Cancellation cancel,Consumer<String> console,
+                                   Consumer<WorkerSnapshot> monitor)throws Exception{
         Objects.requireNonNull(cancel);Objects.requireNonNull(console);cancel.check();
         Objects.requireNonNull(monitor);
-        if(request.engine()==Engine.MPI&&!Capabilities.mpiReady(root))throw new IOException("MPJ prerequisites missing; build MPI first. No fallback.");
         Path runs=root.resolve("java/target/dsla-desktop-runs");Files.createDirectories(runs);
         Path dir=Files.createTempDirectory(runs,"run-");Path input=dir.resolve("request.properties"),log=dir.resolve("console.txt");
         request.save(input);String hash=ComparisonMain.sha(request.dataset());cancel.check();long start=System.nanoTime();
-        var builder = new ProcessBuilder(ProcessSupport.javaCommand("-Xmx1024m", AnalysisJob.class.getName(), input.toString()))
+        String heap=Files.size(request.dataset())>=128L*1024*1024?"-Xmx3g":"-Xmx1g";
+        var builder = new ProcessBuilder(ProcessSupport.javaCommand(heap, AnalysisJob.class.getName(), input.toString()))
                 .directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
         if (tls != null && request.engine() == Engine.DISTRIBUTED && request.workerFile() != null) {
             builder.environment().putAll(tls.environment());
@@ -54,9 +67,13 @@ public final class RunController {
                 console.accept(ProcessSupport.tail(log,24000));
                 latest = readMonitor(monitorFile, latest, monitor);
             }
-            cancel.check();console.accept(ProcessSupport.tail(log,24000));
+            cancel.check();String output=ProcessSupport.tail(log,24000);console.accept(output);
             readMonitor(monitorFile, latest, monitor);
-            if(p.exitValue()!=0||!Files.isRegularFile(dir.resolve("verified.properties")))throw new IOException("Engine failed (exit "+p.exitValue()+"). See execution console and "+log);
+            if(p.exitValue()!=0||!Files.isRegularFile(dir.resolve("verified.properties"))){
+                if(output.contains("java.lang.OutOfMemoryError: Java heap space"))
+                    throw new IOException("Analysis ran out of Java heap ("+heap+"). See "+log);
+                throw new IOException(request.engine()+" failed (exit "+p.exitValue()+"). See "+log);
+            }
             Properties meta=new Properties();try(var reader=Files.newBufferedReader(dir.resolve("verified.properties"))){meta.load(reader);}
             Path report=dir.resolve("security.txt");String digest=meta.getProperty("security_sha256","");
             if(!request.engine().name().equals(meta.getProperty("engine"))||!hash.equals(meta.getProperty("dataset_sha256"))||!hash.equals(ComparisonMain.sha(request.dataset()))||!String.valueOf(request.threshold()).equals(meta.getProperty("threshold"))||!digest.matches("[a-f0-9]{64}")||!ComparisonMain.sha(report).equals(meta.getProperty("report_sha256")))throw new IOException("Result metadata mismatch");

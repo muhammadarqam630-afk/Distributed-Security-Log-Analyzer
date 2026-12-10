@@ -21,6 +21,7 @@ public record RunRequest(Engine engine, Path dataset, int threads, int ranks, in
         if(python==null||python.isBlank()||python.indexOf('\n')>=0||python.indexOf('\r')>=0) throw new IllegalArgumentException("Choose a Python executable.");
     }
     public RunRequest withEngine(Engine e){return new RunRequest(e,dataset,threads,ranks,workers,threshold,chunk,queue,timeoutSeconds,workerFile,cudaExecutable,cudaBlock,python);}
+    public RunRequest withPython(String command){return new RunRequest(engine,dataset,threads,ranks,workers,threshold,chunk,queue,timeoutSeconds,workerFile,cudaExecutable,cudaBlock,command);}
     public void save(Path file)throws IOException {
         Properties p=new Properties();p.setProperty("engine",engine.name());p.setProperty("dataset",dataset.toString());
         p.setProperty("threads",String.valueOf(threads));p.setProperty("ranks",String.valueOf(ranks));p.setProperty("workers",String.valueOf(workers));p.setProperty("threshold",String.valueOf(threshold));p.setProperty("chunk",String.valueOf(chunk));p.setProperty("queue",String.valueOf(queue));p.setProperty("timeoutSeconds",String.valueOf(timeoutSeconds));p.setProperty("cudaBlock",String.valueOf(cudaBlock));p.setProperty("python",python);
