@@ -21,6 +21,7 @@ final class LiveMonitorPanel extends JPanel {
     private final Path root;
     private final JTextField source = Theme.text("");
     private final JLabel status = Theme.label("Choose an authentication CSV.", 13, false, Theme.MUTED);
+    private final JLabel totals = Theme.label("No events processed", 13, true, Theme.TEXT);
     private final JButton start = Theme.button("Start monitoring", true);
     private final JButton stop = Theme.button("Stop", false);
     private final JButton browse = Theme.button("Browse", false);
@@ -40,7 +41,10 @@ final class LiveMonitorPanel extends JPanel {
         tabs.addTab("Security alerts", Theme.scroll(alerts));
         add(Theme.flow(source, browse, start, stop), BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
-        add(status, BorderLayout.SOUTH);
+        var footer = Theme.panel(new BorderLayout(0, 6));
+        footer.add(totals, BorderLayout.NORTH);
+        footer.add(status, BorderLayout.SOUTH);
+        add(footer, BorderLayout.SOUTH);
         browse.addActionListener(event -> chooseFile());
         start.addActionListener(event -> start());
         stop.addActionListener(event -> requestStop());
@@ -67,6 +71,7 @@ final class LiveMonitorPanel extends JPanel {
         }
         events.update(List.of());
         alerts.update(List.of());
+        totals.setText("No events processed");
         var opened = new LiveDesktopSession(MonitorConfiguration.defaults(path));
         session = opened;
         start.setEnabled(false);
@@ -102,6 +107,10 @@ final class LiveMonitorPanel extends JPanel {
     private void render() {
         if (session == null) return;
         var view = session.snapshot();
+        var stats = view.statistics();
+        totals.setText("Accepted logins " + (stats.successful() + stats.failed()) + " · Successful "
+                + stats.successful() + " · Failed " + stats.failed() + " · Invalid " + stats.invalid()
+                + " · Late " + stats.late() + " · Alerts " + stats.alerts());
         events.update(view.events());
         alerts.update(view.alerts());
     }
