@@ -31,6 +31,20 @@ class LiveThreatAnalyzerTest {
         assertEquals(1, detector.accept(failure(11)).alerts().size());
     }
 
+    @Test
+    void correlatesDistinctAccountsAndSourcesWithoutCountingDuplicates() {
+        var detector = new LiveThreatAnalyzer(2, Duration.ofSeconds(60), 20);
+        detector.accept(failure(0));
+        var duplicate = detector.accept(failure(1));
+        assertEquals("BRUTE_FORCE_BURST", duplicate.alerts().get(0).getRule());
+        assertEquals(1, duplicate.alerts().size());
+        var spray = detector.accept(new Attempt(START.plusSeconds(2), "192.0.2.1", "bob", "FAILED"));
+        assertEquals("PASSWORD_SPRAY", spray.alerts().get(0).getRule());
+        assertEquals(60, spray.alerts().get(0).getRiskScore().orElseThrow());
+        var distributed = detector.accept(new Attempt(START.plusSeconds(3), "192.0.2.2", "alice", "FAILED"));
+        assertEquals("DISTRIBUTED_BRUTE_FORCE", distributed.alerts().get(0).getRule());
+    }
+
     private static Attempt failure(int second) {
         return new Attempt(START.plusSeconds(second), "192.0.2.1", "alice", "FAILED");
     }

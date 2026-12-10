@@ -1,5 +1,6 @@
 package com.dsla.streaming;
 
+import com.dsla.detection.AlertRisk;
 import com.dsla.model.SecurityAlert;
 import com.dsla.parser.AuthenticationLogDecoder.Attempt;
 
@@ -24,6 +25,8 @@ final class LiveThreatAnalyzer {
 
     private final int threshold;
     private final SlidingIndex<AccountSource, Boolean> failures;
+    private final DistinctFailureDetector spray;
+    private final DistinctFailureDetector distributed;
     private LocalDateTime latest;
 
     LiveThreatAnalyzer(int threshold, Duration window, int capacity) {
@@ -32,6 +35,10 @@ final class LiveThreatAnalyzer {
         }
         this.threshold = threshold;
         failures = new SlidingIndex<>(window, capacity);
+        spray = new DistinctFailureDetector(window, capacity, threshold, Attempt::ip, Attempt::username,
+                AlertRisk.Signal.PASSWORD_SPRAY, "Failed logins from one IP against multiple accounts");
+        distributed = new DistinctFailureDetector(window, capacity, threshold, Attempt::username, Attempt::ip,
+                AlertRisk.Signal.DISTRIBUTED_BRUTE_FORCE, "Failed logins against one account from multiple IPs");
     }
 
     Result accept(Attempt event) {
@@ -51,10 +58,18 @@ final class LiveThreatAnalyzer {
                         "HIGH", "Repeated failed logins within the configured live window"));
             }
         }
+        var sprayAlert = spray.accept(event);
+        if (sprayAlert != null) {
+            alerts.add(sprayAlert);
+        }
+        var distributedAlert = distributed.accept(event);
+        if (distributedAlert != null) {
+            alerts.add(distributedAlert);
+        }
         return new Result(alerts, false);
     }
 
     long capacityEvictions() {
-        return failures.capacityEvictions();
+        return failures.capacityEvictions() + spray.capacityEvictions() + distributed.capacityEvictions();
     }
 }
