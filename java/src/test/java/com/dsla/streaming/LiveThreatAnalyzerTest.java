@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -56,6 +58,24 @@ class LiveThreatAnalyzerTest {
         var alert = detector.accept(success).alerts().get(0);
         assertEquals("SUCCESS_AFTER_FAILURES", alert.getRule());
         assertTrue(detector.accept(success).alerts().isEmpty());
+    }
+
+    @Test
+    void parallelBatchesPreserveTheSerialAlertSequence() {
+        var events = List.of(failure(0), failure(1),
+                new Attempt(START.plusSeconds(2), "192.0.2.1", "bob", "FAILED"),
+                failure(1),
+                new Attempt(START.plusSeconds(3), "192.0.2.1", "alice", "SUCCESS"));
+        var serial = new LiveThreatAnalyzer(2, Duration.ofMinutes(1), 20);
+        var expected = events.stream().map(serial::accept).map(Object::toString).toList();
+        var parallel = new LiveThreatAnalyzer(2, Duration.ofMinutes(1), 20);
+        var workers = Executors.newFixedThreadPool(3);
+        try {
+            var actual = parallel.acceptBatch(events, workers).stream().map(Object::toString).toList();
+            assertEquals(expected, actual);
+        } finally {
+            workers.shutdownNow();
+        }
     }
 
     private static Attempt failure(int second) {

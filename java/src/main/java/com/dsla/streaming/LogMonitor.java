@@ -2,12 +2,14 @@ package com.dsla.streaming;
 
 import com.dsla.model.SecurityAlert;
 
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
@@ -15,6 +17,7 @@ import java.util.function.Consumer;
 public final class LogMonitor implements AutoCloseable {
     private static final int READ_BYTES = 8192;
     private static final int MAX_LINE_BYTES = 8192;
+    private static final int MAX_BATCH = 64;
     private final MonitorConfiguration config;
     private final Consumer<SecurityAlert> alerts;
     private final ArrayBlockingQueue<StreamingCsvDecoder.Record> queue;
@@ -92,21 +95,33 @@ public final class LogMonitor implements AutoCloseable {
     private void analyze() {
         var detector = new LiveThreatAnalyzer(config.threshold(), config.window(), config.retainedEvents());
         var statistics = new LiveStatistics(config.window(), config.retainedEvents());
+        var rules = Executors.newFixedThreadPool(3);
+        var batch = new ArrayList<StreamingCsvDecoder.Record>(MAX_BATCH);
         try {
             while (!producerDone || !queue.isEmpty()) {
                 var record = queue.poll(50, TimeUnit.MILLISECONDS);
                 if (record == null) {
                     continue;
                 }
-                if (record.invalid()) {
-                    statistics.recordInvalid();
-                    snapshot = statistics.snapshot(detector.capacityEvictions());
-                } else {
-                    var result = detector.accept(record.attempt());
-                    statistics.accept(record.attempt(), result);
-                    snapshot = statistics.snapshot(detector.capacityEvictions());
-                    result.alerts().forEach(alerts);
+                batch.add(record);
+                queue.drainTo(batch, MAX_BATCH - 1);
+                var attempts = batch.stream().filter(item -> !item.invalid())
+                        .map(StreamingCsvDecoder.Record::attempt).toList();
+                var results = detector.acceptBatch(attempts,
+                        attempts.size() < 2 ? Runnable::run : rules).iterator();
+                var pendingAlerts = new ArrayList<SecurityAlert>();
+                for (var item : batch) {
+                    if (item.invalid()) {
+                        statistics.recordInvalid();
+                    } else {
+                        var result = results.next();
+                        statistics.accept(item.attempt(), result);
+                        pendingAlerts.addAll(result.alerts());
+                    }
                 }
+                snapshot = statistics.snapshot(detector.capacityEvictions());
+                pendingAlerts.forEach(alerts);
+                batch.clear();
             }
             if (producerFailure == null) {
                 finished.complete(null);
@@ -123,6 +138,8 @@ public final class LogMonitor implements AutoCloseable {
                 failure.addSuppressed(interrupted);
             }
             finished.completeExceptionally(failure);
+        } finally {
+            rules.shutdownNow();
         }
     }
 }

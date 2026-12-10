@@ -8,6 +8,9 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.function.Function;
 
 /** Incrementally analyzes ordered events and emits alerts on threshold crossings. */
 final class LiveThreatAnalyzer {
@@ -44,40 +47,78 @@ final class LiveThreatAnalyzer {
     }
 
     Result accept(Attempt event) {
-        if (latest != null && event.timestamp().isBefore(latest)) {
-            return new Result(List.of(), true);
+        return acceptBatch(List.of(event), Runnable::run).get(0);
+    }
+
+    List<Result> acceptBatch(List<Attempt> events, Executor executor) {
+        var ordered = new ArrayList<Attempt>(events.size());
+        boolean[] late = new boolean[events.size()];
+        for (int i = 0; i < events.size(); i++) {
+            Attempt event = events.get(i);
+            late[i] = latest != null && event.timestamp().isBefore(latest);
+            if (!late[i]) {
+                latest = event.timestamp();
+                ordered.add(event);
+            }
         }
-        latest = event.timestamp();
-        failures.advance(latest);
-        recovery.advance(latest);
-        var alerts = new ArrayList<SecurityAlert>();
+        if (ordered.isEmpty()) {
+            return java.util.Collections.nCopies(events.size(), new Result(List.of(), true));
+        }
+        var account = evaluate(ordered, this::checkAccount, executor);
+        var source = evaluate(ordered, spray::accept, executor);
+        var target = evaluate(ordered, distributed::accept, executor);
+        CompletableFuture.allOf(account, source, target).join();
+        var results = new ArrayList<Result>(events.size());
+        int accepted = 0;
+        for (boolean rejected : late) {
+            if (rejected) {
+                results.add(new Result(List.of(), true));
+                continue;
+            }
+            var alerts = new ArrayList<SecurityAlert>(3);
+            addAlert(alerts, account.join().get(accepted));
+            addAlert(alerts, source.join().get(accepted));
+            addAlert(alerts, target.join().get(accepted));
+            results.add(new Result(alerts, false));
+            accepted++;
+        }
+        return results;
+    }
+
+    private static CompletableFuture<List<SecurityAlert>> evaluate(List<Attempt> events,
+            Function<Attempt, SecurityAlert> rule, Executor executor) {
+        return CompletableFuture.supplyAsync(() -> events.stream().map(rule).toList(), executor);
+    }
+
+    private static void addAlert(List<SecurityAlert> alerts, SecurityAlert alert) {
+        if (alert != null) {
+            alerts.add(alert);
+        }
+    }
+
+    private SecurityAlert checkAccount(Attempt event) {
+        var timestamp = event.timestamp();
+        failures.advance(timestamp);
+        recovery.advance(timestamp);
         var source = new AccountSource(event.ip(), event.username());
         if ("FAILED".equals(event.status())) {
-            recovery.add(latest, source, true);
+            recovery.add(timestamp, source, true);
             int previous = failures.count(source, true);
-            failures.add(latest, source, true);
+            failures.add(timestamp, source, true);
             int current = failures.count(source, true);
             if (previous < threshold && current >= threshold) {
-                alerts.add(new SecurityAlert("BRUTE_FORCE_BURST", source.display(), current,
-                        "HIGH", "Repeated failed logins within the configured live window"));
+                return new SecurityAlert("BRUTE_FORCE_BURST", source.display(), current,
+                        "HIGH", "Repeated failed logins within the configured live window");
             }
         } else {
             int previous = recovery.count(source, true);
             recovery.clear(source);
             if (previous >= threshold) {
-                alerts.add(AlertRisk.alert(AlertRisk.Signal.SUCCESS_AFTER_FAILURES, source.display(),
-                        previous, previous, threshold, "Successful login after repeated failures from the same IP"));
+                return AlertRisk.alert(AlertRisk.Signal.SUCCESS_AFTER_FAILURES, source.display(),
+                        previous, previous, threshold, "Successful login after repeated failures from the same IP");
             }
         }
-        var sprayAlert = spray.accept(event);
-        if (sprayAlert != null) {
-            alerts.add(sprayAlert);
-        }
-        var distributedAlert = distributed.accept(event);
-        if (distributedAlert != null) {
-            alerts.add(distributedAlert);
-        }
-        return new Result(alerts, false);
+        return null;
     }
 
     long capacityEvictions() {
