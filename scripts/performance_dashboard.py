@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import json
 import math
 from html import escape
 from pathlib import Path
@@ -55,10 +56,13 @@ def engine_chart(rows, title, field, unit):
 
 def render(root):
     rows = read(root / "compatibility/seven-engine-summary.csv")
+    profiles = read(root / "profile-rtx4050/jvm-summary.csv")
+    environment = json.loads((root / "compatibility/environment.json").read_text(encoding="utf-8-sig"))
+    profiling_environment = json.loads((root / "profile-rtx4050/environment.json").read_text(encoding="utf-8-sig"))
     mpi = [row for row in rows if row["engine"] == "MPI" and row["median_non_compute_residual_ns"]]
     mpi_chart = bars(mpi, "median_non_compute_residual_ns", lambda row: row["records"] + " records", "ns") if mpi else ""
     options = "".join(f"<option value='{size}'>{size:,} records</option>"
-                      for size in sorted({int(row["records"]) for row in rows}))
+                      for size in sorted({int(row["records"]) for row in rows + profiles}))
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSLA performance dashboard</title>
@@ -68,6 +72,10 @@ table {{ border-collapse: collapse; }} th, td {{ border: 1px solid #bcc9d4; padd
 th {{ background: #eaf2fb; }} meter {{ width: 12rem; }}
 </style>
 <h1>DSLA performance dashboard</h1>
+<p>Engine comparison: {escape(environment["platform"])} · {int(environment["logical_processors"])} logical processors.
+Profiling: {escape(profiling_environment["environment"])} · {escape(profiling_environment["os"])}.</p>
+{table(("Records", "Dataset SHA-256", "Timing scope"), sorted({
+    (int(row["records"]), row["dataset_sha256"], row["timing_scope"]) for row in rows + profiles}))}
 <label for="workload">Chart dataset size</label>
 <select id="workload"><option value="">All sizes</option>{options}</select>
 <h2>Matched processing-engine comparison</h2>
