@@ -5,7 +5,9 @@ import com.dsla.benchmark.phase5.FourModeBenchmark;
 import com.dsla.reader.LogReader;
 
 import java.io.PrintStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -17,10 +19,10 @@ public final class ParallelEvaluation {
     private ParallelEvaluation() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 7) {
+        if (args.length < 7 || args.length > 8) {
             throw new IllegalArgumentException(
                     "Usage: ParallelEvaluation <csv> <threads,...> <task-threshold> "
-                            + "<queue-capacity> <failure-threshold> <warmups> <runs>");
+                            + "<queue-capacity> <failure-threshold> <warmups> <runs> [raw-trials.csv]");
         }
         var counts = Arrays.stream(args[1].split(",", -1)).map(String::strip)
                 .map(Integer::parseInt).distinct().toList();
@@ -49,7 +51,27 @@ public final class ParallelEvaluation {
         if (!datasetHash.equals(ComparisonMain.sha(dataset))) {
             throw new IllegalStateException("Dataset changed during the sweep.");
         }
+        if (args.length == 8) {
+            try (var output = new PrintStream(Files.newOutputStream(Path.of(args[7]), StandardOpenOption.CREATE_NEW),
+                    false, java.nio.charset.StandardCharsets.UTF_8)) {
+                writeTrials(experiments, datasetHash, output);
+                if (output.checkError()) throw new java.io.IOException("Could not write raw trial measurements.");
+            }
+        }
         writeSummary(experiments, datasetHash, System.out);
+    }
+
+    static void writeTrials(List<FourModeBenchmark.Experiment> experiments, String datasetHash, PrintStream output) {
+        output.println("records,dataset_sha256,requested_parallelism,mode,run,workers,elapsed_ms,"
+                + "heap_before_bytes,heap_after_bytes,security_equivalence");
+        for (var experiment : experiments) {
+            for (var run : experiment.measurements()) {
+                output.printf(Locale.ROOT, "%d,%s,%d,%s,%d,%d,%.6f,%d,%d,PASS%n",
+                        experiment.records(), datasetHash, experiment.settings().parallelism(),
+                        run.mode(), run.run(), run.workers(), run.milliseconds(),
+                        run.heapBeforeBytes(), run.heapAfterBytes());
+            }
+        }
     }
 
     static void writeSummary(List<FourModeBenchmark.Experiment> experiments, String datasetHash, PrintStream output) {
