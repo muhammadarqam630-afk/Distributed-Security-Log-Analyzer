@@ -10,6 +10,7 @@ import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -53,5 +54,16 @@ class MonitoringCliTest {
         assertEquals(Duration.ofSeconds(12), options.config().correlationWindows().passwordSpray());
         assertThrows(IllegalArgumentException.class, () -> MonitoringCli.parse(
                 new String[]{"monitor", "auth.csv", "--start", "middle"}));
+    }
+
+    @Test
+    void parsesAndValidatesOptionalLoginHours() {
+        var options = MonitoringCli.parse(new String[]{"monitor", "auth.csv",
+                "--login-hours", "22:00-06:00"});
+        assertTrue(options.config().loginHours().contains(LocalTime.MIDNIGHT));
+        for (String malformed : new String[]{"25:00-06:00", "12:00", "06:00-06:00"}) {
+            assertThrows(IllegalArgumentException.class, () -> MonitoringCli.parse(
+                    new String[]{"monitor", "auth.csv", "--login-hours", malformed}));
+        }
     }
 }

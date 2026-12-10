@@ -1,12 +1,15 @@
 package com.dsla.app;
 
 import com.dsla.detection.DetectionWindows;
+import com.dsla.detection.LoginHours;
 import com.dsla.streaming.LogMonitor;
 import com.dsla.streaming.MonitorConfiguration;
 
 import java.io.PrintStream;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Locale;
@@ -17,7 +20,7 @@ import java.util.concurrent.TimeoutException;
 final class MonitoringCli {
     static final String USAGE = "monitor PATH [--threshold N] [--window-seconds N] "
             + "[--queue N] [--retained N] [--poll-ms N] [--run-seconds N] [--start beginning|end] "
-            + "[--recovery-seconds N] [--spray-seconds N] [--distributed-seconds N]";
+            + "[--recovery-seconds N] [--spray-seconds N] [--distributed-seconds N] [--login-hours HH:mm-HH:mm]";
 
     record Options(MonitorConfiguration config, int runSeconds) {}
 
@@ -29,6 +32,7 @@ final class MonitoringCli {
         var defaults = MonitorConfiguration.defaults(path);
         Map<String, Integer> values = new HashMap<>();
         MonitorConfiguration.StartPosition start = null;
+        LoginHours loginHours = null;
         for (int i = 2; i < args.length; i += 2) {
             String name = args[i];
             switch (name) {
@@ -43,6 +47,20 @@ final class MonitoringCli {
                         throw new IllegalArgumentException("Duplicate option " + name);
                     }
                     start = MonitorConfiguration.StartPosition.valueOf(args[i + 1].toUpperCase(Locale.ROOT));
+                }
+                case "--login-hours" -> {
+                    if (loginHours != null) {
+                        throw new IllegalArgumentException("Duplicate option " + name);
+                    }
+                    String[] hours = args[i + 1].split("-", -1);
+                    if (hours.length != 2) {
+                        throw new IllegalArgumentException("Login hours must use HH:mm-HH:mm");
+                    }
+                    try {
+                        loginHours = new LoginHours(LocalTime.parse(hours[0]), LocalTime.parse(hours[1]));
+                    } catch (DateTimeParseException invalidTime) {
+                        throw new IllegalArgumentException("Login hours must use HH:mm-HH:mm", invalidTime);
+                    }
                 }
                 default -> throw new IllegalArgumentException("Unknown option " + name);
             }
@@ -62,7 +80,7 @@ final class MonitoringCli {
                 values.getOrDefault("--retained", defaults.retainedEvents()),
                 values.getOrDefault("--queue", defaults.queueCapacity()),
                 Duration.ofMillis(values.getOrDefault("--poll-ms", (int) defaults.pollInterval().toMillis())),
-                windows, start == null ? defaults.startPosition() : start);
+                windows, start == null ? defaults.startPosition() : start, loginHours);
         return new Options(config, runSeconds);
     }
 
