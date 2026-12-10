@@ -66,6 +66,7 @@ th {{ background: #eaf2fb; }} meter {{ width: 12rem; }}
 <h2>Matched processing-engine comparison</h2>
 {comparison(rows)}
 {engine_chart(rows, "Median elapsed time by engine", "median_ms", "ms")}
+{engine_chart(rows, "Speedup versus sequential", "speedup", "×")}
 </html>
 """
 
