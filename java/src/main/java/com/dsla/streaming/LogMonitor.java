@@ -119,6 +119,7 @@ public final class LogMonitor implements AutoCloseable {
         var rules = Executors.newFixedThreadPool(3);
         var batch = new ArrayList<StreamingCsvDecoder.Record>(MAX_BATCH);
         long alertSequence = 0;
+        Throwable terminalFailure = null;
         try {
             while (!producerDone || !queue.isEmpty()) {
                 var record = queue.poll(50, TimeUnit.MILLISECONDS);
@@ -147,12 +148,9 @@ public final class LogMonitor implements AutoCloseable {
                 pendingAlerts.forEach(alerts);
                 batch.clear();
             }
-            if (producerFailure == null) {
-                finished.complete(null);
-            } else {
-                finished.completeExceptionally(producerFailure);
-            }
+            terminalFailure = producerFailure;
         } catch (Throwable failure) {
+            terminalFailure = failure;
             requestStop();
             producer.interrupt();
             try {
@@ -161,9 +159,13 @@ public final class LogMonitor implements AutoCloseable {
                 Thread.currentThread().interrupt();
                 failure.addSuppressed(interrupted);
             }
-            finished.completeExceptionally(failure);
         } finally {
             rules.shutdownNow();
+            if (terminalFailure == null) {
+                finished.complete(null);
+            } else {
+                finished.completeExceptionally(terminalFailure);
+            }
         }
     }
 }

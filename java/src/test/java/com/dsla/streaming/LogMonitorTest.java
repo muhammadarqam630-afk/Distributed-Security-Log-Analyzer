@@ -46,6 +46,8 @@ class LogMonitorTest {
     @Test
     void reportsReaderFailureToTheBackendCaller() {
         var monitor = LogMonitor.start(MonitorConfiguration.defaults(directory), alert -> {});
+        assertThrows(java.util.concurrent.ExecutionException.class,
+                () -> monitor.completion().toCompletableFuture().get(5, TimeUnit.SECONDS));
         assertThrows(CompletionException.class, monitor::close);
         assertTrue(monitor.completion().toCompletableFuture().isCompletedExceptionally());
     }
@@ -91,7 +93,6 @@ class LogMonitorTest {
         })) {
             try {
                 assertTrue(entered.await(5, TimeUnit.SECONDS));
-                assertTrue(monitor.backpressureEvents() > 0 || monitor.queuedRecords() == 1);
                 monitor.requestStop();
             } finally {
                 release.countDown();
@@ -100,5 +101,20 @@ class LogMonitorTest {
             assertEquals(100, monitor.snapshot().failed());
             assertTrue(monitor.backpressureEvents() > 0);
         }
+    }
+
+    @Test
+    void reportsListenerFailureAndStopsAWriterBlockedByTheQueue() throws Exception {
+        Path path = directory.resolve("auth.log");
+        Files.writeString(path, "2026-12-10 00:00:00,192.0.2.1,alice,FAILED\n".repeat(100));
+        var cause = new IllegalStateException("listener failed");
+        var config = new MonitorConfiguration(path, 1, Duration.ofMinutes(1), 100, 1,
+                Duration.ofMillis(2));
+        var monitor = LogMonitor.start(config, alert -> { throw cause; });
+        var completion = monitor.completion().toCompletableFuture();
+        var error = assertThrows(java.util.concurrent.ExecutionException.class,
+                () -> completion.get(5, TimeUnit.SECONDS));
+        assertSame(cause, error.getCause());
+        assertSame(cause, assertThrows(CompletionException.class, monitor::close).getCause());
     }
 }
