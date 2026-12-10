@@ -10,7 +10,14 @@ final class ChartPanel extends JPanel {
     record Bar(String label,double value,Color color,String display){}
     private List<Bar> bars=List.of();private String empty="Run an analysis to populate this chart.";
     ChartPanel(){setOpaque(true);setBackground(Theme.PANEL);setPreferredSize(new Dimension(360,200));getAccessibleContext().setAccessibleName("Bar chart of actual measured values");ToolTipManager.sharedInstance().registerComponent(this);}
-    void setBars(List<Bar> bars,String empty){this.bars=List.copyOf(bars);this.empty=empty;repaint();}
+    void setBars(List<Bar> bars, String empty) {
+        this.bars = List.copyOf(bars);
+        this.empty = empty;
+        String description = this.bars.isEmpty() ? empty : String.join(", ",
+                this.bars.stream().map(bar -> bar.label() + " " + bar.display()).toList());
+        getAccessibleContext().setAccessibleDescription(description);
+        repaint();
+    }
     private static final Font CHART_FONT = new Font("SansSerif", Font.PLAIN, 12);
 
     @Override public String getToolTipText(MouseEvent event) {
