@@ -85,7 +85,7 @@ public final class DistributedAdapter implements DistributedEngine {
                 case SUCCESS->EventType.ACCEPTED;
                 case TIMEOUT->EventType.TIMEOUT;
                 case PROTOCOL_ERROR->m.disconnected()?EventType.DISCONNECT:EventType.MALFORMED;
-                case IO_ERROR->EventType.DISCONNECT;
+                case IO_ERROR,TLS_REJECTED->EventType.DISCONNECT;
                 case REMOTE_FAILURE->null;
             };
             if(type!=null)events.add(new Event(id,worker,n,type));

@@ -13,6 +13,8 @@ import com.dsla.distributed.scheduler.RetryPolicy;
 import com.dsla.distributed.scheduler.TaskAttempt;
 import com.dsla.distributed.scheduler.TaskExecutionException;
 import com.dsla.distributed.security.TlsSettings;
+import com.dsla.distributed.security.TlsTransport;
+import com.dsla.distributed.security.SecurityAudit;
 import com.dsla.model.LogEntry;
 import com.dsla.reader.LogReader;
 import com.dsla.report.ReportGenerator;
@@ -68,6 +70,23 @@ public final class CoordinatorMain {
             return;
         }
         Options options = parse(args);
+        var tls = TlsSettings.loadEnvironment();
+        if (tls == null) {
+            runConfigured(options, null, out);
+            return;
+        }
+        var audit = new SecurityAudit("coordinator");
+        audit.record(SecurityAudit.Event.TLS_JOB_STARTED);
+        try {
+            runConfigured(options, tls, out);
+            audit.record(SecurityAudit.Event.TLS_JOB_COMPLETED);
+        } catch (Exception failure) {
+            audit.record(SecurityAudit.Event.TLS_JOB_FAILED);
+            throw failure;
+        }
+    }
+
+    private static void runConfigured(Options options, TlsTransport tls, PrintStream out) throws Exception {
         if (options.report() != null) {
             Path input = Path.of(options.dataset()).toAbsolutePath().normalize();
             Path output = options.report().toAbsolutePath().normalize();
@@ -76,7 +95,6 @@ public final class CoordinatorMain {
             }
         }
         var config = options.configuration();
-        var tls = TlsSettings.loadEnvironment();
         var client = tls == null
                 ? new WorkerClient(config.connectTimeoutMs(), config.readTimeoutMs(), config.operationTimeoutMs())
                 : WorkerClient.secure(config.connectTimeoutMs(), config.readTimeoutMs(), config.operationTimeoutMs(), tls);

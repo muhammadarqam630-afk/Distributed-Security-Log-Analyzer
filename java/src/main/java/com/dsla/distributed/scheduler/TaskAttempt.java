@@ -6,7 +6,7 @@ import java.util.UUID;
 /** A completed exchange attempt, excluding time waiting for a worker permit. */
 public record TaskAttempt(UUID taskId, int taskIndex, int attemptNumber,
                           String workerId, Outcome outcome, long elapsedNanos) {
-    public enum Outcome { SUCCESS, TIMEOUT, PROTOCOL_ERROR, IO_ERROR, REMOTE_FAILURE }
+    public enum Outcome { SUCCESS, TIMEOUT, TLS_REJECTED, PROTOCOL_ERROR, IO_ERROR, REMOTE_FAILURE }
 
     public TaskAttempt {
         Objects.requireNonNull(taskId);
