@@ -25,18 +25,32 @@ public final class DistributedAnalyzer {
     private final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean();
 
     public DistributedAnalyzer(DistributedConfiguration configuration, WorkerRegistry registry) {
-        this(configuration, new DistributedScheduler(registry, client(configuration),
+        this(configuration, registry, client(configuration));
+    }
+
+    public DistributedAnalyzer(DistributedConfiguration configuration, WorkerRegistry registry, WorkerClient client) {
+        this(configuration, new DistributedScheduler(registry, client,
                 configuration.maxConcurrentTasks(), configuration.retryPolicy()));
     }
 
     public DistributedAnalyzer(DistributedConfiguration configuration, WorkerHealthRegistry workers, Duration workerWait) {
-        this(configuration, new DistributedScheduler(workers, client(configuration)::exchange,
+        this(configuration, workers, workerWait, client(configuration));
+    }
+
+    public DistributedAnalyzer(DistributedConfiguration configuration, WorkerHealthRegistry workers, Duration workerWait,
+                               WorkerClient client) {
+        this(configuration, new DistributedScheduler(workers, client::exchange,
                 configuration.maxConcurrentTasks(), configuration.retryPolicy(), workerWait));
     }
 
     public DistributedAnalyzer(DistributedConfiguration configuration, WorkerHealthRegistry workers, Duration workerWait,
                                Path checkpointDirectory, UUID checkpointJob) throws IOException {
-        this(configuration, new DistributedScheduler(workers, client(configuration)::exchange,
+        this(configuration, workers, workerWait, checkpointDirectory, checkpointJob, client(configuration));
+    }
+
+    public DistributedAnalyzer(DistributedConfiguration configuration, WorkerHealthRegistry workers, Duration workerWait,
+                               Path checkpointDirectory, UUID checkpointJob, WorkerClient client) throws IOException {
+        this(configuration, new DistributedScheduler(workers, client::exchange,
                 configuration.maxConcurrentTasks(), configuration.retryPolicy(), workerWait,
                 new TaskCheckpointStore(checkpointDirectory)), Objects.requireNonNull(checkpointJob));
     }
