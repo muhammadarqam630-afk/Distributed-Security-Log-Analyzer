@@ -26,4 +26,21 @@ timed execution. The CSV averages those snapshots across measured runs.
 The change can be negative when garbage collection runs during a sample.
 These process-wide snapshots include live data from the harness and cannot
 measure peak memory, allocation volume, or the memory of individual workers.
-Per-worker workload distributions remain unmeasured.
+
+## Workload distribution
+
+```powershell
+java -cp java/target/classes com.dsla.benchmark.phase14.WorkloadEvaluation java/target/phase14-auth.csv '1,2,4,8' 1024 128 5
+```
+
+The [worker distribution CSV](../results/phase-14/worker-distribution.csv)
+records a separate run with the same input and settings. Its multithreaded
+rows show static assignments from the engine's partitioner. The
+producer-consumer and Fork/Join rows show observed record counts. Fork/Join
+reports workers that executed leaves. Every mode and thread-count group
+accounts for all 20,000 records.
+
+At requested parallelism 8, all static partitions held 2,500 records.
+The eight consumers handled between 1,476 and 4,862 each. Six Fork/Join
+workers handled leaves, processing between 625 and 8,750 each. Dynamic
+assignments depend on scheduling and can vary between runs.
