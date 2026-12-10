@@ -93,6 +93,9 @@ filter.addEventListener("change", () => {{
 <h2>Network round-trip latency</h2>
 <p>Local TCP loopback probe at each payload size.</p>
 {bars(read(root / "profile-rtx4050/network-summary.csv"), "median_rtt_ms", lambda row: row["bytes"] + " bytes", "ms")}
+<h2>Network round-trip throughput</h2>
+<p>Loopback payload throughput reflects both message directions.</p>
+{bars(read(root / "profile-rtx4050/network-summary.csv"), "median_roundtrip_payload_mbps", lambda row: row["bytes"] + " bytes", "Mbit/s")}
 </html>
 """
 
