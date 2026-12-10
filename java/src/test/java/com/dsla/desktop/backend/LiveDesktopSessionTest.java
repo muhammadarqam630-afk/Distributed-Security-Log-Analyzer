@@ -53,6 +53,29 @@ class LiveDesktopSessionTest {
         session.completion().toCompletableFuture().get(5, TimeUnit.SECONDS);
     }
 
+    @Test void longSessionBoundsBothAlertsAndEvents() throws Exception {
+        var source = new StringBuilder(HEADER);
+        var start = java.time.LocalDateTime.parse("2026-12-10T09:00:00");
+        var format = java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
+        for (int index = 0; index < 520; index++) {
+            var time = start.plusMinutes(index);
+            source.append(time.format(format)).append(",192.0.2.1,user").append(index).append(",FAILED\n");
+            source.append(time.plusSeconds(1).format(format)).append(",192.0.2.1,user").append(index).append(",FAILED\n");
+        }
+        Path input = Files.writeString(directory.resolve("alert-stream.csv"), source);
+        var window = Duration.ofSeconds(30);
+        var config = new MonitorConfiguration(input, 2, window, 2048, 32, Duration.ofMillis(20));
+        var session = new LiveDesktopSession(config);
+        try {
+            await(() -> session.snapshot().statistics().failed() == 1040 && session.snapshot().alerts().size() == 500);
+            var view = session.snapshot();
+            assertEquals(520, view.statistics().alerts());
+            assertEquals(500, view.events().size());
+        } finally {
+            stop(session);
+        }
+    }
+
     private static void await(BooleanSupplier condition) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (!condition.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(20);
