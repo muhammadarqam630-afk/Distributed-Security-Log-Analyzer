@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- Keep lookup payloads and archived seeded datasets byte-reproducible. -->
+    <Match>
+        <Class name="com.dsla.benchmark.phase6.NetworkProbe"/>
+        <Method name="measure"/>
+        <Bug pattern="DMI_RANDOM_USED_ONLY_ONCE"/>
+    </Match>
+    <Match>
+        <Class name="com.dsla.dataset.DatasetGenerator"/>
+        <Method name="generate"/>
+        <Bug pattern="DMI_RANDOM_USED_ONLY_ONCE"/>
+    </Match>
+    <!-- If the requested Swing look and feel is unavailable, the toolkit default remains active. -->
+    <Match>
+        <Class name="com.dsla.desktop.ui.Theme"/>
+        <Method name="install"/>
+        <Bug pattern="DE_MIGHT_IGNORE"/>
+    </Match>
+</FindBugsFilter>
