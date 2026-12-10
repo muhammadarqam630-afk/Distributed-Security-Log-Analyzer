@@ -6,6 +6,17 @@
 #include <algorithm>
 #include <optional>
 using dsla::Record;
+
+struct GpuRecord {
+    int status;
+    int ip;
+    int user;
+};
+static_assert(sizeof(GpuRecord) == 12);
+
+static GpuRecord encodeForDevice(const Record& record) {
+    return {record.valid ? record.status : 0, record.ip, record.user};
+}
 static void check(cudaError_t e,const char* op){if(e!=cudaSuccess) throw std::runtime_error(std::string(op)+": "+cudaGetErrorString(e));}
 #define CUDA(x) check((x),#x)
 template<class T> struct Device {T* p=nullptr; explicit Device(size_t n){if(n) CUDA(cudaMalloc(reinterpret_cast<void**>(&p),n*sizeof(T)));} ~Device(){if(p) cudaFree(p);} Device(const Device&)=delete; Device& operator=(const Device&)=delete;};
@@ -70,15 +81,15 @@ __device__ void addFailureCount(unsigned* counts, int key, unsigned activeLanes)
     }
 }
 
-__global__ void analyze(const Record* rows, int n, unsigned* counts,
+__global__ void analyze(const GpuRecord* rows, int n, unsigned* counts,
                         unsigned* ips, unsigned* users) {
     // The largest supported block contains 32 warps.
     __shared__ unsigned totals[3][32];
     unsigned success = 0, failure = 0, invalid = 0;
     const int stride = blockDim.x * gridDim.x;
     for (int k = blockIdx.x * blockDim.x + threadIdx.x; k < n; k += stride) {
-        const Record row = rows[k];
-        if (!row.valid || row.status == 0) {
+        const GpuRecord row = rows[k];
+        if (row.status == 0) {
             ++invalid;
         } else if (row.status == 1) {
             ++success;
@@ -144,9 +155,9 @@ int main(int argc,char** argv){try{
  if (n) {
      const int capacity = std::min(n, chunkCapacity);
      const int lanes = n > capacity ? streams : 1;
-     Device<Record> records(capacity), nextRecords(lanes == 2 ? capacity : 0);
+     Device<GpuRecord> records(capacity), nextRecords(lanes == 2 ? capacity : 0);
      Device<unsigned> dc(3), di(in.ips), du(in.users);
-     PinnedBuffer<Record> staging(capacity), nextStaging(lanes == 2 ? capacity : 0);
+     PinnedBuffer<GpuRecord> staging(capacity), nextStaging(lanes == 2 ? capacity : 0);
      PinnedBuffer<unsigned> hostCounts(3), hostIps(in.ips), hostUsers(in.users);
      Stream stream;
      std::optional<Stream> nextStream;
@@ -168,13 +179,14 @@ int main(int argc,char** argv){try{
          const int chunkGrid = chunks == 1 ? grid : std::min(grid, (count + block - 1) / block);
          const bool secondLane = chunk % lanes != 0;
          const cudaStream_t lane = secondLane ? nextStream->handle : stream.handle;
-         Record* const buffer = secondLane ? nextRecords.p : records.p;
-         Record* const hostBuffer = secondLane ? nextStaging.data : staging.data;
+         GpuRecord* const buffer = secondLane ? nextRecords.p : records.p;
+         GpuRecord* const hostBuffer = secondLane ? nextStaging.data : staging.data;
          // The previous upload on this lane must finish before the CPU overwrites its input.
          if (chunk >= lanes) CUDA(cudaEventSynchronize(uploads[chunk - lanes].end.e));
-         std::copy_n(in.rows.data() + offset, count, hostBuffer);
+         const auto first = in.rows.begin() + offset;
+         std::transform(first, first + count, hostBuffer, encodeForDevice);
          uploads[chunk].record(lane, [&] {
-             CUDA(cudaMemcpyAsync(buffer, hostBuffer, count * sizeof(Record),
+             CUDA(cudaMemcpyAsync(buffer, hostBuffer, count * sizeof(GpuRecord),
                                   cudaMemcpyHostToDevice, lane));
          });
          analyses[chunk].record(lane, [&] {
