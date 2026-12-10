@@ -42,6 +42,7 @@ public final class WorkerServer
 
     private final WorkerRequestHandler handler;
     private final TlsTransport tls;
+    private final ConnectionQuota peerQuota;
 
     private final AtomicBoolean running =
             new AtomicBoolean(false);
@@ -106,7 +107,13 @@ public final class WorkerServer
     public WorkerServer(String workerId, InetAddress bindAddress, int port, int handlerCount,
                         int queueCapacity, int maxParallelism, int readTimeoutMs, int connectionDeadlineMs,
                         int shutdownGraceMs, TlsTransport tls) {
+        this(workerId, bindAddress, port, handlerCount, queueCapacity, maxParallelism, readTimeoutMs,
+                connectionDeadlineMs, shutdownGraceMs, tls, handlerCount + queueCapacity + 1);
+    }
 
+    public WorkerServer(String workerId, InetAddress bindAddress, int port, int handlerCount,
+                        int queueCapacity, int maxParallelism, int readTimeoutMs, int connectionDeadlineMs,
+                        int shutdownGraceMs, TlsTransport tls, int perAddressLimit) {
         this.workerId = Objects.requireNonNull(
                 workerId
         );
@@ -169,6 +176,10 @@ public final class WorkerServer
 
         this.requestedPort = port;
         this.tls = tls;
+        if (perAddressLimit > handlerCount + queueCapacity + 1) {
+            throw new IllegalArgumentException("Per-address limit exceeds worker connection capacity");
+        }
+        this.peerQuota = new ConnectionQuota(perAddressLimit);
 
         this.handlerCount = handlerCount;
 
@@ -304,13 +315,18 @@ public final class WorkerServer
 
                 accepted.incrementAndGet();
 
+                if (!peerQuota.acquire(socket.getInetAddress())) {
+                    rejected.incrementAndGet();
+                    closeQuietly(socket);
+                    continue;
+                }
                 openSockets.add(socket);
 
                 if (!running.get()) {
 
                     closeQuietly(socket);
 
-                    openSockets.remove(socket);
+                    release(socket);
 
                     break;
                 }
@@ -384,7 +400,7 @@ public final class WorkerServer
 
             closeQuietly(socket);
 
-            openSockets.remove(socket);
+            release(socket);
         }
     }
 
@@ -440,7 +456,7 @@ public final class WorkerServer
 
             closeQuietly(socket);
 
-            openSockets.remove(socket);
+            release(socket);
 
             activeHandlers.decrementAndGet();
         }
@@ -658,9 +674,11 @@ public final class WorkerServer
                     closeQuietly(socket);
                 }
 
-                openSockets.removeIf(
-                        Socket::isClosed
-                );
+                for (Socket socket : openSockets) {
+                    if (socket.isClosed()) {
+                        release(socket);
+                    }
+                }
 
                 if (interrupted) {
 
@@ -675,6 +693,12 @@ public final class WorkerServer
             throw new IllegalStateException(
                     "Worker resources did not terminate"
             );
+        }
+    }
+
+    private void release(Socket socket) {
+        if (openSockets.remove(socket)) {
+            peerQuota.release(socket.getInetAddress());
         }
     }
 

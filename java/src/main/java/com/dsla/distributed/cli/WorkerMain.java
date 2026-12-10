@@ -87,6 +87,9 @@ public final class WorkerMain {
                 );
 
         var tls = TlsSettings.loadEnvironment();
+        String configuredLimit = System.getenv("DSLA_MAX_CONNECTIONS_PER_IP");
+        int perAddressLimit = configuredLimit == null ? handlers + queueCapacity + 1
+                : Integer.parseInt(configuredLimit);
         WorkerServer server =
                 new WorkerServer(
                         workerId,
@@ -98,7 +101,8 @@ public final class WorkerMain {
                         readTimeout,
                         connectionDeadline,
                         shutdownGrace,
-                        tls
+                        tls,
+                        perAddressLimit
                 );
 
         AtomicBoolean summaryPrinted =
