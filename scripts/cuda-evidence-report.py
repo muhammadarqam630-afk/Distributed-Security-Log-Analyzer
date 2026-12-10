@@ -69,6 +69,15 @@ def paired_stream_medians(rows):
     ]
 
 
+def export_stream_summary(evidence, output):
+    streams = paired_stream_medians(read_rows(evidence / "stream-comparison/trials.csv"))
+    with output.open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("records", "streams", "trials", *STAGES))
+        writer.writerows((records, count, trials, *(f"{value:.6f}" for value in values))
+                         for records, count, trials, *values in streams)
+
+
 def table(headers, rows):
     heading = "".join(f"<th scope='col'>{escape(label)}</th>" for label in headers)
     body = "".join(
@@ -284,10 +293,13 @@ def main():
     parser.add_argument("evidence", type=Path, help="Published Phase 17 Arqam evidence directory")
     parser.add_argument("output", type=Path)
     parser.add_argument("--gpu-summary", type=Path, help="Optional Phase 20 GPU profiling summary CSV")
+    parser.add_argument("--stream-csv", type=Path, help="Export verified stream medians as CSV")
     args = parser.parse_args()
     try:
         report = generate(args.evidence, args.gpu_summary)
         args.output.write_text(report, encoding="utf-8")
+        if args.stream_csv:
+            export_stream_summary(args.evidence, args.stream_csv)
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"Cannot generate CUDA evidence report: {error}\n")
 
