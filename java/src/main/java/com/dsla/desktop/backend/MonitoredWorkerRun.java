@@ -13,16 +13,21 @@ import com.dsla.model.AnalysisResult;
 import com.dsla.model.LogEntry;
 
 import java.io.PrintStream;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /** Executes local desktop workers through the production heartbeat-aware scheduler. */
 final class MonitoredWorkerRun {
     private MonitoredWorkerRun() {}
 
     static AnalysisResult execute(RunRequest request, List<LogEntry> input, int invalid,
-                                  List<Worker> endpoints, PrintStream output) throws Exception {
+                                  List<Worker> endpoints, Path directory, PrintStream output) throws Exception {
         var configuration = new DistributedConfiguration(request.chunk(), ProcessingMode.SEQUENTIAL,
                 1, request.chunk(), request.threshold(), endpoints.size(), RetryPolicy.defaults(),
                 3000, 10000, 15000);
@@ -33,8 +38,27 @@ final class MonitoredWorkerRun {
             for (var endpoint : endpoints) {
                 heartbeat.register(new WorkerEndpoint(endpoint.id(), endpoint.host(), endpoint.port()));
             }
-            var result = new DistributedAnalyzer(configuration, health, Duration.ofSeconds(10), client)
-                    .execute(input, invalid);
+            var analyzer = new DistributedAnalyzer(configuration, health, Duration.ofSeconds(10), client);
+            var sampler = Executors.newSingleThreadScheduledExecutor(task -> {
+                var thread = new Thread(task, "dsla-desktop-worker-monitor");
+                thread.setDaemon(true);
+                return thread;
+            });
+            var sampleLock = new Object();
+            sampler.scheduleAtFixedRate(() -> {
+                synchronized (sampleLock) {
+                    if (!sampler.isShutdown()) publish(directory, health, heartbeat, analyzer, false, output);
+                }
+            }, 0, 250, TimeUnit.MILLISECONDS);
+            com.dsla.distributed.analysis.DistributedExecutionResult result;
+            try {
+                result = analyzer.execute(input, invalid);
+            } finally {
+                sampler.shutdownNow();
+                synchronized (sampleLock) {
+                    publish(directory, health, heartbeat, analyzer, true, output);
+                }
+            }
             var counts = heartbeat.probeCounts();
             output.printf("Heartbeat probes | successful=%d | failed=%d%n", counts.successful(), counts.failed());
             for (var worker : health.snapshot()) {
@@ -46,6 +70,20 @@ final class MonitoredWorkerRun {
             output.printf("Distributed tasks | completed=%d | failed attempts=%d | retries=%d | reassignments=%d%n",
                     result.taskCount(), schedule.failedAttempts(), schedule.retryAttempts(), schedule.reassignments());
             return result.securityResult();
+        }
+    }
+
+    private static void publish(Path directory, WorkerHealthRegistry health, WorkerHeartbeatMonitor heartbeat,
+                                DistributedAnalyzer analyzer, boolean finished, PrintStream output) {
+        var workers = health.snapshot().stream().map(worker -> new WorkerSnapshot.Worker(
+                worker.endpoint().workerId(), worker.endpoint().host() + ":" + worker.endpoint().port(),
+                worker.state(), worker.lastHeartbeat(), worker.activeTasks())).toList();
+        var counts = heartbeat.probeCounts();
+        try {
+            WorkerSnapshotFile.write(directory, new WorkerSnapshot(Instant.now(), workers, analyzer.progress(),
+                    counts.successful(), counts.failed(), finished));
+        } catch (IOException unavailable) {
+            output.println("Could not publish worker monitoring snapshot.");
         }
     }
 }

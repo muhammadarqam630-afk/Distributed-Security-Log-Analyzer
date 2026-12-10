@@ -45,7 +45,7 @@ public final class AnalysisJob {
                 case PRODUCER_CONSUMER -> {actual=new ProducerConsumerAnalyzer(r.threads(),r.queue()).analyze(logs,r.threshold());addInvalid(actual,invalid);}
                 case FORK_JOIN -> actual=new ForkJoinAnalyzer(r.threads(),r.chunk(),r.threshold()).analyze(logs,invalid);
                 case DISTRIBUTED -> {
-                    if(r.workerFile()==null){try(var workers=new LocalWorkers(out,r.workers())){actual=MonitoredWorkerRun.execute(r,logs,invalid,workers.list(),System.out);}}
+                    if(r.workerFile()==null){try(var workers=new LocalWorkers(out,r.workers())){actual=MonitoredWorkerRun.execute(r,logs,invalid,workers.list(),out,System.out);}}
                     else actual=distributed(r,logs,invalid,LocalWorkers.read(r.workerFile()));
                 }
                 case CUDA -> actual=new CudaAnalyzer(new CudaConfiguration(r.cudaExecutable(),r.cudaBlock(),0,r.threshold(),Duration.ofSeconds(Math.max(1,r.timeoutSeconds()-2)))).execute(logs,invalid).securityResult();
