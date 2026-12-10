@@ -23,6 +23,10 @@ public final class DesktopUiCheck {
                 checkAdvanced(root, screenshots);
                 return;
             }
+            if (args.length > 1 && "--workers".equals(args[1])) {
+                checkWorkers(screenshots);
+                return;
+            }
             capture(screenshots,"01-initial-dashboard.png");
             SwingUtilities.invokeAndWait(()->frame.smokeClickAnalysis(Engine.MULTITHREADED));await();
             SwingUtilities.invokeAndWait(()->{var r=frame.latestResult();if(r==null||r.engine()!=Engine.MULTITHREADED||r.snapshot().total()!=112||r.snapshot().alertCount()!=9||!frame.visibleReport().contains("Total Logs: 112"))throw new AssertionError("Dashboard did not receive verified sample result");});
@@ -35,6 +39,22 @@ public final class DesktopUiCheck {
             SwingUtilities.invokeAndWait(()->frame.navigate("Runtime settings"));capture(screenshots,"06-runtime-settings.png");
             if(error.get()!=null)throw new AssertionError(error.get());System.out.println("DSLA_DESKTOP_UI_PASS sample=112 alerts=9 benchmark_samples=4 screens=6");
         }finally{if(frame!=null)SwingUtilities.invokeAndWait(()->frame.dispose());}
+    }
+    private static void checkWorkers(Path screenshots) throws Exception {
+        SwingUtilities.invokeAndWait(() -> frame.smokeClickAnalysis(Engine.DISTRIBUTED));
+        await();
+        var result = frame.latestResult();
+        if (result == null || result.engine() != Engine.DISTRIBUTED || result.snapshot().total() != 112) {
+            throw new AssertionError("Expected the verified local TCP sample");
+        }
+        if (!Files.isRegularFile(result.directory().resolve("worker-monitor.properties"))
+                || !Files.isRegularFile(result.directory().resolve("worker-attempts.csv"))) {
+            throw new AssertionError("Missing worker telemetry files");
+        }
+        SwingUtilities.invokeAndWait(() -> frame.navigate("Workers"));
+        capture(screenshots, "worker-monitor.png");
+        if (error.get() != null) throw new AssertionError(error.get());
+        System.out.println("DSLA_PHASE15_DESKTOP_PASS records=112 alerts=" + result.snapshot().alertCount());
     }
     private static void checkAdvanced(Path root, Path screenshots) throws Exception {
         Path input = root.resolve("java/src/test/resources/phase-13/advanced-scenarios.csv");
