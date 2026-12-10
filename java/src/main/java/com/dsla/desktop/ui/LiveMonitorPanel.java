@@ -39,6 +39,9 @@ final class LiveMonitorPanel extends JPanel {
     private final LiveAlertTable alerts = new LiveAlertTable();
     private final JTextField eventSearch = Theme.text("");
     private final JComboBox<String> eventStatus = new JComboBox<>(new String[]{"All statuses", "SUCCESS", "FAILED"});
+    private final JTextField alertSearch = Theme.text("");
+    private final JComboBox<String> alertSeverity = new JComboBox<>(
+            new String[]{"All severities", "CRITICAL", "HIGH", "MEDIUM", "LOW"});
     private final ChartPanel windowChart = new ChartPanel();
     private final Timer refresh = new Timer(250, event -> render());
     private LiveDesktopSession session;
@@ -57,7 +60,11 @@ final class LiveMonitorPanel extends JPanel {
         tabs.addTab("Authentication events", searchable(events, eventSearch, this::filterEvents, eventStatus));
         eventStatus.addActionListener(event -> filterEvents());
         eventStatus.getAccessibleContext().setAccessibleName("Filter authentication status");
-        tabs.addTab("Security alerts", Theme.scroll(alerts));
+        alertSearch.setColumns(18);
+        alertSearch.getAccessibleContext().setAccessibleName("Search recent security alerts");
+        alertSeverity.getAccessibleContext().setAccessibleName("Filter security alert severity");
+        tabs.addTab("Security alerts", searchable(alerts, alertSearch, this::filterAlerts, alertSeverity));
+        alertSeverity.addActionListener(event -> filterAlerts());
         var window = Theme.card(new BorderLayout(0, 8));
         window.add(Theme.label("Accepted logins in the 60-second event-time window", 13, true, Theme.TEXT), BorderLayout.NORTH);
         window.add(windowChart, BorderLayout.CENTER);
@@ -98,6 +105,12 @@ final class LiveMonitorPanel extends JPanel {
     private void filterEvents() {
         var sorter = (TableRowSorter<TableModel>) events.getRowSorter();
         sorter.setRowFilter(combinedFilter(eventSearch, eventStatus, 3));
+    }
+
+    @SuppressWarnings("unchecked")
+    private void filterAlerts() {
+        var sorter = (TableRowSorter<TableModel>) alerts.getRowSorter();
+        sorter.setRowFilter(combinedFilter(alertSearch, alertSeverity, 2));
     }
 
     private static RowFilter<TableModel, Integer> combinedFilter(JTextField search, JComboBox<String> choice, int column) {
