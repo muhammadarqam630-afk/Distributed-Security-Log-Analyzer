@@ -62,6 +62,14 @@ __device__ unsigned warpSum(unsigned value) {
     return value;
 }
 
+__device__ void addFailureCount(unsigned* counts, int key, unsigned activeLanes) {
+    const unsigned peers = __match_any_sync(activeLanes, key);
+    const int lane = threadIdx.x % warpSize;
+    if (lane == __ffs(peers) - 1) {
+        atomicAdd(counts + key, static_cast<unsigned>(__popc(peers)));
+    }
+}
+
 __global__ void analyze(const Record* rows, int n, unsigned* counts,
                         unsigned* ips, unsigned* users) {
     // The largest supported block contains 32 warps.
@@ -76,8 +84,9 @@ __global__ void analyze(const Record* rows, int n, unsigned* counts,
             ++success;
         } else {
             ++failure;
-            atomicAdd(ips + row.ip, 1u);
-            atomicAdd(users + row.user, 1u);
+            const unsigned failedLanes = __activemask();
+            addFailureCount(ips, row.ip, failedLanes);
+            addFailureCount(users, row.user, failedLanes);
         }
     }
 
