@@ -14,9 +14,23 @@ public final class WorkerMain {
     private WorkerMain() {
     }
 
-    public static void main(String[] args)
-            throws Exception {
+    public static void main(String[] args) {
+        try {
+            run(args);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            System.err.println("Worker interrupted");
+            System.exit(1);
+        } catch (IllegalArgumentException invalid) {
+            System.err.println("Invalid worker configuration. Use --help for usage.");
+            System.exit(2);
+        } catch (Exception failure) {
+            System.err.println("Worker failed. Check bind address, transport and TLS files.");
+            System.exit(1);
+        }
+    }
 
+    private static void run(String[] args) throws Exception {
         if (args.length > 0
                 && ("--help".equals(args[0])
                     || "-h".equals(args[0]))) {

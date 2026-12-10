@@ -46,7 +46,21 @@ public final class CoordinatorMain {
 
     record Monitoring(Duration interval, Duration timeout, Duration workerWait, Path checkpoints, UUID jobId) {}
 
-    public static void main(String[] args) throws Exception { run(args, System.out); }
+    public static void main(String[] args) {
+        try {
+            run(args, System.out);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            System.err.println("Distributed analysis interrupted");
+            System.exit(1);
+        } catch (IllegalArgumentException invalid) {
+            System.err.println("Invalid coordinator configuration. Use --help for usage.");
+            System.exit(2);
+        } catch (Exception failure) {
+            System.err.println("Distributed analysis failed. Check transport, input and worker status.");
+            System.exit(1);
+        }
+    }
 
     public static void run(String[] args, PrintStream out) throws Exception {
         if (args.length == 1 && ("--help".equals(args[0]) || "-h".equals(args[0]))) {
@@ -237,7 +251,8 @@ public final class CoordinatorMain {
                 attempt.outcome(), attempt.elapsedMilliseconds());
     }
     private static void printHelp(PrintStream out) {
-        out.println("DSLA distributed coordinator (trusted laboratory network only)");
+        out.println("DSLA distributed coordinator");
+        out.println("Set DSLA_REQUIRE_TLS=true and configure TLS stores for authenticated transport.");
         out.println("Required: --dataset <CSV> --workers <id@IPv4:port,...>");
         out.println("Options: --mode SEQUENTIAL|MULTITHREADED|FORK_JOIN (default FORK_JOIN)");
         out.println("--partition-size 1024 --parallelism 4 (1 for sequential by default)");
