@@ -77,9 +77,8 @@ int main(int argc,char** argv){try{
      const int capacity = std::min(n, chunkCapacity);
      Device<Record> records(capacity), nextRecords(n > capacity ? capacity : 0);
      Device<unsigned> dc(3), di(in.ips), du(in.users);
-     PinnedBuffer<Record> staging(n);
+     PinnedBuffer<Record> staging(capacity), nextStaging(n > capacity ? capacity : 0);
      PinnedBuffer<unsigned> hostCounts(3), hostIps(in.ips), hostUsers(in.users);
-     std::copy(in.rows.begin(), in.rows.end(), staging.data);
      Stream stream, nextStream;
      StageTiming initialization, download;
      initialization.record(stream.handle, [&] {
@@ -99,8 +98,12 @@ int main(int argc,char** argv){try{
          const bool secondLane = chunk % 2 != 0;
          const cudaStream_t lane = secondLane ? nextStream.handle : stream.handle;
          Record* const buffer = secondLane ? nextRecords.p : records.p;
+         Record* const hostBuffer = secondLane ? nextStaging.data : staging.data;
+         // The previous upload on this lane must finish before the CPU overwrites its input.
+         if (chunk >= 2) CUDA(cudaEventSynchronize(uploads[chunk - 2].end.e));
+         std::copy_n(in.rows.data() + offset, count, hostBuffer);
          uploads[chunk].record(lane, [&] {
-             CUDA(cudaMemcpyAsync(buffer, staging.data + offset, count * sizeof(Record),
+             CUDA(cudaMemcpyAsync(buffer, hostBuffer, count * sizeof(Record),
                                   cudaMemcpyHostToDevice, lane));
          });
          analyses[chunk].record(lane, [&] {

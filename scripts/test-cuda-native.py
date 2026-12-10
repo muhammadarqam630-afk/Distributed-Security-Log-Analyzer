@@ -20,7 +20,7 @@ def check(exe,path,rows,ni,nu,block,grid):
     return [len(rows),block,actual[4],*counts,*ms]
 
 def main():
-    a=argparse.ArgumentParser(); a.add_argument('--exe',default='native/cuda/build/dsla_cuda.exe'); a.add_argument('--output',required=True); args=a.parse_args(); exe=pathlib.Path(args.exe).resolve(); out=pathlib.Path(args.output); out.parent.mkdir(parents=True,exist_ok=True)
+    a=argparse.ArgumentParser(); a.add_argument('--exe',default='native/cuda/build/dsla_cuda.exe'); a.add_argument('--output',required=True); a.add_argument('--pipeline-boundaries',action='store_true'); args=a.parse_args(); exe=pathlib.Path(args.exe).resolve(); out=pathlib.Path(args.output); out.parent.mkdir(parents=True,exist_ok=True)
     if out.exists(): raise FileExistsError(out)
     rng=random.Random(703); results=[]
     with tempfile.TemporaryDirectory() as d:
@@ -31,6 +31,12 @@ def main():
                 v=rng.randrange(2) if k%7==0 else 1; s=rng.randrange(3); rows.append((v,s,k%ni,k%nu) if v and s==2 else (v,s,-1,-1))
             for b,g in ((32,1),(128,7),(256,0),(512,20),(1024,3)):
                 results.append(check(exe,p,rows,ni,nu,b,g)); print(f'PASS records={n} block={b} grid={g}',flush=True)
+        if args.pipeline_boundaries:
+            chunk = 262144
+            for n in (chunk - 1, chunk, chunk + 1, 2 * chunk, 2 * chunk + 1):
+                rows = [(1, 2, k % 7, k % 5) for k in range(n)]
+                results.append(check(exe, p, rows, 7, 5, 256, 0))
+                print(f'PASS pipeline boundary records={n}', flush=True)
         for invalid in ('BAD 0 0 0\n','DSLA_CUDA_V1 1 1 1\n1 2 2 0\n','DSLA_CUDA_V1 1 0 0\n','DSLA_CUDA_V1 0 0 0\nextra','DSLA_CUDA_V1 2000001 0 0\n'):
             p.write_text(invalid,encoding='ascii'); assert run(exe,p,256,0).returncode!=0
         p.write_text('DSLA_CUDA_V1 0 0 0\n',encoding='ascii'); assert run(exe,p,33,0).returncode!=0
