@@ -12,6 +12,28 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopUiTest {
+    @Test void workerMonitorCanPauseAndRefreshTheLatestAlert() throws Exception {
+        var progress = new com.dsla.distributed.scheduler.DistributedScheduler.Progress(2, 1, 0, 1, 1, 0);
+        var time = java.time.Instant.parse("2026-01-01T00:00:00Z");
+        var worker = new com.dsla.desktop.backend.WorkerSnapshot.Worker("worker-1", "127.0.0.1:5001",
+                com.dsla.distributed.coordinator.WorkerHealthRegistry.State.STALE,
+                java.util.Optional.of(time.minusSeconds(10)), 0);
+        var snapshot = new com.dsla.desktop.backend.WorkerSnapshot(time, List.of(worker), progress, 2, 1, false);
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new WorkerMonitorPanel();
+            var footer = (javax.swing.JPanel) panel.getComponent(2);
+            var automatic = (javax.swing.JCheckBox) footer.getComponent(0);
+            var refresh = (javax.swing.JButton) footer.getComponent(1);
+            var notification = (javax.swing.JLabel) footer.getComponent(2);
+            automatic.doClick();
+            panel.update(snapshot);
+            assertEquals("", notification.getText());
+            refresh.doClick();
+            assertEquals("Worker unavailable: worker-1", notification.getText());
+            panel.reset();
+            assertFalse(refresh.isEnabled());
+        });
+    }
     @Test void threatFiltersCombineSeverityRuleAndSearch() throws Exception {
         var snapshot = new ReportSnapshot(2, 2, 0, 2, 0, 2, 1, List.of(
                 new ReportSnapshot.Alert("HIGH", "PASSWORD_SPRAY",
