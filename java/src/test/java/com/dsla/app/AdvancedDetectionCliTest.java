@@ -60,6 +60,15 @@ class AdvancedDetectionCliTest {
                 "SUCCESS_AFTER_FAILURES".equals(alert.rule()) && alert.details().contains("expired")));
         assertTrue(report.report().contains("Distinct accounts: 2"));
         assertTrue(report.report().contains("Distinct IPs: 2"));
+        var expectedScores = Map.of("SUCCESS_AFTER_FAILURES", 70, "PASSWORD_SPRAY", 60,
+                "DISTRIBUTED_BRUTE_FORCE", 65, "UNUSUAL_LOGIN_TIME", 35);
+        for (var alert : report.alerts()) {
+            if (expectedScores.containsKey(alert.rule())) {
+                assertEquals(expectedScores.get(alert.rule()).intValue(), alert.riskScore().orElseThrow());
+            } else {
+                assertTrue(alert.riskScore().isEmpty());
+            }
+        }
     }
 
     @Test
