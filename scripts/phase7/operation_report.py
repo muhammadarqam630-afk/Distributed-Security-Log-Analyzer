@@ -35,6 +35,14 @@ def operation_medians(rows):
             for (operation, ranks, count), times in sorted(groups.items())]
 
 
+def export_operation_summary(operations, output):
+    summary = operation_medians(read_rows(operations))
+    with output.open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("operation", "ranks", "elements", "trials", "median_slowest_rank_us"))
+        writer.writerows((*row[:-1], f"{row[-1]:.3f}") for row in summary)
+
+
 def rank_medians(allocation, communication):
     def key(row):
         return tuple(row[field] for field in ("scaling", "ranks", "run", "rank"))
@@ -187,5 +195,8 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--lan-evidence", type=Path)
+    parser.add_argument("--csv-summary", type=Path)
     args = parser.parse_args()
     args.output.write_text(render(args.operations, args.archive, args.lan_evidence), encoding="utf-8")
+    if args.csv_summary:
+        export_operation_summary(args.operations, args.csv_summary)
