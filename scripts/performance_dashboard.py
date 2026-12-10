@@ -1,0 +1,61 @@
+"""Build a local dashboard from DSLA benchmark and profiling evidence."""
+
+import argparse
+import csv
+import math
+from html import escape
+from pathlib import Path
+
+
+def read(path):
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.DictReader(source))
+    if not rows:
+        raise ValueError(f"No rows in {path}")
+    return rows
+
+
+def number(row, field):
+    value = float(row[field])
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"Invalid value for {field}")
+    return value
+
+
+def comparison(rows):
+    if any(row["comparison_status"] != "MATCHED" for row in rows):
+        raise ValueError("Unmatched security result in compatibility evidence")
+    return table(("Engine", "Records", "Median (ms)", "Runs", "Environment", "Scope"),
+                 ((row["engine"], int(row["records"]), number(row, "median_ms"), int(row["runs"]),
+                   row["environment"], row["timing_scope"]) for row in rows))
+
+
+def table(headings, rows):
+    header = "".join(f"<th scope='col'>{escape(label)}</th>" for label in headings)
+    body = "".join("<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in row) + "</tr>" for row in rows)
+    return f"<table><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def render(root):
+    rows = read(root / "compatibility/seven-engine-summary.csv")
+    return f"""<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSLA performance dashboard</title>
+<style>
+body {{ font: 16px system-ui; margin: 2rem auto; max-width: 76rem; padding: 0 1rem; }}
+table {{ border-collapse: collapse; }} th, td {{ border: 1px solid #bcc9d4; padding: .45rem; }}
+th {{ background: #eaf2fb; }} meter {{ width: 12rem; }}
+</style>
+<h1>DSLA performance dashboard</h1>
+<h2>Matched processing-engine comparison</h2>
+{comparison(rows)}
+</html>
+"""
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    args.output.write_text(render(args.archive), encoding="utf-8")
