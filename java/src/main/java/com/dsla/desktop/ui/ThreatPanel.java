@@ -33,6 +33,10 @@ final class ThreatPanel extends JPanel {
         JPanel controls = (JPanel) getComponent(0);
         controls.add(scoredOnly);
         controls.add(clear);
+        JLabel riskGuide = Theme.label("Risk score 0–100  |  Low 0–29  ·  Medium 30–59  ·  High 60–84  ·  Critical 85–100",
+                12, false, Theme.MUTED);
+        riskGuide.setToolTipText("The score comes from the matched detection rule. Legacy alerts may have no score.");
+        add(riskGuide, BorderLayout.SOUTH);
         scoredOnly.addActionListener(event -> filter());
         table.getColumnModel().getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
