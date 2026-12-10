@@ -11,6 +11,8 @@ import javax.swing.JProgressBar;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -18,10 +20,10 @@ import java.util.Map;
 final class WorkerMonitorPanel extends JPanel {
     private final JLabel status = Theme.label("Run a local Java TCP analysis to monitor workers.", 13, false, Theme.MUTED);
     private final DefaultTableModel model = new DefaultTableModel(
-            new String[]{"Worker", "Endpoint", "Availability", "Last heartbeat (UTC)", "Active tasks"}, 0) {
+            new String[]{"Worker", "Endpoint", "Availability", "Last heartbeat (UTC)", "Active tasks", "Heartbeat age (ms)"}, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
         @Override public Class<?> getColumnClass(int column) {
-            return column == 4 ? Integer.class : String.class;
+            return column == 4 ? Integer.class : column == 5 ? Long.class : String.class;
         }
     };
     private final JTable table = new JTable(model);
@@ -31,6 +33,7 @@ final class WorkerMonitorPanel extends JPanel {
     private final Map<String, State> previousStates = new HashMap<>();
     private final JCheckBox autoRefresh = new JCheckBox("Auto-refresh", true);
     private final JButton refresh = Theme.button("Refresh now", false);
+    private final ChartPanel workload = new ChartPanel();
     private WorkerSnapshot latest;
 
     WorkerMonitorPanel() {
@@ -46,9 +49,17 @@ final class WorkerMonitorPanel extends JPanel {
         header.add(taskProgress, BorderLayout.CENTER);
         header.add(reliability, BorderLayout.SOUTH);
         add(header, BorderLayout.NORTH);
-        add(Theme.scroll(table), BorderLayout.CENTER);
+        JPanel observations = Theme.panel(new BorderLayout(0, 8));
+        observations.add(Theme.scroll(table), BorderLayout.CENTER);
+        JPanel chart = Theme.card(new BorderLayout());
+        chart.add(Theme.label("Active tasks by worker", 13, true, Theme.TEXT), BorderLayout.NORTH);
+        workload.setPreferredSize(new Dimension(300, 110));
+        chart.add(workload, BorderLayout.CENTER);
+        observations.add(chart, BorderLayout.SOUTH);
+        add(observations, BorderLayout.CENTER);
         add(Theme.flow(autoRefresh, refresh, notification), BorderLayout.SOUTH);
         refresh.setEnabled(false);
+        workload.setBars(java.util.List.of(), "Waiting for worker observations.");
         refresh.addActionListener(event -> renderLatest());
         autoRefresh.addActionListener(event -> {
             if (autoRefresh.isSelected()) renderLatest();
@@ -94,8 +105,13 @@ final class WorkerMonitorPanel extends JPanel {
         model.setRowCount(0);
         for (var worker : snapshot.workers()) {
             model.addRow(new Object[]{worker.id(), worker.endpoint(), worker.state().name(),
-                    worker.heartbeat().map(Object::toString).orElse("Pending"), worker.activeTasks()});
+                    worker.heartbeat().map(Object::toString).orElse("Pending"), worker.activeTasks(),
+                    worker.heartbeat().map(timestamp ->
+                            Math.max(0, Duration.between(timestamp, snapshot.observedAt()).toMillis())).orElse(null)});
         }
+        workload.setBars(snapshot.workers().stream().map(worker -> new ChartPanel.Bar(
+                worker.id(), worker.activeTasks(), worker.state() == State.HEALTHY ? Theme.CYAN : Theme.GOLD,
+                Integer.toString(worker.activeTasks()))).toList(), "No workers registered.");
         status.setText((snapshot.finished() ? "Final observation" : "Live observation")
                 + " · " + snapshot.observedAt());
         var progress = snapshot.progress();
