@@ -11,6 +11,10 @@ class TlsSettingsTest {
     void acceptsCompleteSettingsAndRejectsPartialConfiguration() {
         assertTrue(TlsSettings.fromEnvironment(Map.of()).isEmpty());
         assertThrows(IllegalArgumentException.class,
+                () -> TlsSettings.fromEnvironment(Map.of("DSLA_REQUIRE_TLS", "true")));
+        assertThrows(IllegalArgumentException.class,
+                () -> TlsSettings.fromEnvironment(Map.of("DSLA_REQUIRE_TLS", "maybe")));
+        assertThrows(IllegalArgumentException.class,
                 () -> TlsSettings.fromEnvironment(Map.of("DSLA_TLS_IDENTITY", "key.p12")));
         var settings = TlsSettings.fromEnvironment(Map.of(
                 "DSLA_TLS_IDENTITY", "key.p12",

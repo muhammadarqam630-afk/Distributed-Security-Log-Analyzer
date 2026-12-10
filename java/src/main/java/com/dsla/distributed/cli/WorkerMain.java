@@ -2,6 +2,7 @@
 package com.dsla.distributed.cli;
 
 import com.dsla.distributed.protocol.ProtocolConstants;
+import com.dsla.distributed.security.TlsSettings;
 import com.dsla.distributed.worker.WorkerServer;
 
 import java.net.InetAddress;
@@ -85,6 +86,7 @@ public final class WorkerMain {
                         bindAddress
                 );
 
+        var tls = TlsSettings.loadEnvironment();
         WorkerServer server =
                 new WorkerServer(
                         workerId,
@@ -95,7 +97,8 @@ public final class WorkerMain {
                         maxParallelism,
                         readTimeout,
                         connectionDeadline,
-                        shutdownGrace
+                        shutdownGrace,
+                        tls
                 );
 
         AtomicBoolean summaryPrinted =
@@ -127,7 +130,8 @@ public final class WorkerMain {
                     maxParallelism,
                     readTimeout,
                     connectionDeadline,
-                    shutdownGrace
+                    shutdownGrace,
+                    tls != null
             );
 
             server.awaitStopped();
@@ -166,7 +170,8 @@ public final class WorkerMain {
             int maxParallelism,
             int readTimeout,
             int connectionDeadline,
-            int shutdownGrace) {
+            int shutdownGrace,
+            boolean secured) {
 
         System.out.println(
                 "========================================"
@@ -240,11 +245,7 @@ public final class WorkerMain {
         );
 
         System.out.println(
-                "Security: trusted laboratory network only"
-        );
-
-        System.out.println(
-                "Transport: TCP, no TLS or peer authentication"
+                secured ? "Transport: mutual TLS" : "Transport: plaintext TCP for trusted laboratory networks"
         );
 
         System.out.println(
@@ -386,8 +387,7 @@ public final class WorkerMain {
         );
 
         System.out.println(
-                "\nUse only localhost or an authorized "
-                + "trusted laboratory network."
+                "\nSet DSLA_REQUIRE_TLS=true and configure TLS stores for authenticated transport."
         );
     }
 }

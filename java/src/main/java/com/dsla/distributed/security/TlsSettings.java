@@ -13,7 +13,14 @@ public record TlsSettings(Path identity, Path identityPassword, Path trust, Path
             "DSLA_TLS_TRUST", "DSLA_TLS_TRUST_PASSWORD_FILE");
 
     public static Optional<TlsSettings> fromEnvironment(Map<String, String> environment) {
+        String required = environment.getOrDefault("DSLA_REQUIRE_TLS", "false");
+        if (!"true".equalsIgnoreCase(required) && !"false".equalsIgnoreCase(required)) {
+            throw new IllegalArgumentException("DSLA_REQUIRE_TLS must be true or false");
+        }
         if (VARIABLES.stream().noneMatch(environment::containsKey)) {
+            if ("true".equalsIgnoreCase(required)) {
+                throw new IllegalArgumentException("TLS is required but no TLS stores were configured");
+            }
             return Optional.empty();
         }
         for (String variable : VARIABLES) {
