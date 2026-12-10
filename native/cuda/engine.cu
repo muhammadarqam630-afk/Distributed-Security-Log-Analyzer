@@ -55,13 +55,55 @@ struct StageTiming {
     }
 };
 
-__global__ void analyze(const Record* rows,int n,unsigned* counts,unsigned* ips,unsigned* users){
- extern __shared__ unsigned shared[];
- unsigned s=0,f=0,v=0; unsigned t=threadIdx.x; int stride=blockDim.x*gridDim.x;
- for(int k=blockIdx.x*blockDim.x+t;k<n;k+=stride){Record r=rows[k]; if(!r.valid||r.status==0) ++v; else if(r.status==1) ++s; else {++f; atomicAdd(ips+r.ip,1u); atomicAdd(users+r.user,1u);}}
- shared[t]=s; shared[blockDim.x+t]=f; shared[2*blockDim.x+t]=v; __syncthreads();
- for(unsigned offset=blockDim.x/2;offset;offset/=2){if(t<offset){shared[t]+=shared[t+offset];shared[blockDim.x+t]+=shared[blockDim.x+t+offset];shared[2*blockDim.x+t]+=shared[2*blockDim.x+t+offset];} __syncthreads();}
- if(t==0){atomicAdd(counts,shared[0]);atomicAdd(counts+1,shared[blockDim.x]);atomicAdd(counts+2,shared[2*blockDim.x]);}
+__device__ unsigned warpSum(unsigned value) {
+    for (int offset = warpSize / 2; offset > 0; offset /= 2) {
+        value += __shfl_down_sync(0xffffffffu, value, offset);
+    }
+    return value;
+}
+
+__global__ void analyze(const Record* rows, int n, unsigned* counts,
+                        unsigned* ips, unsigned* users) {
+    // The largest supported block contains 32 warps.
+    __shared__ unsigned totals[3][32];
+    unsigned success = 0, failure = 0, invalid = 0;
+    const int stride = blockDim.x * gridDim.x;
+    for (int k = blockIdx.x * blockDim.x + threadIdx.x; k < n; k += stride) {
+        const Record row = rows[k];
+        if (!row.valid || row.status == 0) {
+            ++invalid;
+        } else if (row.status == 1) {
+            ++success;
+        } else {
+            ++failure;
+            atomicAdd(ips + row.ip, 1u);
+            atomicAdd(users + row.user, 1u);
+        }
+    }
+
+    const unsigned lane = threadIdx.x % warpSize;
+    const unsigned warp = threadIdx.x / warpSize;
+    success = warpSum(success);
+    failure = warpSum(failure);
+    invalid = warpSum(invalid);
+    if (lane == 0) {
+        totals[0][warp] = success;
+        totals[1][warp] = failure;
+        totals[2][warp] = invalid;
+    }
+    __syncthreads();
+
+    if (warp == 0) {
+        const bool active = lane < blockDim.x / warpSize;
+        success = warpSum(active ? totals[0][lane] : 0);
+        failure = warpSum(active ? totals[1][lane] : 0);
+        invalid = warpSum(active ? totals[2][lane] : 0);
+        if (lane == 0) {
+            if (success) atomicAdd(counts, success);
+            if (failure) atomicAdd(counts + 1, failure);
+            if (invalid) atomicAdd(counts + 2, invalid);
+        }
+    }
 }
 int main(int argc,char** argv){try{
  auto start=std::chrono::steady_clock::now();
@@ -69,7 +111,7 @@ int main(int argc,char** argv){try{
  int block=dsla::number(argv[2],32,1024), grid=dsla::number(argv[3],0,65535); if(block&(block-1)) throw std::runtime_error("block must be a power of two");
  auto in=dsla::read_input(argv[1]); int n=static_cast<int>(in.rows.size());
  CUDA(cudaSetDevice(0)); cudaDeviceProp prop{}; CUDA(cudaGetDeviceProperties(&prop,0));
- if(block>prop.maxThreadsPerBlock||3ull*block*sizeof(unsigned)>prop.sharedMemPerBlock) throw std::runtime_error("block exceeds device limit");
+ if(block>prop.maxThreadsPerBlock) throw std::runtime_error("block exceeds device limit");
  if(!grid) grid=std::min(65535,std::max(1,(n+block-1)/block)); if(grid>prop.maxGridSize[0]) throw std::runtime_error("grid exceeds device limit");
  std::vector<unsigned> ips(in.ips),users(in.users); unsigned counts[3]={}; float h2d=0,kernel=0,d2h=0,init=0;
  if (n) {
@@ -107,7 +149,7 @@ int main(int argc,char** argv){try{
                                   cudaMemcpyHostToDevice, lane));
          });
          analyses[chunk].record(lane, [&] {
-             analyze<<<chunkGrid, block, 3 * block * sizeof(unsigned), lane>>>(
+             analyze<<<chunkGrid, block, 0, lane>>>(
                  buffer, count, dc.p, di.p, du.p);
              CUDA(cudaGetLastError());
          });
