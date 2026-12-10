@@ -1,0 +1,22 @@
+{
+  "environment": "rtx4050-windows-jdk17",
+  "revision": "a3982a8d9a73f41176c32e4b6bb2612276c87826",
+  "java": "openjdk version \"17.0.21.1\" 2026-11-17\nOpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)\nOpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)",
+  "os": "Windows-11-10.0.26300-SP0",
+  "architecture": "AMD64",
+  "logical_processors": 12,
+  "jvm": [
+    "-Xms256m",
+    "-Xmx3g"
+  ],
+  "seed": 42,
+  "threshold": 5,
+  "threads": 4,
+  "sizes": [
+    100000,
+    1000000
+  ],
+  "warmups": 1,
+  "trials": 3,
+  "sample_ms": 10
+}
