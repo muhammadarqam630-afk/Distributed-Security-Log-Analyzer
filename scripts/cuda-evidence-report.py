@@ -28,6 +28,20 @@ def measurement(row, field):
     return value
 
 
+def verify_native_evidence(rows):
+    cases = set()
+    for row in rows:
+        records, block, grid, success, failed, invalid = (
+            int(row[field]) for field in ("records", "block", "grid", "success", "failed", "invalid")
+        )
+        if min(records, success, failed, invalid) < 0 or block < 1 or grid < 1:
+            raise ValueError("Invalid native correctness case")
+        if success + failed + invalid != records:
+            raise ValueError("Native correctness counts do not match input records")
+        cases.add((records, block, grid))
+    return len(rows), len(cases)
+
+
 def paired_stream_medians(rows):
     trials = defaultdict(dict)
     for row in rows:
@@ -99,6 +113,7 @@ def generate(evidence, profiling=None):
          "CPU/GPU speedup", "GPU records/s"), blocks,
     )
     validation = evidence / "final-validation"
+    correctness_runs, configurations = verify_native_evidence(read_rows(validation / "native-correctness.csv"))
     environment = json.loads((validation / "environment.json").read_text(encoding="utf-8-sig"))
     matched = list(matched_gpu_runs(read_rows(validation / "seven-engine-summary.csv"),
                                    environment["environment"]))
@@ -150,6 +165,8 @@ Native process time includes host-side work.</p>
 from individual CUDA event measurements.</p>
 {block_table}
 <h2>Matched security results</h2>
+<p>The native correctness archive contains {correctness_runs} checked runs
+across {configurations} input-size, block and grid combinations.</p>
 <p>Each CPU/GPU comparison uses the same dataset, threshold, timing scope,
 host, and resulting security fingerprint.</p>
 {matched_table}
