@@ -22,9 +22,15 @@ final class LiveAlertTable extends JTable {
         alerts.fireTableDataChanged();
     }
 
+    void mask(boolean enabled) {
+        alerts.masked = enabled;
+        alerts.fireTableDataChanged();
+    }
+
     private static final class Alerts extends AbstractTableModel {
         private final String[] columns = {"Sequence", "Event time", "Severity", "Rule", "Target", "Risk"};
         private List<MonitorAlert> rows = List.of();
+        private boolean masked;
 
         @Override public int getRowCount() { return rows.size(); }
         @Override public int getColumnCount() { return columns.length; }
@@ -40,7 +46,7 @@ final class LiveAlertTable extends JTable {
                 case 1 -> item.eventTime();
                 case 2 -> finding.getSeverity();
                 case 3 -> finding.getRule();
-                case 4 -> finding.getTarget();
+                case 4 -> masked ? "[masked]" : finding.getTarget();
                 case 5 -> finding.getRiskScore().isPresent() ? finding.getRiskScore().getAsInt() : null;
                 default -> throw new IndexOutOfBoundsException();
             };

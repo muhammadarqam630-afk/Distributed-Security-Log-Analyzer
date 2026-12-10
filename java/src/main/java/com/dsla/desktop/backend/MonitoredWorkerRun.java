@@ -30,10 +30,15 @@ final class MonitoredWorkerRun {
 
     static AnalysisResult execute(RunRequest request, List<LogEntry> input, int invalid,
                                   List<Worker> endpoints, Path directory, PrintStream output) throws Exception {
+        return execute(request, input, invalid, endpoints, directory, output, new WorkerClient());
+    }
+
+    static AnalysisResult execute(RunRequest request, List<LogEntry> input, int invalid,
+                                  List<Worker> endpoints, Path directory, PrintStream output,
+                                  WorkerClient client) throws Exception {
         var configuration = new DistributedConfiguration(request.chunk(), ProcessingMode.SEQUENTIAL,
                 1, request.chunk(), request.threshold(), endpoints.size(), RetryPolicy.defaults(),
                 3000, 10000, 15000);
-        var client = new WorkerClient();
         var health = new WorkerHealthRegistry(Clock.systemUTC(), Duration.ofSeconds(5));
         try (var heartbeat = new WorkerHeartbeatMonitor(health, client::probe,
                 Duration.ofMillis(500), endpoints.size())) {

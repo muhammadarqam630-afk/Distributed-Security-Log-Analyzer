@@ -18,7 +18,15 @@ public final class RunController {
     }
     public record Result(Engine engine,Path directory,ReportSnapshot snapshot,String datasetHash,String securityHash,double wallMillis){}
     private final Path root;
-    public RunController(Path root){this.root=root.toAbsolutePath().normalize();if(!Files.isRegularFile(this.root.resolve("java/pom.xml")))throw new IllegalArgumentException("Launch from the DSLA repository root.");}
+    private final DesktopTlsProfile tls;
+    public RunController(Path root) { this(root, null); }
+    public RunController(Path root, DesktopTlsProfile tls) {
+        this.root = root.toAbsolutePath().normalize();
+        this.tls = tls;
+        if (!Files.isRegularFile(this.root.resolve("java/pom.xml"))) {
+            throw new IllegalArgumentException("Launch from the DSLA repository root.");
+        }
+    }
     public Result execute(RunRequest request,Cancellation cancel,Consumer<String> console)throws Exception{
         return execute(request, cancel, console, snapshot -> {});
     }
@@ -30,7 +38,12 @@ public final class RunController {
         Path runs=root.resolve("java/target/dsla-desktop-runs");Files.createDirectories(runs);
         Path dir=Files.createTempDirectory(runs,"run-");Path input=dir.resolve("request.properties"),log=dir.resolve("console.txt");
         request.save(input);String hash=ComparisonMain.sha(request.dataset());cancel.check();long start=System.nanoTime();
-        Process p=new ProcessBuilder(ProcessSupport.javaCommand("-Xmx1024m",AnalysisJob.class.getName(),input.toString())).directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        var builder = new ProcessBuilder(ProcessSupport.javaCommand("-Xmx1024m", AnalysisJob.class.getName(), input.toString()))
+                .directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
+        if (tls != null && request.engine() == Engine.DISTRIBUTED && request.workerFile() != null) {
+            builder.environment().putAll(tls.environment());
+        }
+        Process p = builder.start();
         Set<ProcessHandle> known=new LinkedHashSet<>();boolean published=false;
         WorkerSnapshot latest = null;
         Path monitorFile = dir.resolve(WorkerSnapshotFile.NAME);

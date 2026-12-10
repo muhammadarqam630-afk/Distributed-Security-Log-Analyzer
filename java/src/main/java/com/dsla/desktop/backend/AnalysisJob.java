@@ -1,5 +1,7 @@
 package com.dsla.desktop.backend;
 
+import java.io.IOException;
+
 import com.dsla.detection.DetectionWindows;
 import com.dsla.detection.LoginHours;
 import com.dsla.model.*;
@@ -46,7 +48,7 @@ public final class AnalysisJob {
                 case FORK_JOIN -> actual=new ForkJoinAnalyzer(r.threads(),r.chunk(),r.threshold()).analyze(logs,invalid);
                 case DISTRIBUTED -> {
                     if(r.workerFile()==null){try(var workers=new LocalWorkers(out,r.workers())){actual=MonitoredWorkerRun.execute(r,logs,invalid,workers.list(),out,System.out);}}
-                    else actual=distributed(r,logs,invalid,LocalWorkers.read(r.workerFile()));
+                    else actual=externalWorkers(r,logs,invalid,out);
                 }
                 case CUDA -> actual=new CudaAnalyzer(new CudaConfiguration(r.cudaExecutable(),r.cudaBlock(),0,r.threshold(),Duration.ofSeconds(Math.max(1,r.timeoutSeconds()-2)))).execute(logs,invalid).securityResult();
                 default -> throw new AssertionError(r.engine());
@@ -76,6 +78,31 @@ public final class AnalysisJob {
         System.out.println("DSLA_DESKTOP_ANALYSIS_PASS engine="+r.engine().name()+" records="+snapshot.total()+" alerts="+snapshot.alertCount());
     }
     private static void addInvalid(AnalysisResult result,int invalid){for(int i=0;i<invalid;i++)result.incrementInvalidLogs();}
+    private static AnalysisResult externalWorkers(RunRequest request, List<LogEntry> logs, int invalid, Path directory)
+            throws Exception {
+        var endpoints = LocalWorkers.read(request.workerFile());
+        com.dsla.distributed.security.TlsTransport tls;
+        try {
+            tls = com.dsla.distributed.security.TlsSettings.loadEnvironment();
+        } catch (IllegalArgumentException | IOException invalidTls) {
+            throw new IOException("Secure worker configuration is invalid. Check the identity and trust files.");
+        }
+        if (tls == null) return distributed(request, logs, invalid, endpoints);
+        var audit = new com.dsla.distributed.security.SecurityAudit("desktop");
+        audit.record(com.dsla.distributed.security.SecurityAudit.Event.TLS_JOB_STARTED);
+        try {
+            var client = com.dsla.distributed.coordinator.WorkerClient.secure(3000, 10000, 15000, tls);
+            var result = MonitoredWorkerRun.execute(request, logs, invalid, endpoints, directory, System.out, client);
+            audit.record(com.dsla.distributed.security.SecurityAudit.Event.TLS_JOB_COMPLETED);
+            return result;
+        } catch (InterruptedException interrupted) {
+            audit.record(com.dsla.distributed.security.SecurityAudit.Event.TLS_JOB_FAILED);
+            throw interrupted;
+        } catch (Exception failed) {
+            audit.record(com.dsla.distributed.security.SecurityAudit.Event.TLS_JOB_FAILED);
+            throw new IOException("Authenticated worker analysis failed. Check worker availability and certificate identity.");
+        }
+    }
     private static AnalysisResult distributed(RunRequest r,List<LogEntry> logs,int invalid,List<Worker> workers)throws Exception{
         double[] weights=new double[workers.size()];Arrays.fill(weights,1);
         var tasks=DistributedBenchmark.tasks(logs.size(),workers,weights,WorkloadAllocator.Strategy.EQUAL);
