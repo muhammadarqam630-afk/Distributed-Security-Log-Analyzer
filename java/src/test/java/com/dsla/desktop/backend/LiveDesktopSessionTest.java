@@ -16,6 +16,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LiveDesktopSessionTest {
+    @Test void nonFileSourceCompletesWithAnErrorWithoutLeavingSessionThreads() throws Exception {
+        var session = new LiveDesktopSession(MonitorConfiguration.defaults(directory));
+        assertThrows(java.util.concurrent.ExecutionException.class,
+                () -> session.completion().toCompletableFuture().get(5, TimeUnit.SECONDS));
+        session.requestStop();
+        assertEquals(0, session.snapshot().queueSize());
+    }
     private static final String HEADER = "timestamp,ip,username,status\n";
     private static final String LOGIN = "2026-12-10 09:00:00,192.0.2.1,alice,SUCCESS\n";
     @TempDir Path directory;
