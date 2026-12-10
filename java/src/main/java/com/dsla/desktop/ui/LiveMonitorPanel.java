@@ -1,0 +1,108 @@
+package com.dsla.desktop.ui;
+
+import com.dsla.desktop.backend.LiveDesktopSession;
+import com.dsla.streaming.MonitorConfiguration;
+
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
+import javax.swing.JTextField;
+import javax.swing.Timer;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+/** Hosts one live monitor. Swing changes are confined to the event dispatch thread. */
+final class LiveMonitorPanel extends JPanel {
+    private final Path root;
+    private final JTextField source = Theme.text("");
+    private final JLabel status = Theme.label("Choose an authentication CSV.", 13, false, Theme.MUTED);
+    private final JButton start = Theme.button("Start monitoring", true);
+    private final JButton stop = Theme.button("Stop", false);
+    private final JButton browse = Theme.button("Browse", false);
+    private final LiveEventTable events = new LiveEventTable();
+    private final LiveAlertTable alerts = new LiveAlertTable();
+    private final Timer refresh = new Timer(250, event -> render());
+    private LiveDesktopSession session;
+
+    LiveMonitorPanel(Path root) {
+        super(new BorderLayout(0, 10));
+        this.root = root;
+        setOpaque(false);
+        source.setColumns(28);
+        source.getAccessibleContext().setAccessibleName("Authentication CSV file");
+        var tabs = new JTabbedPane();
+        tabs.addTab("Authentication events", Theme.scroll(events));
+        tabs.addTab("Security alerts", Theme.scroll(alerts));
+        add(Theme.flow(source, browse, start, stop), BorderLayout.NORTH);
+        add(tabs, BorderLayout.CENTER);
+        add(status, BorderLayout.SOUTH);
+        browse.addActionListener(event -> chooseFile());
+        start.addActionListener(event -> start());
+        stop.addActionListener(event -> requestStop());
+        stop.setEnabled(false);
+    }
+
+    private void chooseFile() {
+        var chooser = new JFileChooser(root.toFile());
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            source.setText(chooser.getSelectedFile().getAbsolutePath());
+        }
+    }
+
+    private void start() {
+        if (session != null) return;
+        Path path;
+        try {
+            if (source.getText().isBlank()) throw new IllegalArgumentException();
+            path = root.resolve(source.getText().strip()).normalize();
+            if (!Files.isRegularFile(path)) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException invalid) {
+            status.setText("Choose an existing authentication CSV file.");
+            return;
+        }
+        events.update(List.of());
+        alerts.update(List.of());
+        var opened = new LiveDesktopSession(MonitorConfiguration.defaults(path));
+        session = opened;
+        start.setEnabled(false);
+        stop.setEnabled(true);
+        source.setEnabled(false);
+        browse.setEnabled(false);
+        status.setText("Starting file monitor.");
+        refresh.start();
+        opened.completion().whenComplete((ignored, failure) ->
+                SwingUtilities.invokeLater(() -> finished(opened, failure)));
+    }
+
+    void requestStop() {
+        if (session != null) {
+            stop.setEnabled(false);
+            status.setText("Stopping after queued events are processed.");
+            session.requestStop();
+        }
+    }
+
+    private void finished(LiveDesktopSession finished, Throwable failure) {
+        if (session != finished) return;
+        refresh.stop();
+        render();
+        session = null;
+        start.setEnabled(true);
+        stop.setEnabled(false);
+        source.setEnabled(true);
+        browse.setEnabled(true);
+        status.setText(failure == null ? "Monitoring stopped." : "Monitoring stopped after a file or processing error.");
+    }
+
+    private void render() {
+        if (session == null) return;
+        var view = session.snapshot();
+        events.update(view.events());
+        alerts.update(view.alerts());
+    }
+}
