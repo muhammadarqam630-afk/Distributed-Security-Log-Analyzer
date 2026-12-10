@@ -125,12 +125,23 @@ def trace_overlap(rows):
     )
 
 
+def trace_transfers(rows):
+    counts = defaultdict(int)
+    for row in rows:
+        direction = row["Name"]
+        if direction in ("[CUDA memcpy Host-to-Device]", "[CUDA memcpy Device-to-Host]"):
+            counts[direction.removeprefix("[CUDA memcpy ").removesuffix("]"),
+                   row["SrcMemKd"], row["DstMemKd"]] += 1
+    return [(*transfer, count) for transfer, count in sorted(counts.items())]
+
+
 def generate(evidence, profiling=None):
     stream_trials = read_rows(evidence / "stream-comparison/trials.csv")
     streams = paired_stream_medians(stream_trials)
-    trace_rows = [(label, trace_overlap(read_rows(evidence / "nsight-timeline" / name)))
+    traces = [(label, read_rows(evidence / "nsight-timeline" / name))
                   for label, name in (("One stream", "one-stream_cuda_gpu_trace.csv"),
                                       ("Two streams", "two-streams_cuda_gpu_trace.csv"))]
+    trace_rows = [(label, trace_overlap(rows)) for label, rows in traces]
     blocks = []
     for row in read_rows(evidence / "block-tuning/median.csv"):
         blocks.append((
@@ -201,6 +212,10 @@ Native process time includes host-side work.</p>
 <h3>Observed copy and kernel overlap</h3>
 <p>Longest interval intersection on different streams in each captured Nsight trace.</p>
 {table(("Capture", "Longest overlap (ns)"), trace_rows)}
+<h3>Transfer memory kinds</h3>
+<p>The trace records memory kinds used in the captured pipeline.</p>
+{table(("Capture", "Direction", "Source memory", "Destination memory", "Copies"),
+        ((label, *item) for label, rows in traces for item in trace_transfers(rows)))}
 <h3>Median kernel event time</h3>
 {kernel_chart}
 <h2>Block size and CPU comparison</h2>
