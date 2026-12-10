@@ -49,7 +49,7 @@ py -3 datasets/DSLA-Datasets/generate_datasets.py 50000000
 
 ## Benchmark results and validation
 
-The integrated build passed **933 tests**. The earlier desktop scaling build passed 791 tests and the visible GUI smoke check. All seven engines processed **50,000,000 records** and returned the same security fingerprint and **1,700 alerts**. A separate 5-million-record comparison verified the Windows MPI launcher fix with the default GUI configuration.
+The integrated build passed **936 tests**. The earlier desktop scaling build passed 791 tests and the visible GUI smoke check. All seven engines processed **50,000,000 records** and returned the same security fingerprint and **1,700 alerts**. A separate 5-million-record comparison verified the Windows MPI launcher fix with the default GUI configuration.
 
 | Engine | Analysis time | End-to-end time |
 | --- | ---: | ---: |

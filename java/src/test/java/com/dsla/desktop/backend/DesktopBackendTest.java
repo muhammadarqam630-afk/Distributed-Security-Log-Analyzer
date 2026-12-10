@@ -30,6 +30,47 @@ class DesktopBackendTest {
         assertEquals(8, Files.readAllLines(result.directory().resolve("worker-attempts.csv")).size());
         assertEquals(com.dsla.finalbench.ComparisonMain.reference(dataset, 5), result.securityHash());
     }
+    @Test void publishesVerifiedReportsThroughTheDesktopJob() throws Exception {
+        Path root = Path.of("").toAbsolutePath().getParent();
+        Path dataset = root.resolve("datasets/sample/auth_sample.csv");
+        String reference = com.dsla.finalbench.ComparisonMain.reference(dataset, 5);
+        for (Engine engine : List.of(Engine.SEQUENTIAL, Engine.MULTITHREADED, Engine.PRODUCER_CONSUMER,
+                Engine.FORK_JOIN, Engine.ADVANCED_DETECTION, Engine.DISTRIBUTED)) {
+            Path output = Files.createDirectory(dir.resolve(engine.name()));
+            Path request = output.resolve("request.properties");
+            new RunRequest(engine, dataset, 2, 2, 2, 5, 16, 16, 60, null, null, 256, "python").save(request);
+            AnalysisJob.main(new String[]{request.toString()});
+            Properties metadata = new Properties();
+            try (var reader = Files.newBufferedReader(output.resolve("verified.properties"))) {
+                metadata.load(reader);
+            }
+            assertEquals(engine.name(), metadata.getProperty("engine"));
+            if (engine != Engine.ADVANCED_DETECTION) assertEquals(reference, metadata.getProperty("security_sha256"));
+            assertEquals(112, ReportSnapshot.parse(Files.readString(output.resolve("security.txt"))
+                    .replace("\r\n", "\n")).total());
+        }
+    }
+
+    @Test void liveBenchmarkRecordsMatchingResultsAndBothTimingScopes() throws Exception {
+        Path root = Path.of("").toAbsolutePath().getParent();
+        Path dataset = root.resolve("datasets/sample/auth_sample.csv");
+        var request = new RunRequest(Engine.SEQUENTIAL, dataset, 2, 2, 2, 5, 16, 16, 60, null, null, 256, "python");
+        var result = DesktopBenchmark.run(new RunController(root), request, List.of(Engine.FORK_JOIN),
+                0, 1, new RunController.Cancellation(), status -> {}, console -> {});
+        assertEquals(112, result.records());
+        assertEquals(2, result.samples().size());
+        assertEquals(2, result.summaries().size());
+        assertTrue(result.samples().stream().allMatch(sample ->
+                sample.analysisMillis() > 0 && sample.wallMillis() > sample.analysisMillis()));
+        assertEquals("desktop_parsed_to_global", result.analysisTimingScope());
+    }
+
+    @Test void missingPythonCommandIsReportedBeforeMpiLaunch() {
+        Path missing = dir.resolve("missing-python");
+        var failure = assertThrows(IOException.class, () -> ProcessSupport.resolvePython(missing.toString()));
+        assertTrue(failure.getMessage().contains("working Python"));
+    }
+
     @Test void windowsReportPreservesAdvancedAlertFields() throws Exception {
         var result = new com.dsla.model.AnalysisResult();
         result.addAlert(new com.dsla.model.SecurityAlert("PASSWORD_SPRAY", "192.0.2.1",
