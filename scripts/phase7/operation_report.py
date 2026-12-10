@@ -101,7 +101,21 @@ def residual_table(trials):
                   for key, rows in sorted(groups.items())))
 
 
-def render(operations, archived):
+def lan_evidence(directory):
+    records = read_rows(directory / "deployment.csv")
+    ranks = {int(row["rank"]) for row in records}
+    hosts = {row["hostname"].strip().casefold() for row in records}
+    validation = (directory / "validation.txt").read_text(encoding="utf-8-sig").strip()
+    if ranks != set(range(len(records))) or "" in hosts or "unknown" in hosts or len(hosts) < 2:
+        raise ValueError("LAN evidence does not identify two distinct hosts and complete ranks")
+    if not validation.startswith("PASS:") or f"ranks={len(records)};" not in validation:
+        raise ValueError("LAN security validation is missing or does not cover the listed ranks")
+    return ("<h2>Archived physical LAN validation</h2>"
+            "<p>This deployment is historical and separate from the local operation timings.</p>"
+            + table(("Ranks", "Distinct hosts", "Result"), [(len(ranks), len(hosts), validation)]))
+
+
+def render(operations, archived, lan=None):
     summary = operation_medians(read_rows(operations))
     operation_table = table(("Operation", "Ranks", "Ints per rank", "Trials", "Median slowest rank (µs)"),
                             ((*row[:-1], f"{row[-1]:.2f}") for row in summary))
@@ -162,6 +176,7 @@ communication intervals can overlap across ranks.</p>
 <h2>Task frame-size experiment</h2>
 <p>Archived timings at fixed workload and rank count, grouped by configured byte budget.</p>
 {frame_table}
+{lan_evidence(lan) if lan else ""}
 </html>
 """
 
@@ -171,5 +186,6 @@ if __name__ == "__main__":
     parser.add_argument("operations", type=Path)
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--lan-evidence", type=Path)
     args = parser.parse_args()
-    args.output.write_text(render(args.operations, args.archive), encoding="utf-8")
+    args.output.write_text(render(args.operations, args.archive, args.lan_evidence), encoding="utf-8")
