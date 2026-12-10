@@ -104,6 +104,11 @@ def render(root, baseline=None):
 body {{ font: 16px system-ui; margin: 2rem auto; max-width: 76rem; padding: 0 1rem; }}
 table {{ border-collapse: collapse; }} th, td {{ border: 1px solid #bcc9d4; padding: .45rem; }}
 th {{ background: #eaf2fb; }} meter {{ width: 12rem; }}
+@media print {{
+  button, label[for="workload"], #workload {{ display: none; }}
+  section {{ break-inside: avoid; }}
+  thead {{ display: table-header-group; }}
+}}
 </style>
 <h1>DSLA performance dashboard</h1>
 <p>Engine comparison: {escape(environment["platform"])} · {int(environment["logical_processors"])} logical processors.
@@ -112,6 +117,7 @@ Profiling: {escape(profiling_environment["environment"])} · {escape(profiling_e
     (int(row["records"]), row["dataset_sha256"], row["timing_scope"]) for row in rows + profiles}))}
 <label for="workload">Chart dataset size</label>
 <select id="workload"><option value="">All sizes</option>{options}</select>
+<button type="button" id="print">Print or save as PDF</button>
 <h2>Matched processing-engine comparison</h2>
 {comparison(rows)}
 {"<h2>Performance regression screening</h2>" + regressions(rows, read(baseline)) if baseline else ""}
@@ -125,6 +131,7 @@ Profiling: {escape(profiling_environment["environment"])} · {escape(profiling_e
 {mpi_chart}
 <script>
 const filter = document.querySelector("#workload");
+document.querySelector("#print").addEventListener("click", () => window.print());
 filter.addEventListener("change", () => {{
     for (const section of document.querySelectorAll("[data-workload]")) {{
         section.hidden = Boolean(filter.value) && section.dataset.workload !== filter.value;
