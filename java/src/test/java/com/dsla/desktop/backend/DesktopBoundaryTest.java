@@ -10,6 +10,12 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBoundaryTest {
+    @Test void rejectsNewlineInExecutableSetting() throws IOException {
+        var input = Files.createFile(folder.resolve("input.csv"));
+        assertThrows(IllegalArgumentException.class, () -> new RunRequest(Engine.SEQUENTIAL, input, 1, 1, 1, 1,
+                1, 1, 10, null, null, 32, "python\nunexpected"));
+    }
+
     @TempDir Path folder;
 
     @Test void acceptsSupportedMaximumRuntimeSettings() throws IOException {
