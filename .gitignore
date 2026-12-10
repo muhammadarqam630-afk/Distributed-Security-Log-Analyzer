@@ -31,3 +31,5 @@ Thumbs.db
 __pycache__/
 *.pyc
 *.pyo
+# Generated desktop scaling inputs
+datasets/DSLA-Datasets/auth_*.csv
