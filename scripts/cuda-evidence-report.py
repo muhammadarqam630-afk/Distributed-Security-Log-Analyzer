@@ -135,6 +135,19 @@ def trace_transfers(rows):
     return [(*transfer, count) for transfer, count in sorted(counts.items())]
 
 
+def observed_grid(rows):
+    grids = defaultdict(set)
+    for row in rows:
+        if row["equivalent"].lower() != "true":
+            raise ValueError("Block tuning row failed result equivalence")
+        key = int(row["records"]), int(row["block"]), int(row["requested_grid"])
+        grid = int(row["actual_grid"])
+        if grid < 1:
+            raise ValueError("Invalid actual CUDA grid")
+        grids[key].add(grid)
+    return [(*key, ", ".join(map(str, sorted(values)))) for key, values in sorted(grids.items())]
+
+
 def generate(evidence, profiling=None):
     stream_trials = read_rows(evidence / "stream-comparison/trials.csv")
     streams = paired_stream_medians(stream_trials)
@@ -143,6 +156,7 @@ def generate(evidence, profiling=None):
                                       ("Two streams", "two-streams_cuda_gpu_trace.csv"))]
     trace_rows = [(label, trace_overlap(rows)) for label, rows in traces]
     blocks = []
+    grids = observed_grid(read_rows(evidence / "block-tuning/raw.csv"))
     for row in read_rows(evidence / "block-tuning/median.csv"):
         blocks.append((
             int(row["records"]), int(row["block"]), int(row["requested_grid"]) or "Automatic",
@@ -222,6 +236,7 @@ Native process time includes host-side work.</p>
 <p>End-to-end medians for automatic grid selection. This timing scope differs
 from individual CUDA event measurements.</p>
 {block_table}
+{table(("Records", "Block", "Grid request (0 = automatic)", "Observed grid"), grids)}
 <h2>Matched security results</h2>
 <p>The native correctness archive contains {correctness_runs} checked runs
 across {configurations} input-size, block and grid combinations.</p>
