@@ -4,6 +4,7 @@ import com.dsla.desktop.backend.LiveDesktopSession;
 import com.dsla.streaming.MonitorConfiguration;
 
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -25,6 +26,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JButton start = Theme.button("Start monitoring", true);
     private final JButton stop = Theme.button("Stop", false);
     private final JButton browse = Theme.button("Browse", false);
+    private final JCheckBox pauseDisplay = new JCheckBox("Pause display");
     private final LiveEventTable events = new LiveEventTable();
     private final LiveAlertTable alerts = new LiveAlertTable();
     private final Timer refresh = new Timer(250, event -> render());
@@ -40,7 +42,10 @@ final class LiveMonitorPanel extends JPanel {
         var tabs = new JTabbedPane();
         tabs.addTab("Authentication events", Theme.scroll(events));
         tabs.addTab("Security alerts", Theme.scroll(alerts));
-        add(Theme.flow(source, browse, start, stop), BorderLayout.NORTH);
+        var controls = Theme.panel(new java.awt.GridLayout(2, 1));
+        controls.add(Theme.flow(source, browse));
+        controls.add(Theme.flow(start, stop, pauseDisplay));
+        add(controls, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
         var footer = Theme.panel(new BorderLayout(0, 6));
         footer.add(totals, BorderLayout.NORTH);
@@ -50,6 +55,9 @@ final class LiveMonitorPanel extends JPanel {
         start.addActionListener(event -> start());
         stop.addActionListener(event -> requestStop());
         stop.setEnabled(false);
+        pauseDisplay.setEnabled(false);
+        pauseDisplay.setToolTipText("Pause screen updates while ingestion and detection continue.");
+        pauseDisplay.addActionListener(event -> render());
     }
 
     private void chooseFile() {
@@ -78,6 +86,7 @@ final class LiveMonitorPanel extends JPanel {
         stopping = false;
         start.setEnabled(false);
         stop.setEnabled(true);
+        pauseDisplay.setEnabled(true);
         source.setEnabled(false);
         browse.setEnabled(false);
         status.setText("Starting file monitor.");
@@ -98,12 +107,14 @@ final class LiveMonitorPanel extends JPanel {
     private void finished(LiveDesktopSession finished, Throwable failure) {
         if (session != finished) return;
         refresh.stop();
+        pauseDisplay.setSelected(false);
         render();
         session = null;
         start.setEnabled(true);
         stop.setEnabled(false);
         source.setEnabled(true);
         browse.setEnabled(true);
+        pauseDisplay.setEnabled(false);
         status.setText(failure == null ? "Monitoring stopped." : "Monitoring stopped after a file or processing error.");
     }
 
@@ -113,6 +124,10 @@ final class LiveMonitorPanel extends JPanel {
         if (!stopping) {
             status.setText(view.sourcePresent() ? "Following the selected file." : "Waiting for the selected file.");
             status.setForeground(view.sourcePresent() ? Theme.GREEN : Theme.GOLD);
+        }
+        if (pauseDisplay.isSelected()) {
+            status.setText("Display paused. File monitoring continues.");
+            return;
         }
         var stats = view.statistics();
         totals.setText("Accepted logins " + (stats.successful() + stats.failed()) + " · Successful "
