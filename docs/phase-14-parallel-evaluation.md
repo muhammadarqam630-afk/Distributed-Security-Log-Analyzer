@@ -44,3 +44,18 @@ At requested parallelism 8, all static partitions held 2,500 records.
 The eight consumers handled between 1,476 and 4,862 each. Six Fork/Join
 workers handled leaves, processing between 625 and 8,750 each. Dynamic
 assignments depend on scheduling and can vary between runs.
+
+## Optimized advanced detector
+
+The [paired trial CSV](../results/phase-14/optimized-detector-sweep.csv)
+compares Arqam's sequential and parallel advanced detectors on the same
+20,000 records. Every trial passed structural comparison and every
+measured trial produced the same security fingerprint across thread
+ceilings. The optimized detector used 1, 2, 4, and 8 workers at the
+respective ceilings. These timings cover analysis after parsing.
+
+```powershell
+foreach ($threads in 1,2,4,8) {
+    java -cp java/target/classes com.dsla.benchmark.ParallelDetectionBenchmark java/target/phase14-auth.csv 5 $threads 1024 3 7
+}
+```
