@@ -14,6 +14,7 @@ import java.net.InetAddress;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
+import javax.net.ssl.SSLHandshakeException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -35,6 +36,9 @@ class TlsWorkerTest {
             var client = WorkerClient.secure(3000, 3000, 8000, clientTls);
             var endpoint = new WorkerEndpoint("worker", "127.0.0.1", server.port());
             client.probe(endpoint);
+            var other = new WorkerEndpoint("other-worker", "127.0.0.1", server.port());
+            var rejected = assertThrows(SSLHandshakeException.class, () -> client.probe(other));
+            assertTrue(rejected.getMessage().contains("worker ID"));
             var task = new DistributedTask(UUID.randomUUID(), 0, ProcessingMode.SEQUENTIAL,
                     1, 1, 5, List.of(NetworkLogRecord.of("2026-12-10 00:00:00",
                     "192.0.2.1", "alice", "FAILED")));

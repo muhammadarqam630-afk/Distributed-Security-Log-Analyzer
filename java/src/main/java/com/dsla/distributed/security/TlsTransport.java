@@ -37,19 +37,25 @@ public final class TlsTransport {
         return socket;
     }
 
-    public static void authenticateWorker(SSLSocket socket, InetSocketAddress endpoint) throws IOException {
+    public static void authenticateWorker(SSLSocket socket, InetSocketAddress endpoint, String workerId)
+            throws IOException {
         X509Certificate certificate = authenticate(socket, SERVER_AUTH);
         String ip = endpoint.getAddress().getHostAddress();
         try {
             var names = certificate.getSubjectAlternativeNames();
-            if (names != null && names.stream().anyMatch(name -> name.size() == 2
-                    && Integer.valueOf(7).equals(name.get(0)) && ip.equals(name.get(1)))) {
-                return;
+            if (names == null || names.stream().noneMatch(name -> matches(name, 7, ip))) {
+                throw rejected("Worker certificate does not match the configured IP address", null);
+            }
+            if (names.stream().noneMatch(name -> matches(name, 6, "urn:dsla:worker:" + workerId))) {
+                throw rejected("Worker certificate does not match the configured worker ID", null);
             }
         } catch (CertificateException invalid) {
             throw rejected("Invalid worker certificate", invalid);
         }
-        throw rejected("Worker certificate does not match the configured IP address", null);
+    }
+
+    private static boolean matches(java.util.List<?> name, int type, String value) {
+        return name.size() == 2 && Integer.valueOf(type).equals(name.get(0)) && value.equals(name.get(1));
     }
 
     public static void authenticateCoordinator(SSLSocket socket) throws IOException {

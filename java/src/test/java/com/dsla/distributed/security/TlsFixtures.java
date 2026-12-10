@@ -27,7 +27,7 @@ final class TlsFixtures {
         Path log = directory.resolve(name + ".keytool.txt");
         var process = new ProcessBuilder(keytool.toString(), "-genkeypair", "-alias", name,
                 "-keyalg", "EC", "-groupname", "secp256r1", "-dname", "CN=" + name,
-                "-validity", "7", "-ext", "SAN=ip:" + ip, "-ext", "EKU=" + usage,
+                "-validity", "7", "-ext", "SAN=ip:" + ip + ",uri:urn:dsla:worker:" + name, "-ext", "EKU=" + usage,
                 "-storetype", "PKCS12", "-keystore", store.toString(),
                 "-storepass", PASSWORD, "-noprompt").redirectErrorStream(true).redirectOutput(log.toFile()).start();
         if (!process.waitFor(20, TimeUnit.SECONDS)) {

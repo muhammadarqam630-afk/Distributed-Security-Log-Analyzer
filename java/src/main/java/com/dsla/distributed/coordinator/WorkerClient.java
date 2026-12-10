@@ -140,7 +140,7 @@ public TaskResponse exchange(
 
         Objects.requireNonNull(task);
         validateWorkerId(expectedWorkerId);
-        return exchangeFrame(endpoint, out -> MessageCodec.writeTask(out, task), in -> {
+        return exchangeFrame(endpoint, expectedWorkerId, out -> MessageCodec.writeTask(out, task), in -> {
             TaskResponse response = MessageCodec.readResponse(in);
             if (!response.matchesTask(task)) {
                 throw new ProtocolException("Worker response does not match assigned task");
@@ -154,7 +154,7 @@ public TaskResponse exchange(
     public void probe(WorkerEndpoint worker) throws IOException, InterruptedException {
         Objects.requireNonNull(worker, "Worker endpoint");
         UUID nonce = UUID.randomUUID();
-        exchangeFrame(worker.socketAddress(), out -> MessageCodec.writeHeartbeatRequest(out, nonce), in -> {
+        exchangeFrame(worker.socketAddress(), worker.workerId(), out -> MessageCodec.writeHeartbeatRequest(out, nonce), in -> {
             var response = MessageCodec.readHeartbeatResponse(in);
             if (!nonce.equals(response.nonce())) {
                 throw new ProtocolException("Heartbeat response does not match the probe");
@@ -174,7 +174,7 @@ public TaskResponse exchange(
         T read(InputStream input) throws IOException;
     }
 
-    private <T> T exchangeFrame(InetSocketAddress endpoint, WriteFrame writer, ReadFrame<T> reader)
+    private <T> T exchangeFrame(InetSocketAddress endpoint, String workerId, WriteFrame writer, ReadFrame<T> reader)
             throws IOException, InterruptedException {
         Objects.requireNonNull(endpoint);
 
@@ -288,7 +288,7 @@ public TaskResponse exchange(
 
                 socket.setTcpNoDelay(true);
                 if (socket instanceof SSLSocket secure) {
-                    TlsTransport.authenticateWorker(secure, endpoint);
+                    TlsTransport.authenticateWorker(secure, endpoint, workerId);
                 }
 
                 verifyOperation(
