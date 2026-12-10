@@ -6,6 +6,8 @@ import com.dsla.streaming.MonitorConfiguration;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -37,6 +39,8 @@ final class LiveMonitorPanel extends JPanel {
     private final JButton browse = Theme.button("Browse", false);
     private final JCheckBox pauseDisplay = new JCheckBox("Pause display");
     private final JComboBox<String> startPosition = new JComboBox<>(new String[]{"Read existing rows", "Follow new rows"});
+    private final JSpinner threshold = new JSpinner(new SpinnerNumberModel(5, 1, 1000, 1));
+    private final JCheckBox expectedHours = new JCheckBox("Expected login hours 09:00–17:00");
     private final LiveEventTable events = new LiveEventTable();
     private final LiveAlertTable alerts = new LiveAlertTable();
     private final JTextField eventSearch = Theme.text("");
@@ -78,7 +82,9 @@ final class LiveMonitorPanel extends JPanel {
         tabs.addTab("Threat activity", threats);
         var controls = Theme.panel(new java.awt.GridLayout(2, 1));
         controls.add(Theme.flow(source, browse, startPosition));
-        controls.add(Theme.flow(start, stop, pauseDisplay));
+        JLabel thresholdLabel = Theme.label("Failure threshold", 13, false, Theme.MUTED);
+        thresholdLabel.setLabelFor(threshold);
+        controls.add(Theme.flow(start, stop, pauseDisplay, thresholdLabel, threshold, expectedHours));
         add(controls, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
         var footer = Theme.panel(new BorderLayout(0, 6));
@@ -141,11 +147,12 @@ final class LiveMonitorPanel extends JPanel {
         if (session != null) return;
         Path path;
         try {
+            threshold.commitEdit();
             if (source.getText().isBlank()) throw new IllegalArgumentException();
             path = root.resolve(source.getText().strip()).normalize();
             if (!Files.isRegularFile(path)) throw new IllegalArgumentException();
-        } catch (IllegalArgumentException invalid) {
-            status.setText("Choose an existing authentication CSV file.");
+        } catch (IllegalArgumentException | java.text.ParseException invalid) {
+            status.setText("Choose an existing authentication CSV and valid failure threshold.");
             return;
         }
         events.update(List.of());
@@ -160,9 +167,11 @@ final class LiveMonitorPanel extends JPanel {
         var defaults = MonitorConfiguration.defaults(path);
         var position = startPosition.getSelectedIndex() == 0
                 ? MonitorConfiguration.StartPosition.BEGINNING : MonitorConfiguration.StartPosition.END;
-        var opened = new LiveDesktopSession(new MonitorConfiguration(path, defaults.threshold(), defaults.window(),
+        var hours = expectedHours.isSelected() ? new com.dsla.detection.LoginHours(
+                java.time.LocalTime.of(9, 0), java.time.LocalTime.of(17, 0)) : null;
+        var opened = new LiveDesktopSession(new MonitorConfiguration(path, (Integer) threshold.getValue(), defaults.window(),
                 defaults.retainedEvents(), defaults.queueCapacity(), defaults.pollInterval(),
-                defaults.correlationWindows(), position));
+                defaults.correlationWindows(), position, hours));
         session = opened;
         stopping = false;
         start.setEnabled(false);
@@ -171,6 +180,8 @@ final class LiveMonitorPanel extends JPanel {
         source.setEnabled(false);
         browse.setEnabled(false);
         startPosition.setEnabled(false);
+        threshold.setEnabled(false);
+        expectedHours.setEnabled(false);
         status.setText("Starting file monitor.");
         refresh.start();
         opened.completion().whenComplete((ignored, failure) ->
@@ -197,6 +208,8 @@ final class LiveMonitorPanel extends JPanel {
         source.setEnabled(true);
         browse.setEnabled(true);
         startPosition.setEnabled(true);
+        threshold.setEnabled(true);
+        expectedHours.setEnabled(true);
         pauseDisplay.setEnabled(false);
         status.setText(failure == null ? "Monitoring stopped." : "Monitoring stopped after a file or processing error.");
     }
