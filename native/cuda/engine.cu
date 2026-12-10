@@ -10,7 +10,31 @@ static void check(cudaError_t e,const char* op){if(e!=cudaSuccess) throw std::ru
 #define CUDA(x) check((x),#x)
 template<class T> struct Device {T* p=nullptr; explicit Device(size_t n){if(n) CUDA(cudaMalloc(reinterpret_cast<void**>(&p),n*sizeof(T)));} ~Device(){if(p) cudaFree(p);} Device(const Device&)=delete; Device& operator=(const Device&)=delete;};
 struct Event {cudaEvent_t e{}; Event(){CUDA(cudaEventCreate(&e));} ~Event(){cudaEventDestroy(e);} Event(const Event&)=delete; Event& operator=(const Event&)=delete;};
-template<class F> float timed(F f){Event a,b; CUDA(cudaEventRecord(a.e)); f(); CUDA(cudaEventRecord(b.e)); CUDA(cudaEventSynchronize(b.e)); float ms=0; CUDA(cudaEventElapsedTime(&ms,a.e,b.e)); return ms;}
+struct Stream {
+    cudaStream_t handle{};
+    Stream() { CUDA(cudaStreamCreateWithFlags(&handle, cudaStreamNonBlocking)); }
+    ~Stream() { cudaStreamDestroy(handle); }
+    Stream(const Stream&) = delete;
+    Stream& operator=(const Stream&) = delete;
+};
+
+struct StageTiming {
+    Event begin, end;
+
+    template<class Operation>
+    void record(cudaStream_t stream, Operation operation) {
+        CUDA(cudaEventRecord(begin.e, stream));
+        operation();
+        CUDA(cudaEventRecord(end.e, stream));
+    }
+
+    float milliseconds() const {
+        float duration = 0;
+        CUDA(cudaEventElapsedTime(&duration, begin.e, end.e));
+        return duration;
+    }
+};
+
 __global__ void analyze(const Record* rows,int n,unsigned* counts,unsigned* ips,unsigned* users){
  extern __shared__ unsigned shared[];
  unsigned s=0,f=0,v=0; unsigned t=threadIdx.x; int stride=blockDim.x*gridDim.x;
@@ -28,11 +52,37 @@ int main(int argc,char** argv){try{
  if(block>prop.maxThreadsPerBlock||3ull*block*sizeof(unsigned)>prop.sharedMemPerBlock) throw std::runtime_error("block exceeds device limit");
  if(!grid) grid=std::min(65535,std::max(1,(n+block-1)/block)); if(grid>prop.maxGridSize[0]) throw std::runtime_error("grid exceeds device limit");
  std::vector<unsigned> ips(in.ips),users(in.users); unsigned counts[3]={}; float h2d=0,kernel=0,d2h=0,init=0;
- if(n){Device<Record> records(n); Device<unsigned> dc(3),di(in.ips),du(in.users);
- init=timed([&]{CUDA(cudaMemset(dc.p,0,3*sizeof(unsigned)));if(in.ips) CUDA(cudaMemset(di.p,0,in.ips*sizeof(unsigned)));if(in.users) CUDA(cudaMemset(du.p,0,in.users*sizeof(unsigned)));});
- h2d=timed([&]{CUDA(cudaMemcpy(records.p,in.rows.data(),n*sizeof(Record),cudaMemcpyHostToDevice));});
- kernel=timed([&]{analyze<<<grid,block,3*block*sizeof(unsigned)>>>(records.p,n,dc.p,di.p,du.p);CUDA(cudaGetLastError());});
- d2h=timed([&]{CUDA(cudaMemcpy(counts,dc.p,sizeof(counts),cudaMemcpyDeviceToHost));if(in.ips) CUDA(cudaMemcpy(ips.data(),di.p,in.ips*sizeof(unsigned),cudaMemcpyDeviceToHost));if(in.users) CUDA(cudaMemcpy(users.data(),du.p,in.users*sizeof(unsigned),cudaMemcpyDeviceToHost));});
+ if (n) {
+     Device<Record> records(n);
+     Device<unsigned> dc(3), di(in.ips), du(in.users);
+     Stream stream;
+     StageTiming initialization, upload, analysis, download;
+     initialization.record(stream.handle, [&] {
+         CUDA(cudaMemsetAsync(dc.p, 0, sizeof(counts), stream.handle));
+         if (in.ips) CUDA(cudaMemsetAsync(di.p, 0, in.ips * sizeof(unsigned), stream.handle));
+         if (in.users) CUDA(cudaMemsetAsync(du.p, 0, in.users * sizeof(unsigned), stream.handle));
+     });
+     upload.record(stream.handle, [&] {
+         CUDA(cudaMemcpyAsync(records.p, in.rows.data(), n * sizeof(Record),
+                              cudaMemcpyHostToDevice, stream.handle));
+     });
+     analysis.record(stream.handle, [&] {
+         analyze<<<grid, block, 3 * block * sizeof(unsigned), stream.handle>>>(
+             records.p, n, dc.p, di.p, du.p);
+         CUDA(cudaGetLastError());
+     });
+     download.record(stream.handle, [&] {
+         CUDA(cudaMemcpyAsync(counts, dc.p, sizeof(counts), cudaMemcpyDeviceToHost, stream.handle));
+         if (in.ips) CUDA(cudaMemcpyAsync(ips.data(), di.p, in.ips * sizeof(unsigned),
+                                        cudaMemcpyDeviceToHost, stream.handle));
+         if (in.users) CUDA(cudaMemcpyAsync(users.data(), du.p, in.users * sizeof(unsigned),
+                                          cudaMemcpyDeviceToHost, stream.handle));
+     });
+     CUDA(cudaStreamSynchronize(stream.handle));
+     init = initialization.milliseconds();
+     h2d = upload.milliseconds();
+     kernel = analysis.milliseconds();
+     d2h = download.milliseconds();
  }
  double elapsed=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
  std::cout<<std::fixed<<std::setprecision(6)<<"DSLA_CUDA_RESULT_V1\n"<<n<<' '<<counts[0]<<' '<<counts[1]<<' '<<counts[2]<<' '<<grid<<' '<<block<<'\n'<<h2d<<' '<<kernel<<' '<<d2h<<' '<<init<<' '<<elapsed<<'\n';
