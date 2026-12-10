@@ -87,6 +87,9 @@ filter.addEventListener("change", () => {{
 {engine_chart(read(root / "profile-rtx4050/jvm-summary.csv"), "JVM process CPU utilization", "cpu_median_percent", "%")}
 <p>Sampled JVM heap can miss short peaks and excludes native device memory.</p>
 {engine_chart(read(root / "profile-rtx4050/jvm-summary.csv"), "Maximum sampled JVM heap", "max_sampled_heap_bytes", "bytes")}
+<h2>Garbage collection time</h2>
+<p>Median collection time for each reported JVM collector and workload.</p>
+{bars(read(root / "profile-rtx4050/gc-summary.csv"), "median_collection_ms", lambda row: row["engine"] + " / " + row["records"] + " / " + row["collector"], "ms")}
 </html>
 """
 
