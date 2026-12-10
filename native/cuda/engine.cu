@@ -139,7 +139,8 @@ int main(int argc,char** argv){try{
  auto in=dsla::read_input(argv[1]); int n=static_cast<int>(in.rows.size());
  CUDA(cudaSetDevice(0)); cudaDeviceProp prop{}; CUDA(cudaGetDeviceProperties(&prop,0));
  if(block>prop.maxThreadsPerBlock) throw std::runtime_error("block exceeds device limit");
- if (!grid) grid = automaticGrid(n, block, prop);
+ const bool automatic = grid == 0;
+ if (automatic) grid = automaticGrid(n, block, prop);
  if (grid > prop.maxGridSize[0]) throw std::runtime_error("grid exceeds device limit");
  std::vector<unsigned> ips(in.ips),users(in.users); unsigned counts[3]={}; float h2d=0,kernel=0,d2h=0,init=0;
  if (n) {
@@ -166,7 +167,7 @@ int main(int argc,char** argv){try{
      for (int chunk = 0; chunk < chunks; ++chunk) {
          const int offset = chunk * capacity;
          const int count = std::min(capacity, n - offset);
-         const int chunkGrid = chunks == 1 ? grid : std::min(grid, (count + block - 1) / block);
+         const int chunkGrid = automatic ? std::min(grid, (count + block - 1) / block) : grid;
          const bool secondLane = chunk % lanes != 0;
          const cudaStream_t lane = secondLane ? nextStream->handle : stream.handle;
          Record* const buffer = secondLane ? nextRecords.p : records.p;
