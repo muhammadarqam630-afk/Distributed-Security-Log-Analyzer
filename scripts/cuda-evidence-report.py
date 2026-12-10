@@ -165,8 +165,11 @@ def generate(evidence, profiling=None):
                                       ("Two streams", "two-streams_cuda_gpu_trace.csv"))]
     trace_rows = [(label, trace_overlap(rows)) for label, rows in traces]
     blocks = []
+    block_throughput = []
     grids = observed_grid(read_rows(evidence / "block-tuning/raw.csv"))
     for row in read_rows(evidence / "block-tuning/median.csv"):
+        block_throughput.append((f"{int(row['block'])} threads per block",
+                                 measurement(row, "gpu_records_per_second")))
         blocks.append((
             int(row["records"]), int(row["block"]), int(row["requested_grid"]) or "Automatic",
             *(f"{measurement(row, field):,.3f}" for field in
@@ -248,6 +251,8 @@ Native process time includes host-side work.</p>
 <p>End-to-end medians for automatic grid selection. This timing scope differs
 from individual CUDA event measurements.</p>
 {block_table}
+<h3>GPU throughput by block size</h3>
+{chart(block_throughput, "records/s")}
 {table(("Records", "Block", "Grid request (0 = automatic)", "Observed grid"), grids)}
 <h2>Matched security results</h2>
 <p>The native correctness archive contains {correctness_runs} checked runs
