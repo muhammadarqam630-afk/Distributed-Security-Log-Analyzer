@@ -27,6 +27,10 @@ public final class DesktopUiCheck {
                 checkWorkers(screenshots);
                 return;
             }
+            if (args.length > 1 && "--live".equals(args[1])) {
+                checkLive(root, screenshots);
+                return;
+            }
             capture(screenshots,"01-initial-dashboard.png");
             SwingUtilities.invokeAndWait(()->frame.smokeClickAnalysis(Engine.MULTITHREADED));await();
             SwingUtilities.invokeAndWait(()->{var r=frame.latestResult();if(r==null||r.engine()!=Engine.MULTITHREADED||r.snapshot().total()!=112||r.snapshot().alertCount()!=9||!frame.visibleReport().contains("Total Logs: 112"))throw new AssertionError("Dashboard did not receive verified sample result");});
@@ -39,6 +43,42 @@ public final class DesktopUiCheck {
             SwingUtilities.invokeAndWait(()->frame.navigate("Runtime settings"));capture(screenshots,"06-runtime-settings.png");
             if(error.get()!=null)throw new AssertionError(error.get());System.out.println("DSLA_DESKTOP_UI_PASS sample=112 alerts=9 benchmark_samples=4 screens=6");
         }finally{if(frame!=null)SwingUtilities.invokeAndWait(()->frame.dispose());}
+    }
+    private static void checkLive(Path root, Path screenshots) throws Exception {
+        Path fixture = Files.createTempFile(root.resolve("java/target"), "phase18-live-", ".csv");
+        Files.writeString(fixture, "timestamp,ip,username,status\n2026-12-10 09:00:00,192.0.2.1,alice,FAILED\n");
+        SwingUtilities.invokeAndWait(() -> {
+            frame.navigate("Live monitoring");
+            frame.liveMonitor().smokeStart(fixture);
+        });
+        awaitLiveRows(1);
+        Files.writeString(fixture, """
+                2026-12-10 09:00:01,192.0.2.1,alice,FAILED
+                2026-12-10 09:00:02,192.0.2.1,alice,SUCCESS
+                """, StandardOpenOption.APPEND);
+        awaitLiveRows(3);
+        capture(screenshots, "01-live-authentication.png");
+        int[] alerts = {0};
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        while (alerts[0] == 0 && System.nanoTime() < deadline) {
+            SwingUtilities.invokeAndWait(() -> alerts[0] = frame.liveMonitor().smokeShowAlerts());
+            if (alerts[0] == 0) Thread.sleep(50);
+        }
+        if (alerts[0] == 0) throw new AssertionError("No live alerts displayed");
+        capture(screenshots, "02-live-alerts.png");
+        SwingUtilities.invokeAndWait(() -> frame.liveMonitor().requestStop());
+        System.out.printf("DSLA_PHASE18_DESKTOP_PASS authentication_rows=3 streamed_alerts=%d%n", alerts[0]);
+    }
+
+    private static void awaitLiveRows(int expected) throws Exception {
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        int[] rows = {0};
+        do {
+            SwingUtilities.invokeAndWait(() -> rows[0] = frame.liveMonitor().visibleEventCount());
+            if (rows[0] == expected) return;
+            Thread.sleep(50);
+        } while (System.nanoTime() < deadline);
+        throw new AssertionError("Expected live rows " + expected + ", found " + rows[0]);
     }
     private static void checkWorkers(Path screenshots) throws Exception {
         SwingUtilities.invokeAndWait(() -> frame.smokeClickAnalysis(Engine.DISTRIBUTED));

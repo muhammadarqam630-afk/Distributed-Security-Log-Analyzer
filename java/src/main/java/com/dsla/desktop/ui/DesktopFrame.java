@@ -83,6 +83,7 @@ public final class DesktopFrame extends JFrame {
         try(var zip=new java.util.zip.ZipOutputStream(Files.newOutputStream(dest,StandardOpenOption.CREATE_NEW));var files=Files.walk(dir)){for(Path p:files.filter(q->Files.isRegularFile(q,LinkOption.NOFOLLOW_LINKS)).sorted().toList()){zip.putNextEntry(new java.util.zip.ZipEntry(dir.relativize(p).toString().replace(File.separatorChar,'/')));Files.copy(p,zip);zip.closeEntry();}status.setText("Exported run evidence: "+dest.getFileName());}catch(IOException e){fail(e);}}
     private void importCsv(){if(busy)return;JFileChooser picker=new JFileChooser(root.resolve("results").toFile());picker.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("CSV evidence","csv"));if(picker.showOpenDialog(this)!=JFileChooser.APPROVE_OPTION)return;Path path=picker.getSelectedFile().toPath();try{benchmark.imported(CsvTable.read(path),path);status.setText("Loaded archived evidence · original data unchanged");}catch(IOException e){fail(e);}}
     boolean isBusy(){return busy;}RunController.Result latestResult(){return latest;}DesktopBenchmark.Result benchmarkResult(){return lastBenchmark;}
+    LiveMonitorPanel liveMonitor() { return liveMonitor; }
     void smokeClickAnalysis(Engine engine){form.engine.setSelectedItem(engine);navigate("Log analysis");form.run.doClick();}
     void smokeClickAnalysis(Engine engine, Path dataset, int threshold) {
         form.dataset.setText(dataset.toString());

@@ -50,6 +50,7 @@ final class LiveMonitorPanel extends JPanel {
             new String[]{"All severities", "CRITICAL", "HIGH", "MEDIUM", "LOW"});
     private final ChartPanel windowChart = new ChartPanel();
     private final ChartPanel threatChart = new ChartPanel();
+    private final JTabbedPane tabs = new JTabbedPane();
     private final Timer refresh = new Timer(250, event -> render());
     private LiveDesktopSession session;
     private boolean stopping;
@@ -61,7 +62,6 @@ final class LiveMonitorPanel extends JPanel {
         setOpaque(false);
         source.setColumns(28);
         source.getAccessibleContext().setAccessibleName("Authentication CSV file");
-        var tabs = new JTabbedPane();
         eventSearch.setColumns(18);
         eventSearch.getAccessibleContext().setAccessibleName("Search recent authentication events");
         tabs.addTab("Authentication events", searchable(events, eventSearch, this::filterEvents, eventStatus));
@@ -141,6 +141,21 @@ final class LiveMonitorPanel extends JPanel {
         if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             source.setText(chooser.getSelectedFile().getAbsolutePath());
         }
+    }
+
+    void smokeStart(Path file) {
+        source.setText(file.toString());
+        threshold.setValue(2);
+        start.doClick();
+    }
+
+    int smokeShowAlerts() {
+        tabs.setSelectedIndex(1);
+        return alerts.getRowCount();
+    }
+
+    int visibleEventCount() {
+        return events.getRowCount();
     }
 
     private void start() {
