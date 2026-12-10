@@ -18,14 +18,20 @@ final class LogFileFollower implements AutoCloseable {
     private final ByteBuffer buffer;
     private FileChannel channel;
     private Object identity;
+    private boolean skipInitialContents;
 
     LogFileFollower(Path path, int readBytes, int maxLineBytes) {
+        this(path, readBytes, maxLineBytes, MonitorConfiguration.StartPosition.BEGINNING);
+    }
+
+    LogFileFollower(Path path, int readBytes, int maxLineBytes, MonitorConfiguration.StartPosition start) {
         this.path = Objects.requireNonNull(path);
         if (readBytes < 1) {
             throw new IllegalArgumentException("Read buffer size must be positive");
         }
         buffer = ByteBuffer.allocate(readBytes);
         framer = new Utf8LogFramer(maxLineBytes);
+        skipInitialContents = start == MonitorConfiguration.StartPosition.END;
     }
 
     int poll(Consumer<String> onLine, Runnable onRejectedLine) throws IOException {
@@ -33,6 +39,7 @@ final class LogFileFollower implements AutoCloseable {
         try {
             current = Files.readAttributes(path, BasicFileAttributes.class);
         } catch (NoSuchFileException missing) {
+            skipInitialContents = false;
             return read(onLine, onRejectedLine);
         }
         if (!current.isRegularFile()) {
@@ -53,6 +60,17 @@ final class LogFileFollower implements AutoCloseable {
                 return 0;
             }
             identity = currentIdentity;
+            if (skipInitialContents) {
+                long end = channel.size();
+                if (end > 0) {
+                    ByteBuffer suffix = ByteBuffer.allocate(1);
+                    if (channel.read(suffix, end - 1) == 1 && suffix.get(0) != '\n') {
+                        framer.discardUntilLineEnd();
+                    }
+                }
+                channel.position(end);
+                skipInitialContents = false;
+            }
         }
         if (channel.size() < channel.position()) {
             channel.position(0);

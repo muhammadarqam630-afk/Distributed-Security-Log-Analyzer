@@ -48,6 +48,19 @@ class LogFileFollowerTest {
         }
     }
 
+    @Test
+    void startsAtEndWithoutParsingAnExistingPartialRecord() throws Exception {
+        Path path = directory.resolve("auth.log");
+        Files.writeString(path, "old\npartial");
+        var lines = new ArrayList<String>();
+        try (var follower = new LogFileFollower(path, 8, 64, MonitorConfiguration.StartPosition.END)) {
+            drain(follower, lines);
+            Files.writeString(path, "-old\nnew\n", StandardOpenOption.APPEND);
+            drain(follower, lines);
+            assertEquals(List.of("new"), lines);
+        }
+    }
+
     private static void drain(LogFileFollower follower, List<String> lines) throws Exception {
         while (follower.poll(lines::add, () -> fail("rejected line")) > 0) {
             // Keep polling until the follower reaches the current end of the file.

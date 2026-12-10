@@ -11,6 +11,7 @@ final class Utf8LogFramer {
     private final byte[] pending;
     private int length;
     private boolean oversized;
+    private boolean discardPrefix;
 
     Utf8LogFramer(int maxLineBytes) {
         if (maxLineBytes < 1) {
@@ -25,7 +26,9 @@ final class Utf8LogFramer {
         Objects.requireNonNull(onRejectedLine);
         while (input.hasRemaining()) {
             byte next = input.get();
-            if (next == '\n') {
+            if (discardPrefix) {
+                discardPrefix = next != '\n';
+            } else if (next == '\n') {
                 emit(onLine, onRejectedLine);
             } else if (!oversized) {
                 if (length == pending.length) {
@@ -40,6 +43,12 @@ final class Utf8LogFramer {
     void reset() {
         length = 0;
         oversized = false;
+        discardPrefix = false;
+    }
+
+    void discardUntilLineEnd() {
+        reset();
+        discardPrefix = true;
     }
 
     private void emit(Consumer<String> onLine, Runnable onRejectedLine) {

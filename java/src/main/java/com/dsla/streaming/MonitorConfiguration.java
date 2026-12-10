@@ -8,7 +8,15 @@ import java.util.Objects;
 
 public record MonitorConfiguration(Path path, int threshold, Duration window,
                                    int retainedEvents, int queueCapacity, Duration pollInterval,
-                                   DetectionWindows correlationWindows) {
+                                   DetectionWindows correlationWindows, StartPosition startPosition) {
+    public enum StartPosition { BEGINNING, END }
+
+    public MonitorConfiguration(Path path, int threshold, Duration window,
+                                int retainedEvents, int queueCapacity, Duration pollInterval,
+                                DetectionWindows correlationWindows) {
+        this(path, threshold, window, retainedEvents, queueCapacity, pollInterval,
+                correlationWindows, StartPosition.BEGINNING);
+    }
     public MonitorConfiguration(Path path, int threshold, Duration window,
                                 int retainedEvents, int queueCapacity, Duration pollInterval) {
         this(path, threshold, window, retainedEvents, queueCapacity, pollInterval,
@@ -20,6 +28,7 @@ public record MonitorConfiguration(Path path, int threshold, Duration window,
         Objects.requireNonNull(window, "Window");
         Objects.requireNonNull(pollInterval, "Poll interval");
         Objects.requireNonNull(correlationWindows, "Correlation windows");
+        Objects.requireNonNull(startPosition, "Start position");
         if (threshold < 1 || retainedEvents < threshold || retainedEvents > 1_000_000
                 || queueCapacity < 1 || queueCapacity > 65_536
                 || window.isNegative() || window.isZero()

@@ -69,7 +69,8 @@ public final class LogMonitor implements AutoCloseable {
 
     private void readFile() {
         var decoder = new StreamingCsvDecoder();
-        try (var follower = new LogFileFollower(config.path(), READ_BYTES, MAX_LINE_BYTES)) {
+        try (var follower = new LogFileFollower(config.path(), READ_BYTES, MAX_LINE_BYTES,
+                config.startPosition())) {
             while (stopping.getCount() != 0) {
                 int bytes = follower.poll(line -> {
                     var record = decoder.decode(line);
