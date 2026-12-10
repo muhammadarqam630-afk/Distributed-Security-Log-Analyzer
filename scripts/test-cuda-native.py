@@ -1,12 +1,15 @@
 """Independent host oracle; requires actual compiled CUDA executable."""
 import argparse, csv, random, subprocess, tempfile, pathlib, math
 
-def run(exe, path, block, grid):
-    return subprocess.run([str(exe),str(path),str(block),str(grid)],capture_output=True,text=True,timeout=120)
+def run(exe, path, block, grid, streams=None):
+    command = [str(exe), str(path), str(block), str(grid)]
+    if streams is not None:
+        command.append(str(streams))
+    return subprocess.run(command,capture_output=True,text=True,timeout=120)
 
-def check(exe,path,rows,ni,nu,block,grid):
+def check(exe,path,rows,ni,nu,block,grid,streams=None):
     path.write_text('DSLA_CUDA_V1 %d %d %d\n'%(len(rows),ni,nu)+''.join('%d %d %d %d\n'%r for r in rows),encoding='ascii')
-    p=run(exe,path,block,grid)
+    p=run(exe,path,block,grid,streams)
     if p.returncode: raise RuntimeError(p.stderr)
     lines=p.stdout.splitlines(); assert len(lines)==6 and lines[0]=='DSLA_CUDA_RESULT_V1' and lines[5]=='END'
     counts=[0,0,0]; ips=[0]*ni; users=[0]*nu
@@ -37,6 +40,8 @@ def main():
                 rows = [(1, 2, k % 7, k % 5) for k in range(n)]
                 results.append(check(exe, p, rows, 7, 5, 256, 0))
                 print(f'PASS pipeline boundary records={n}', flush=True)
+            results.append(check(exe, p, rows, 7, 5, 256, 0, streams=1))
+            print(f'PASS single-stream reference records={len(rows)}', flush=True)
         for invalid in ('BAD 0 0 0\n','DSLA_CUDA_V1 1 1 1\n1 2 2 0\n','DSLA_CUDA_V1 1 0 0\n','DSLA_CUDA_V1 0 0 0\nextra','DSLA_CUDA_V1 2000001 0 0\n'):
             p.write_text(invalid,encoding='ascii'); assert run(exe,p,256,0).returncode!=0
         p.write_text('DSLA_CUDA_V1 0 0 0\n',encoding='ascii'); assert run(exe,p,33,0).returncode!=0

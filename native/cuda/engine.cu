@@ -130,8 +130,11 @@ static int automaticGrid(int records, int block, const cudaDeviceProp& propertie
 
 int main(int argc,char** argv){try{
  auto start=std::chrono::steady_clock::now();
- if(argc!=4) throw std::runtime_error("usage: dsla_cuda INPUT BLOCK GRID (0=automatic)");
+ if (argc < 4 || argc > 5) {
+     throw std::runtime_error("usage: dsla_cuda INPUT BLOCK GRID (0=automatic) [STREAMS (1 or 2)]");
+ }
  int block=dsla::number(argv[2],32,1024), grid=dsla::number(argv[3],0,65535); if(block&(block-1)) throw std::runtime_error("block must be a power of two");
+ const int streams = argc == 5 ? dsla::number(argv[4], 1, 2) : 2;
  auto in=dsla::read_input(argv[1]); int n=static_cast<int>(in.rows.size());
  CUDA(cudaSetDevice(0)); cudaDeviceProp prop{}; CUDA(cudaGetDeviceProperties(&prop,0));
  if(block>prop.maxThreadsPerBlock) throw std::runtime_error("block exceeds device limit");
@@ -140,9 +143,10 @@ int main(int argc,char** argv){try{
  std::vector<unsigned> ips(in.ips),users(in.users); unsigned counts[3]={}; float h2d=0,kernel=0,d2h=0,init=0;
  if (n) {
      const int capacity = std::min(n, chunkCapacity);
-     Device<Record> records(capacity), nextRecords(n > capacity ? capacity : 0);
+     const int lanes = n > capacity ? streams : 1;
+     Device<Record> records(capacity), nextRecords(lanes == 2 ? capacity : 0);
      Device<unsigned> dc(3), di(in.ips), du(in.users);
-     PinnedBuffer<Record> staging(capacity), nextStaging(n > capacity ? capacity : 0);
+     PinnedBuffer<Record> staging(capacity), nextStaging(lanes == 2 ? capacity : 0);
      PinnedBuffer<unsigned> hostCounts(3), hostIps(in.ips), hostUsers(in.users);
      Stream stream, nextStream;
      StageTiming initialization, download;
@@ -151,7 +155,7 @@ int main(int argc,char** argv){try{
          if (in.ips) CUDA(cudaMemsetAsync(di.p, 0, in.ips * sizeof(unsigned), stream.handle));
          if (in.users) CUDA(cudaMemsetAsync(du.p, 0, in.users * sizeof(unsigned), stream.handle));
      });
-     if (n > capacity) {
+     if (lanes == 2) {
          CUDA(cudaStreamWaitEvent(nextStream.handle, initialization.end.e, 0));
      }
      const int chunks = (n + capacity - 1) / capacity;
@@ -160,12 +164,12 @@ int main(int argc,char** argv){try{
          const int offset = chunk * capacity;
          const int count = std::min(capacity, n - offset);
          const int chunkGrid = chunks == 1 ? grid : std::min(grid, (count + block - 1) / block);
-         const bool secondLane = chunk % 2 != 0;
+         const bool secondLane = chunk % lanes != 0;
          const cudaStream_t lane = secondLane ? nextStream.handle : stream.handle;
          Record* const buffer = secondLane ? nextRecords.p : records.p;
          Record* const hostBuffer = secondLane ? nextStaging.data : staging.data;
          // The previous upload on this lane must finish before the CPU overwrites its input.
-         if (chunk >= 2) CUDA(cudaEventSynchronize(uploads[chunk - 2].end.e));
+         if (chunk >= lanes) CUDA(cudaEventSynchronize(uploads[chunk - lanes].end.e));
          std::copy_n(in.rows.data() + offset, count, hostBuffer);
          uploads[chunk].record(lane, [&] {
              CUDA(cudaMemcpyAsync(buffer, hostBuffer, count * sizeof(Record),
@@ -177,7 +181,7 @@ int main(int argc,char** argv){try{
              CUDA(cudaGetLastError());
          });
      }
-     if (chunks > 1) {
+     if (lanes == 2) {
          const int lastSecondLaneChunk = chunks % 2 == 0 ? chunks - 1 : chunks - 2;
          CUDA(cudaStreamWaitEvent(stream.handle, analyses[lastSecondLaneChunk].end.e, 0));
      }
