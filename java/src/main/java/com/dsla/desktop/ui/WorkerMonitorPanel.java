@@ -4,6 +4,7 @@ import com.dsla.desktop.backend.WorkerSnapshot;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
@@ -19,19 +20,28 @@ final class WorkerMonitorPanel extends JPanel {
         }
     };
     private final JTable table = new JTable(model);
+    private final JProgressBar taskProgress = new JProgressBar();
 
     WorkerMonitorPanel() {
         super(new BorderLayout(0, 10));
         setOpaque(false);
         Theme.table(table);
         table.getAccessibleContext().setAccessibleName("Registered worker health");
-        add(status, BorderLayout.NORTH);
+        JPanel header = Theme.panel(new BorderLayout(0, 6));
+        taskProgress.setStringPainted(true);
+        taskProgress.setString("No schedule");
+        taskProgress.getAccessibleContext().setAccessibleName("Completed tasks");
+        header.add(status, BorderLayout.NORTH);
+        header.add(taskProgress, BorderLayout.CENTER);
+        add(header, BorderLayout.NORTH);
         add(Theme.scroll(table), BorderLayout.CENTER);
     }
 
     void reset() {
         model.setRowCount(0);
         status.setText("Waiting for the local coordinator.");
+        taskProgress.setValue(0);
+        taskProgress.setString("Waiting for tasks");
     }
 
     void update(WorkerSnapshot snapshot) {
@@ -42,5 +52,10 @@ final class WorkerMonitorPanel extends JPanel {
         }
         status.setText((snapshot.finished() ? "Final observation" : "Live observation")
                 + " · " + snapshot.observedAt());
+        var progress = snapshot.progress();
+        taskProgress.setMaximum(Math.max(1, progress.total()));
+        taskProgress.setValue(progress.completed());
+        taskProgress.setString(progress.completed() + " / " + progress.total()
+                + " tasks completed · " + progress.restored() + " restored from checkpoint");
     }
 }
