@@ -10,6 +10,15 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBoundaryTest {
+    @Test void preservesExistingRequestWhenSavingAgain() throws Exception {
+        var input = Files.createFile(folder.resolve("with spaces.csv"));
+        var request = new RunRequest(Engine.SEQUENTIAL, input, 1, 1, 1, 1, 1, 1, 10, null, null, 32, "python");
+        var file = folder.resolve("request.properties");
+        request.save(file);
+        assertThrows(java.nio.file.FileAlreadyExistsException.class, () -> request.save(file));
+        assertEquals(request, RunRequest.load(file));
+    }
+
     @Test void rejectsNewlineInExecutableSetting() throws IOException {
         var input = Files.createFile(folder.resolve("input.csv"));
         assertThrows(IllegalArgumentException.class, () -> new RunRequest(Engine.SEQUENTIAL, input, 1, 1, 1, 1,
