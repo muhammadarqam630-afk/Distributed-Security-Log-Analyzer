@@ -59,3 +59,20 @@ foreach ($threads in 1,2,4,8) {
     java -cp java/target/classes com.dsla.benchmark.ParallelDetectionBenchmark java/target/phase14-auth.csv 5 $threads 1024 3 7
 }
 ```
+
+## Raw trials and HTML report
+
+The refreshed [summary](../results/phase-14/verified-sweep.csv) and
+[raw trials](../results/phase-14/verified-trials.csv) share an input
+fingerprint. The raw export contains each measured trial, excluding
+warm-ups. The summary adds the timing scope, speedup, efficiency and throughput.
+
+```powershell
+java -cp java/target/classes com.dsla.benchmark.phase14.ParallelEvaluation java/target/phase14-auth.csv '1,2,4,8' 1024 128 5 2 5 java/target/verified-trials.csv
+python scripts/phase14_report.py results/phase-14/verified-sweep.csv java/target/phase14-report.html --workload results/phase-14/worker-distribution.csv --optimized results/phase-14/optimized-detector-sweep.csv
+python -m unittest discover -s scripts -p test_phase14_report.py
+```
+
+Open the HTML report to compare local modes, heap snapshots, thread
+distribution and Arqam's paired advanced detector. Treat the
+worker and advanced detector CSVs as separate runs of the same workload.
