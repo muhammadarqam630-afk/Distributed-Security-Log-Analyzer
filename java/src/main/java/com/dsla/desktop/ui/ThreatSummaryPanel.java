@@ -6,8 +6,11 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JButton;
 import javax.swing.JPanel;
+import javax.swing.RowSorter;
+import javax.swing.SortOrder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Consumer;
@@ -88,6 +91,10 @@ final class ThreatSummaryPanel extends JTabbedPane {
     private static java.awt.Component table(DefaultTableModel model, Consumer<String> openAlerts) {
         JTable table = new JTable(model);
         Theme.table(table);
+        table.getRowSorter().setSortKeys(List.of(
+                new RowSorter.SortKey(1, SortOrder.DESCENDING),
+                new RowSorter.SortKey(3, SortOrder.DESCENDING),
+                new RowSorter.SortKey(0, SortOrder.ASCENDING)));
         table.getColumnModel().getColumn(2).setPreferredWidth(500);
         var scroll = Theme.scroll(table);
         if (openAlerts == null) return scroll;
