@@ -38,11 +38,13 @@ def table(headings, rows):
 
 
 def bars(rows, field, label, unit):
-    values = [(label(row), number(row, field)) for row in rows]
-    maximum = max(value for _, value in values) or 1
+    values = [(label(row), number(row, field)) for row in rows if row[field].strip()]
+    unavailable = len(rows) - len(values)
+    maximum = max((value for _, value in values), default=1) or 1
+    note = f"<p>Missing measurements: {unavailable}.</p>" if unavailable else ""
     return "<ul>" + "".join(
         f"<li>{escape(name)} <meter min='0' max='{maximum}' value='{value}'></meter> "
-        f"{value:,.3f} {escape(unit)}</li>" for name, value in values) + "</ul>"
+        f"{value:,.3f} {escape(unit)}</li>" for name, value in values) + "</ul>" + note
 
 
 def engine_chart(rows, title, field, unit):
