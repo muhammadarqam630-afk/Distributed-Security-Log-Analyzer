@@ -85,6 +85,8 @@ filter.addEventListener("change", () => {{
 </script>
 <p>CPU divided by available processors over the measured interval.</p>
 {engine_chart(read(root / "profile-rtx4050/jvm-summary.csv"), "JVM process CPU utilization", "cpu_median_percent", "%")}
+<p>Sampled JVM heap can miss short peaks and excludes native device memory.</p>
+{engine_chart(read(root / "profile-rtx4050/jvm-summary.csv"), "Maximum sampled JVM heap", "max_sampled_heap_bytes", "bytes")}
 </html>
 """
 
