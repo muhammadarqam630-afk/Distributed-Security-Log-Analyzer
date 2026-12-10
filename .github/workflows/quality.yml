@@ -34,3 +34,14 @@ jobs:
           cache-dependency-path: java/pom.xml
       - name: Build and test
         run: mvn -B -ntp -f java/pom.xml verify
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verification-${{ matrix.os }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            java/target/surefire-reports/
+            java/target/site/jacoco/
+            java/target/spotbugsXml.xml
