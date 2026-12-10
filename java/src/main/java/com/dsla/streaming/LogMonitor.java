@@ -21,6 +21,7 @@ public final class LogMonitor implements AutoCloseable {
     private static final int MAX_BATCH = 64;
     private final MonitorConfiguration config;
     private final Consumer<MonitorAlert> alerts;
+    private final Consumer<MonitorEvent> events;
     private final ArrayBlockingQueue<StreamingCsvDecoder.Record> queue;
     private final CountDownLatch stopping = new CountDownLatch(1);
     private final CompletableFuture<Void> finished = new CompletableFuture<>();
@@ -29,11 +30,13 @@ public final class LogMonitor implements AutoCloseable {
     private final Thread consumer = new Thread(this::analyze, "dsla-log-analysis");
     private volatile MonitorSnapshot snapshot = new MonitorSnapshot(0, 0, 0, 0, 0, 0, 0, 0, null);
     private volatile boolean producerDone;
+    private volatile boolean sourcePresent;
     private Throwable producerFailure;
 
-    private LogMonitor(MonitorConfiguration config, Consumer<MonitorAlert> alerts) {
+    private LogMonitor(MonitorConfiguration config, Consumer<MonitorAlert> alerts, Consumer<MonitorEvent> events) {
         this.config = Objects.requireNonNull(config);
         this.alerts = Objects.requireNonNull(alerts);
+        this.events = Objects.requireNonNull(events);
         queue = new ArrayBlockingQueue<>(config.queueCapacity());
     }
 
@@ -43,7 +46,12 @@ public final class LogMonitor implements AutoCloseable {
     }
 
     public static LogMonitor startWithEvents(MonitorConfiguration config, Consumer<MonitorAlert> alerts) {
-        var monitor = new LogMonitor(config, alerts);
+        return startWithEvents(config, alerts, event -> {});
+    }
+
+    public static LogMonitor startWithEvents(MonitorConfiguration config, Consumer<MonitorAlert> alerts,
+                                             Consumer<MonitorEvent> events) {
+        var monitor = new LogMonitor(config, alerts, events);
         monitor.producer.start();
         monitor.consumer.start();
         return monitor;
@@ -56,6 +64,8 @@ public final class LogMonitor implements AutoCloseable {
     public int queuedRecords() {
         return queue.size();
     }
+
+    public boolean sourcePresent() { return sourcePresent; }
 
     public long backpressureEvents() {
         return backpressureEvents.get();
@@ -88,6 +98,7 @@ public final class LogMonitor implements AutoCloseable {
                         enqueue(record);
                     }
                 }, () -> enqueue(new StreamingCsvDecoder.Record(null, false)));
+                sourcePresent = follower.sourcePresent();
                 if (bytes == 0) {
                     stopping.await(config.pollInterval().toMillis(), TimeUnit.MILLISECONDS);
                 }
@@ -139,6 +150,7 @@ public final class LogMonitor implements AutoCloseable {
                     } else {
                         var result = results.next();
                         statistics.accept(item.attempt(), result);
+                        events.accept(new MonitorEvent(item.attempt(), result.late()));
                         for (var alert : result.alerts()) {
                             pendingAlerts.add(new MonitorAlert(++alertSequence, item.attempt().timestamp(), alert));
                         }

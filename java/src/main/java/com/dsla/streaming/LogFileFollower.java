@@ -23,6 +23,9 @@ final class LogFileFollower implements AutoCloseable {
     private FileChannel channel;
     private Object identity;
     private boolean skipInitialContents;
+    private boolean sourcePresent;
+
+    boolean sourcePresent() { return sourcePresent; }
 
     LogFileFollower(Path path, int readBytes, int maxLineBytes) {
         this(path, readBytes, maxLineBytes, MonitorConfiguration.StartPosition.BEGINNING);
@@ -43,12 +46,14 @@ final class LogFileFollower implements AutoCloseable {
         try {
             current = Files.readAttributes(path, BasicFileAttributes.class);
         } catch (NoSuchFileException missing) {
+            sourcePresent = false;
             skipInitialContents = false;
             return read(onLine, onRejectedLine);
         }
         if (!current.isRegularFile()) {
             throw new IOException("Log path must be a regular file");
         }
+        sourcePresent = true;
         Object currentIdentity = identityOf(current);
         if (channel != null) {
             long offset = channel.position();
