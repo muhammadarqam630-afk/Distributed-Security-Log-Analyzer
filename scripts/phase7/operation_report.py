@@ -87,6 +87,20 @@ def compute_comparison(summary):
             + table(("Ranks", "Ints per rank", "Blocking (µs)", "Non-blocking (µs)", "Difference (µs)"), rows))
 
 
+def residual_table(trials):
+    groups = defaultdict(list)
+    for row in trials:
+        if row["results_match"].lower() != "true":
+            raise ValueError("Scaling trial failed security equivalence")
+        key = row["scaling"], int(row["ranks"]), int(row["records"])
+        groups[key].append((int(row["mpi_ns"]), int(row["max_rank_compute_ns"]),
+                            int(row["non_compute_residual_ns"])))
+    return table(("Scaling", "Ranks", "Records", "Median MPI (ms)", "Median peak compute (ms)",
+                  "Median non-compute residual (ms)"),
+                 ((*key, *(f"{median(metric) / 1e6:.3f}" for metric in zip(*rows)))
+                  for key, rows in sorted(groups.items())))
+
+
 def render(operations, archived):
     summary = operation_medians(read_rows(operations))
     operation_table = table(("Operation", "Ranks", "Ints per rank", "Trials", "Median slowest rank (µs)"),
@@ -129,6 +143,10 @@ before each call are outside the timing interval.</p>
 <p>Arqam's local multicore measurements. Strong scaling fixes total records.
 Weak scaling fixes records per rank.</p>
 {charts}
+<h2>End-to-end non-compute residual</h2>
+<p>Residual includes more than communication. Rank-local transport timings
+are shown separately below.</p>
+{residual_table(read_rows(archived / "trials.csv"))}
 <h2>Rank workload and communication</h2>
 <p>Each row shows rank-local medians from the scaling trials. The compute and
 communication intervals can overlap across ranks.</p>
