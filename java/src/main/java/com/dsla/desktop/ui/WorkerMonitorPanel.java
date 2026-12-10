@@ -1,0 +1,46 @@
+package com.dsla.desktop.ui;
+
+import com.dsla.desktop.backend.WorkerSnapshot;
+
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTable;
+import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
+
+/** Desktop view of the local distributed coordinator and its registered workers. */
+final class WorkerMonitorPanel extends JPanel {
+    private final JLabel status = Theme.label("Run a local Java TCP analysis to monitor workers.", 13, false, Theme.MUTED);
+    private final DefaultTableModel model = new DefaultTableModel(
+            new String[]{"Worker", "Endpoint", "Availability", "Last heartbeat (UTC)", "Active tasks"}, 0) {
+        @Override public boolean isCellEditable(int row, int column) { return false; }
+        @Override public Class<?> getColumnClass(int column) {
+            return column == 4 ? Integer.class : String.class;
+        }
+    };
+    private final JTable table = new JTable(model);
+
+    WorkerMonitorPanel() {
+        super(new BorderLayout(0, 10));
+        setOpaque(false);
+        Theme.table(table);
+        table.getAccessibleContext().setAccessibleName("Registered worker health");
+        add(status, BorderLayout.NORTH);
+        add(Theme.scroll(table), BorderLayout.CENTER);
+    }
+
+    void reset() {
+        model.setRowCount(0);
+        status.setText("Waiting for the local coordinator.");
+    }
+
+    void update(WorkerSnapshot snapshot) {
+        model.setRowCount(0);
+        for (var worker : snapshot.workers()) {
+            model.addRow(new Object[]{worker.id(), worker.endpoint(), worker.state().name(),
+                    worker.heartbeat().map(Object::toString).orElse("Pending"), worker.activeTasks()});
+        }
+        status.setText((snapshot.finished() ? "Final observation" : "Live observation")
+                + " · " + snapshot.observedAt());
+    }
+}
