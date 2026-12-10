@@ -45,7 +45,7 @@ final class LogFileFollower implements AutoCloseable {
         if (!current.isRegularFile()) {
             throw new IOException("Log path must be a regular file");
         }
-        Object currentIdentity = current.fileKey() == null ? current.creationTime() : current.fileKey();
+        Object currentIdentity = identityOf(current);
         if (channel != null && !identity.equals(currentIdentity)) {
             int remaining = read(onLine, onRejectedLine);
             if (remaining > 0) {
@@ -54,12 +54,9 @@ final class LogFileFollower implements AutoCloseable {
             close();
         }
         if (channel == null) {
-            try {
-                channel = FileChannel.open(path, StandardOpenOption.READ);
-            } catch (NoSuchFileException rotated) {
+            if (!openIfUnchanged(currentIdentity)) {
                 return 0;
             }
-            identity = currentIdentity;
             if (skipInitialContents) {
                 long end = channel.size();
                 if (end > 0) {
@@ -77,6 +74,32 @@ final class LogFileFollower implements AutoCloseable {
             framer.reset();
         }
         return read(onLine, onRejectedLine);
+    }
+
+    private boolean openIfUnchanged(Object expected) throws IOException {
+        try {
+            channel = FileChannel.open(path, StandardOpenOption.READ);
+            var opened = Files.readAttributes(path, BasicFileAttributes.class);
+            if (opened.isRegularFile() && expected.equals(identityOf(opened))) {
+                identity = expected;
+                return true;
+            }
+        } catch (NoSuchFileException rotated) {
+            // The writer can move or delete the path between either lookup and open.
+        } catch (IOException failure) {
+            try {
+                close();
+            } catch (IOException cleanup) {
+                failure.addSuppressed(cleanup);
+            }
+            throw failure;
+        }
+        close();
+        return false;
+    }
+
+    private static Object identityOf(BasicFileAttributes attributes) {
+        return attributes.fileKey() == null ? attributes.creationTime() : attributes.fileKey();
     }
 
     private int read(Consumer<String> onLine, Runnable onRejectedLine) throws IOException {

@@ -61,6 +61,24 @@ class LogFileFollowerTest {
         }
     }
 
+    @Test
+    void drainsUnreadBytesFromTheRenamedFileBeforeReadingItsReplacement() throws Exception {
+        Path path = directory.resolve("auth.log");
+        Files.writeString(path, "one\ntwo\n");
+        var lines = new ArrayList<String>();
+        try (var follower = new LogFileFollower(path, 4, 64)) {
+            follower.poll(lines::add, () -> fail("rejected line"));
+            Path old = directory.resolve("auth.log.1");
+            Files.move(path, old);
+            follower.poll(lines::add, () -> fail("rejected line"));
+            Files.writeString(old, "three\n", StandardOpenOption.APPEND);
+            Files.writeString(path, "four\n");
+            Files.setAttribute(path, "creationTime", FileTime.fromMillis(1_700_000_000_000L));
+            drain(follower, lines);
+            assertEquals(List.of("one", "two", "three", "four"), lines);
+        }
+    }
+
     private static void drain(LogFileFollower follower, List<String> lines) throws Exception {
         while (follower.poll(lines::add, () -> fail("rejected line")) > 0) {
             // Keep polling until the follower reaches the current end of the file.
