@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import math
 from html import escape
 from pathlib import Path
 
@@ -23,6 +24,17 @@ def table(headings, rows):
     return f"<table><thead><tr>{header}</tr></thead><tbody>{content}</tbody></table>"
 
 
+def bars(rows, label, value, unit):
+    measurements = [(label(row), float(row[value])) for row in rows]
+    if not measurements or any(not math.isfinite(number) or number < 0 for _, number in measurements):
+        raise ValueError(f"Invalid chart data for {value}")
+    maximum = max(number for _, number in measurements) or 1
+    return "<ul>" + "".join(
+        f"<li>{escape(name)} <meter min='0' max='{maximum}' value='{number}'></meter> "
+        f"{number:,.3f} {escape(unit)}</li>" for name, number in measurements
+    ) + "</ul>"
+
+
 def render(sweep):
     if any(row["security_equivalence"] != "PASS" for row in sweep):
         raise ValueError("Sweep contains unverified security results")
@@ -34,6 +46,10 @@ def render(sweep):
     )
     hashes = ", ".join(sorted({row.get("dataset_sha256", "Unavailable") for row in sweep}))
     records = ", ".join(sorted({row["records"] for row in sweep}))
+    parallel = [row for row in sweep if row["mode"] != "SEQUENTIAL"]
+    label = lambda row: f"{row['mode']}, {row['requested_parallelism']} requested"
+    elapsed = bars(parallel, label, "median_ms", "ms")
+    speedup = bars(parallel, label, "speedup", "×")
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><title>DSLA parallel evaluation</title>
 <style>
@@ -46,6 +62,10 @@ th {{ background: #eaf1fa; }} meter {{ width: 12rem; }}
 Timing scope: parsed records through completed global detection.</p>
 <h2>Engine comparison</h2>
 {comparison}
+<h2>Median elapsed time</h2>
+{elapsed}
+<h2>Speedup against sequential</h2>
+{speedup}
 </html>
 """
 
