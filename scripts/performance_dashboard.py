@@ -90,6 +90,9 @@ filter.addEventListener("change", () => {{
 <h2>Garbage collection time</h2>
 <p>Median collection time for each reported JVM collector and workload.</p>
 {bars(read(root / "profile-rtx4050/gc-summary.csv"), "median_collection_ms", lambda row: row["engine"] + " / " + row["records"] + " / " + row["collector"], "ms")}
+<h2>Network round-trip latency</h2>
+<p>Local TCP loopback probe at each payload size.</p>
+{bars(read(root / "profile-rtx4050/network-summary.csv"), "median_rtt_ms", lambda row: row["bytes"] + " bytes", "ms")}
 </html>
 """
 
