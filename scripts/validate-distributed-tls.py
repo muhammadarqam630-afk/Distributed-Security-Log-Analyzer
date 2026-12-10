@@ -50,6 +50,7 @@ def wait_for_worker(process, console):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--desktop", action="store_true", help="Also run the desktop child with the disposable stores")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists")
@@ -84,6 +85,14 @@ def main():
                                   if not key.startswith("DSLA_TLS_")}
                 missing = subprocess.run(command + ["--workers", f"worker@127.0.0.1:{port}"],
                                          env=incomplete_env, capture_output=True, text=True, timeout=15)
+                desktop = None
+                if args.desktop:
+                    tsv = directory / "workers.tsv"
+                    tsv.write_text(f"worker\t127.0.0.1\t{port}\t1\n", encoding="utf-8")
+                    classes = os.pathsep.join(str(root / "java/target" / folder) for folder in ("classes", "test-classes"))
+                    desktop = subprocess.run(["java", "-cp", classes, "com.dsla.desktop.backend.DesktopTlsCheck",
+                                              str(dataset), str(tsv)], cwd=root, env=coordinator_env,
+                                             capture_output=True, text=True, timeout=35, check=True)
             finally:
                 if worker_process.poll() is None:
                     worker_process.terminate()
@@ -104,6 +113,9 @@ def main():
                                ("Missing required configuration rejected", missing)):
                 output.write(f"=== {label} (exit {run.returncode}) ===\n")
                 output.write((run.stdout + run.stderr).replace(str(directory), "<temporary-directory>"))
+            if desktop is not None:
+                output.write("=== Authenticated desktop child ===\n")
+                output.write(desktop.stdout)
     print("DISTRIBUTED TLS VALIDATION PASS")
 
 
