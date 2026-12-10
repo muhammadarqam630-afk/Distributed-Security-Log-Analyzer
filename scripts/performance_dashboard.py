@@ -54,7 +54,29 @@ def engine_chart(rows, title, field, unit):
     return f"<h2>{escape(title)}</h2>" + "".join(groups)
 
 
-def render(root):
+def regressions(current, reference):
+    fields = ("engine", "records", "dataset_sha256", "threshold", "environment", "timing_scope",
+              "unit_kind", "units", "security_sha256")
+    def key(row):
+        return tuple(row[field] for field in fields)
+    lookup = {key(row): row for row in reference if row["comparison_status"] == "MATCHED"}
+    matched = []
+    for row in current:
+        previous = lookup.get(key(row))
+        if previous is None or row["comparison_status"] != "MATCHED":
+            continue
+        baseline = number(previous, "median_ms")
+        if baseline == 0:
+            raise ValueError("Zero regression baseline")
+        change = 100 * (number(row, "median_ms") - baseline) / baseline
+        matched.append((row["engine"], row["records"], f"{change:+.2f}",
+                        "Review" if change > 10 else "Within +10% screening threshold"))
+    if not matched:
+        return "<p>No baseline rows matched the same input, host, timing scope, units and findings.</p>"
+    return table(("Engine", "Records", "Elapsed change (%)", "Screening result"), matched)
+
+
+def render(root, baseline=None):
     rows = read(root / "compatibility/seven-engine-summary.csv")
     profiles = read(root / "profile-rtx4050/jvm-summary.csv")
     environment = json.loads((root / "compatibility/environment.json").read_text(encoding="utf-8-sig"))
@@ -80,6 +102,7 @@ Profiling: {escape(profiling_environment["environment"])} · {escape(profiling_e
 <select id="workload"><option value="">All sizes</option>{options}</select>
 <h2>Matched processing-engine comparison</h2>
 {comparison(rows)}
+{"<h2>Performance regression screening</h2>" + regressions(rows, read(baseline)) if baseline else ""}
 {engine_chart(rows, "Median elapsed time by engine", "median_ms", "ms")}
 {engine_chart(rows, "Speedup versus sequential", "speedup", "×")}
 <p>Efficiency divides speedup by configured units. Units can be threads, ranks, workers or a GPU.</p>
@@ -121,5 +144,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--baseline", type=Path, help="Optional matched comparison CSV from an earlier run")
     args = parser.parse_args()
-    args.output.write_text(render(args.archive), encoding="utf-8")
+    args.output.write_text(render(args.archive, args.baseline), encoding="utf-8")
