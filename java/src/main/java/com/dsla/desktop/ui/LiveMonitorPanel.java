@@ -41,6 +41,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JCheckBox maskTargets = new JCheckBox("Mask identities");
     private final JComboBox<String> startPosition = new JComboBox<>(new String[]{"Read existing rows", "Follow new rows"});
     private final JSpinner threshold = new JSpinner(new SpinnerNumberModel(5, 1, 1000, 1));
+    private final JSpinner windowSeconds = new JSpinner(new SpinnerNumberModel(60, 1, 3600, 1));
     private final JCheckBox expectedHours = new JCheckBox("Expected login hours 09:00–17:00");
     private final LiveEventTable events = new LiveEventTable();
     private final LiveAlertTable alerts = new LiveAlertTable();
@@ -50,6 +51,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JComboBox<String> alertSeverity = new JComboBox<>(
             new String[]{"All severities", "CRITICAL", "HIGH", "MEDIUM", "LOW"});
     private final ChartPanel windowChart = new ChartPanel();
+    private final JLabel windowLabel = Theme.label("Accepted logins by event time", 13, true, Theme.TEXT);
     private final ChartPanel threatChart = new ChartPanel();
     private final JTabbedPane tabs = new JTabbedPane();
     private final Timer refresh = new Timer(250, event -> render());
@@ -74,14 +76,14 @@ final class LiveMonitorPanel extends JPanel {
         tabs.addTab("Security alerts", searchable(alerts, alertSearch, this::filterAlerts, alertSeverity));
         alertSeverity.addActionListener(event -> filterAlerts());
         var window = Theme.card(new BorderLayout(0, 8));
-        window.add(Theme.label("Accepted logins in the 60-second event-time window", 13, true, Theme.TEXT), BorderLayout.NORTH);
+        window.add(windowLabel, BorderLayout.NORTH);
         window.add(windowChart, BorderLayout.CENTER);
         tabs.addTab("Window activity", window);
         var threats = Theme.card(new BorderLayout(0, 8));
         threats.add(Theme.label("Recent security alerts by severity", 13, true, Theme.TEXT), BorderLayout.NORTH);
         threats.add(threatChart, BorderLayout.CENTER);
         tabs.addTab("Threat activity", threats);
-        var controls = Theme.panel(new java.awt.GridLayout(2, 1));
+        var controls = Theme.panel(new java.awt.GridLayout(3, 1));
         controls.add(Theme.flow(source, browse, startPosition, maskTargets));
         maskTargets.addActionListener(event -> {
             events.mask(maskTargets.isSelected());
@@ -89,7 +91,10 @@ final class LiveMonitorPanel extends JPanel {
         });
         JLabel thresholdLabel = Theme.label("Failure threshold", 13, false, Theme.MUTED);
         thresholdLabel.setLabelFor(threshold);
-        controls.add(Theme.flow(start, stop, pauseDisplay, thresholdLabel, threshold, expectedHours));
+        controls.add(Theme.flow(start, stop, pauseDisplay));
+        JLabel windowSetting = Theme.label("Detection window (seconds)", 13, false, Theme.MUTED);
+        windowSetting.setLabelFor(windowSeconds);
+        controls.add(Theme.flow(thresholdLabel, threshold, windowSetting, windowSeconds, expectedHours));
         add(controls, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
         var footer = Theme.panel(new BorderLayout(0, 6));
@@ -168,6 +173,7 @@ final class LiveMonitorPanel extends JPanel {
         Path path;
         try {
             threshold.commitEdit();
+            windowSeconds.commitEdit();
             if (source.getText().isBlank()) throw new IllegalArgumentException();
             path = root.resolve(source.getText().strip()).normalize();
             if (!Files.isRegularFile(path)) throw new IllegalArgumentException();
@@ -189,9 +195,11 @@ final class LiveMonitorPanel extends JPanel {
                 ? MonitorConfiguration.StartPosition.BEGINNING : MonitorConfiguration.StartPosition.END;
         var hours = expectedHours.isSelected() ? new com.dsla.detection.LoginHours(
                 java.time.LocalTime.of(9, 0), java.time.LocalTime.of(17, 0)) : null;
-        var opened = new LiveDesktopSession(new MonitorConfiguration(path, (Integer) threshold.getValue(), defaults.window(),
+        var window = java.time.Duration.ofSeconds((Integer) windowSeconds.getValue());
+        windowLabel.setText("Accepted logins in the " + window.toSeconds() + "-second event-time window");
+        var opened = new LiveDesktopSession(new MonitorConfiguration(path, (Integer) threshold.getValue(), window,
                 defaults.retainedEvents(), defaults.queueCapacity(), defaults.pollInterval(),
-                defaults.correlationWindows(), position, hours));
+                com.dsla.detection.DetectionWindows.uniform(window), position, hours));
         session = opened;
         stopping = false;
         start.setEnabled(false);
@@ -201,6 +209,7 @@ final class LiveMonitorPanel extends JPanel {
         browse.setEnabled(false);
         startPosition.setEnabled(false);
         threshold.setEnabled(false);
+        windowSeconds.setEnabled(false);
         expectedHours.setEnabled(false);
         status.setText("Starting file monitor.");
         refresh.start();
@@ -229,6 +238,7 @@ final class LiveMonitorPanel extends JPanel {
         browse.setEnabled(true);
         startPosition.setEnabled(true);
         threshold.setEnabled(true);
+        windowSeconds.setEnabled(true);
         expectedHours.setEnabled(true);
         pauseDisplay.setEnabled(false);
         status.setText(failure == null ? "Monitoring stopped." : "Monitoring stopped after a file or processing error.");
