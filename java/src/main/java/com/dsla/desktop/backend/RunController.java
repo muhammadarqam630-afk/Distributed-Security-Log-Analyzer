@@ -20,20 +20,29 @@ public final class RunController {
     private final Path root;
     public RunController(Path root){this.root=root.toAbsolutePath().normalize();if(!Files.isRegularFile(this.root.resolve("java/pom.xml")))throw new IllegalArgumentException("Launch from the DSLA repository root.");}
     public Result execute(RunRequest request,Cancellation cancel,Consumer<String> console)throws Exception{
+        return execute(request, cancel, console, snapshot -> {});
+    }
+    public Result execute(RunRequest request, Cancellation cancel, Consumer<String> console,
+                          Consumer<WorkerSnapshot> monitor) throws Exception {
         Objects.requireNonNull(cancel);Objects.requireNonNull(console);cancel.check();
+        Objects.requireNonNull(monitor);
         if(request.engine()==Engine.MPI&&!Capabilities.mpiReady(root))throw new IOException("MPJ prerequisites missing; build MPI first. No fallback.");
         Path runs=root.resolve("java/target/dsla-desktop-runs");Files.createDirectories(runs);
         Path dir=Files.createTempDirectory(runs,"run-");Path input=dir.resolve("request.properties"),log=dir.resolve("console.txt");
         request.save(input);String hash=ComparisonMain.sha(request.dataset());cancel.check();long start=System.nanoTime();
         Process p=new ProcessBuilder(ProcessSupport.javaCommand("-Xmx1024m",AnalysisJob.class.getName(),input.toString())).directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         Set<ProcessHandle> known=new LinkedHashSet<>();boolean published=false;
+        WorkerSnapshot latest = null;
+        Path monitorFile = dir.resolve(WorkerSnapshotFile.NAME);
         try{
             while(!p.waitFor(150,TimeUnit.MILLISECONDS)){
                 p.descendants().forEach(known::add);
                 cancel.check();if(System.nanoTime()-start>request.timeoutSeconds()*1_000_000_000L)throw new IOException("Analysis timed out. See "+log);
                 console.accept(ProcessSupport.tail(log,24000));
+                latest = readMonitor(monitorFile, latest, monitor);
             }
             cancel.check();console.accept(ProcessSupport.tail(log,24000));
+            readMonitor(monitorFile, latest, monitor);
             if(p.exitValue()!=0||!Files.isRegularFile(dir.resolve("verified.properties")))throw new IOException("Engine failed (exit "+p.exitValue()+"). See execution console and "+log);
             Properties meta=new Properties();try(var reader=Files.newBufferedReader(dir.resolve("verified.properties"))){meta.load(reader);}
             Path report=dir.resolve("security.txt");String digest=meta.getProperty("security_sha256","");
@@ -42,5 +51,17 @@ public final class RunController {
             var snapshot=ReportSnapshot.parse(Files.readString(report).replace("\r\n","\n"));cancel.check();
             Result result=new Result(request.engine(),dir,snapshot,hash,digest,(System.nanoTime()-start)/1e6);published=true;return result;
         }finally{if(!published||p.isAlive()||known.stream().anyMatch(ProcessHandle::isAlive))ProcessSupport.stop(p,known);}
+    }
+
+    private static WorkerSnapshot readMonitor(Path path, WorkerSnapshot previous, Consumer<WorkerSnapshot> receiver) {
+        if (!Files.isRegularFile(path)) return previous;
+        WorkerSnapshot observed;
+        try {
+            observed = WorkerSnapshotFile.read(path);
+        } catch (IOException unavailable) {
+            return previous;
+        }
+        if (!observed.equals(previous)) receiver.accept(observed);
+        return observed;
     }
 }
