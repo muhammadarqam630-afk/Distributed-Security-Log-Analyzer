@@ -1,0 +1,4 @@
+[INFO] Tests run: 902, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] No errors/warnings found
+[INFO] BUILD SUCCESS
