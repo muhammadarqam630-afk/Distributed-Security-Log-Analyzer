@@ -1,0 +1,83 @@
+"""Validate and summarize completed JVM profile exports."""
+
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+from statistics import median
+
+
+KEY = ("environment", "dataset_sha256", "security_sha256", "engine", "records",
+       "threads", "threshold", "timing_scope")
+JVM_SUMMARY = (*KEY, "trials", "wall_median_ns", "wall_p95_ns",
+               "cpu_median_ns", "cpu_median_percent", "max_sampled_heap_bytes")
+
+
+def table(path):
+    with path.open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def write_table(path, header, rows):
+    with path.open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, header)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def percentile(values, fraction):
+    return sorted(values)[math.ceil(fraction * len(values)) - 1]
+
+
+def optional_median(rows, field):
+    values = [float(row[field]) for row in rows if row[field]]
+    return median(values) if values else ""
+
+
+def summarize_jvm(root, metadata):
+    for size in metadata["sizes"]:
+        fingerprints = set()
+        profiles = sorted((root / f"n{size}").glob("*/jvm-trials.csv"))
+        if not profiles:
+            raise ValueError(f"No JVM profiles for {size}")
+        for path in profiles:
+            if not (path.parent / "PASS.txt").is_file():
+                raise ValueError(f"Unverified profile: {path.parent}")
+            rows = table(path)
+            keys = {tuple(row[field] for field in KEY) for row in rows}
+            if len(keys) != 1 or len(rows) != metadata["trials"]:
+                raise ValueError(f"Incomplete or inconsistent JVM trials: {path}")
+            key = dict(zip(KEY, keys.pop()))
+            if (key["environment"] != metadata["environment"] or key["records"] != str(size)
+                    or key["engine"] != path.parent.name
+                    or {int(row["trial"]) for row in rows} != set(range(1, len(rows) + 1))
+                    or any(row["schema_version"] != "1" for row in rows)):
+                raise ValueError(f"Profile metadata mismatch: {path}")
+            fingerprints.add((key["dataset_sha256"], key["security_sha256"]))
+            walls = [int(row["wall_ns"]) for row in rows]
+            if min(walls) <= 0:
+                raise ValueError(f"Invalid timing: {path}")
+            yield dict(key, trials=len(rows), wall_median_ns=median(walls), wall_p95_ns=percentile(walls, .95),
+                       cpu_median_ns=optional_median(rows, "process_cpu_ns"),
+                       cpu_median_percent=optional_median(rows, "process_cpu_percent"),
+                       max_sampled_heap_bytes=max(int(row["heap_peak_sample_bytes"]) for row in rows))
+        if len(fingerprints) != 1:
+            raise ValueError(f"Engine fingerprints differ at {size} records")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("experiment", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    if not (args.experiment / "PASS.txt").is_file():
+        parser.error("The input experiment must have completed")
+    metadata = json.loads((args.experiment / "environment.json").read_text(encoding="utf-8"))
+    rows = list(summarize_jvm(args.experiment, metadata))
+    args.output.mkdir()
+    write_table(args.output / "jvm-summary.csv", JVM_SUMMARY, rows)
+
+
+if __name__ == "__main__":
+    main()
