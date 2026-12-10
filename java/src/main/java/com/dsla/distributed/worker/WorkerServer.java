@@ -3,6 +3,7 @@ package com.dsla.distributed.worker;
 
 import com.dsla.distributed.protocol.ProtocolConstants;
 import com.dsla.distributed.security.TlsTransport;
+import com.dsla.distributed.security.SecurityAudit;
 
 import java.io.IOException;
 
@@ -43,6 +44,7 @@ public final class WorkerServer
     private final WorkerRequestHandler handler;
     private final TlsTransport tls;
     private final ConnectionQuota peerQuota;
+    private final SecurityAudit audit;
 
     private final AtomicBoolean running =
             new AtomicBoolean(false);
@@ -117,6 +119,7 @@ public final class WorkerServer
         this.workerId = Objects.requireNonNull(
                 workerId
         );
+        audit = new SecurityAudit(workerId);
 
         this.bindAddress = Objects.requireNonNull(
                 bindAddress
@@ -277,6 +280,7 @@ public final class WorkerServer
                     );
 
             acceptThread.start();
+            audit.record(tls == null ? SecurityAudit.Event.PLAINTEXT_LISTENING : SecurityAudit.Event.TLS_LISTENING);
 
         } catch (IOException | RuntimeException e) {
 
@@ -317,6 +321,7 @@ public final class WorkerServer
 
                 if (!peerQuota.acquire(socket.getInetAddress())) {
                     rejected.incrementAndGet();
+                    audit.record(SecurityAudit.Event.CONNECTION_LIMIT);
                     closeQuietly(socket);
                     continue;
                 }
@@ -392,6 +397,7 @@ public final class WorkerServer
         } catch (RejectedExecutionException e) {
 
             rejected.incrementAndGet();
+            audit.record(SecurityAudit.Event.CONNECTION_LIMIT);
 
             if (deadline != null) {
 
@@ -431,6 +437,7 @@ public final class WorkerServer
                         failed.incrementAndGet();
 
                 case PROTOCOL_REJECTED -> {
+                    audit.record(SecurityAudit.Event.PROTOCOL_REJECTED);
 
                     protocolRejected
                             .incrementAndGet();
@@ -445,7 +452,11 @@ public final class WorkerServer
                     failed.incrementAndGet();
                 }
 
-                case TLS_REJECTED, CONNECTION_FAILED,
+                case TLS_REJECTED -> {
+                    audit.record(SecurityAudit.Event.TLS_REJECTED);
+                    failed.incrementAndGet();
+                }
+                case CONNECTION_FAILED,
                      INTERRUPTED ->
                         failed.incrementAndGet();
             }
