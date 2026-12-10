@@ -1,0 +1,61 @@
+===== DSLA DISTRIBUTED COORDINATOR =====
+Dataset: datasets/sample/auth_sample.csv
+Configured workers: 1
+Worker mode: SEQUENTIAL
+Partition size: 16
+Worker parallelism: 1
+Task threshold: 128
+Failure threshold: 5
+Maximum concurrency: 1
+Maximum attempts per task: 3
+Reader invalid records: 0
+Heartbeat probes succeeded: 1
+Heartbeat probes failed: 0
+Worker proof-worker health: HEALTHY
+Generated tasks: 7
+Accepted responses: 7
+Accepted unique task identifiers: 7
+Records covered by worker results: 112
+Participating workers: 1
+Successful worker IDs: [proof-worker]
+Total attempts: 0
+Restored checkpoint responses: 7
+Failed attempts: 0
+Retry attempts: 0
+Worker reassignments: 0
+Ignored duplicate responses: 0
+Peak concurrent exchanges: 0
+CSV read time (ms): 7.6565
+Partition time (ms): 1.8232
+Scheduling time (ms): 12.4612
+Merge time (ms): 1.2062
+Global detection time (ms): 8.1542
+Total analysis time (ms): 25.5658
+Reference verification time (ms): 8.2171
+Structured security equivalence: true
+========================================
+ DISTRIBUTED SECURITY LOG ANALYZER
+========================================
+Execution Mode: Distributed (SEQUENTIAL)
+Total Logs: 112
+Valid Logs: 112
+Successful Logins: 77
+Failed Logins: 35
+Invalid Logs: 0
+Total Alerts: 9
+----------------------------------------
+SECURITY ALERTS
+----------------------------------------
+1. [HIGH] SUSPICIOUS_IP | Target: 10.0.0.21 | Failed attempts: 5 | Repeated failed logins from one IP
+2. [HIGH] SUSPICIOUS_IP | Target: 10.0.0.23 | Failed attempts: 5 | Repeated failed logins from one IP
+3. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.50 | Failed attempts: 6 | Repeated failed logins from one IP
+4. [HIGH] SUSPICIOUS_IP | Target: 203.0.113.77 | Failed attempts: 6 | Repeated failed logins from one IP
+5. [HIGH] TARGETED_ACCOUNT | Target: admin | Failed attempts: 6 | Repeated failed logins against an account
+6. [HIGH] TARGETED_ACCOUNT | Target: ali | Failed attempts: 5 | Repeated failed logins against an account
+7. [HIGH] TARGETED_ACCOUNT | Target: fatima | Failed attempts: 7 | Repeated failed logins against an account
+8. [HIGH] TARGETED_ACCOUNT | Target: root | Failed attempts: 5 | Repeated failed logins against an account
+9. [HIGH] BRUTE_FORCE_BURST | Target: 203.0.113.50 | admin | Failed attempts: 6 | failureThreshold + " or more failures within 60 seconds"
+----------------------------------------
+Execution Time: 25.566 ms
+========================================
+DISTRIBUTED ANALYSIS COMPLETE

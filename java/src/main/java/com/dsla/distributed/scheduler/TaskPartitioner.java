@@ -8,6 +8,7 @@ import com.dsla.distributed.model.ProcessingMode;
 import com.dsla.distributed.protocol.ProtocolConstants;
 import com.dsla.model.LogEntry;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -27,7 +28,19 @@ public final class TaskPartitioner {
             int parallelism,
             int taskThreshold,
             int failureThreshold) {
+        return partition(logs, partitionSize, mode, parallelism, taskThreshold, failureThreshold, null);
+    }
 
+    public static List<DistributedTask> partitionForJob(List<LogEntry> logs, int partitionSize, ProcessingMode mode,
+                                                       int parallelism, int taskThreshold, int failureThreshold,
+                                                       UUID jobId) {
+        return partition(logs, partitionSize, mode, parallelism, taskThreshold, failureThreshold,
+                Objects.requireNonNull(jobId, "Job identifier"));
+    }
+
+    private static List<DistributedTask> partition(List<LogEntry> logs, int partitionSize, ProcessingMode mode,
+                                                   int parallelism, int taskThreshold, int failureThreshold,
+                                                   UUID jobId) {
         Objects.requireNonNull(logs);
 
         validateConfiguration(
@@ -72,12 +85,19 @@ public final class TaskPartitioner {
             }
 
             UUID id;
-
-            do {
-
-                id = UUID.randomUUID();
-
-            } while (!identifiers.add(id));
+            if (jobId == null) {
+                do {
+                    id = UUID.randomUUID();
+                } while (!identifiers.add(id));
+            } else {
+                byte[] name = ByteBuffer.allocate(2 * Long.BYTES + Integer.BYTES)
+                        .putLong(jobId.getMostSignificantBits()).putLong(jobId.getLeastSignificantBits())
+                        .putInt(start).array();
+                id = UUID.nameUUIDFromBytes(name);
+                if (!identifiers.add(id)) {
+                    throw new IllegalStateException("Duplicate checkpoint task identifier");
+                }
+            }
 
             tasks.add(
                     new DistributedTask(
