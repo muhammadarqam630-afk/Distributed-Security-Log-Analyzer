@@ -14,10 +14,33 @@ public final class CudaBenchmark {
     private static List<LogEntry> data(int n){var rows=new ArrayList<LogEntry>(n);var base=LocalDateTime.of(2026,12,8,0,0);for(int i=0;i<n;i++)rows.add(new LogEntry(base.plusSeconds(i).format(FORMAT),"192.0.2."+(i%200+1),"user"+(i%100),i%10<3?"FAILED":"SUCCESS"));return rows;}
     private static double median(List<Double> a){var b=new ArrayList<>(a);Collections.sort(b);int n=b.size();return n%2==0?(b.get(n/2-1)+b.get(n/2))/2:b.get(n/2);}
     public static void main(String[] args) throws Exception {
-        if(args.length!=3)throw new IllegalArgumentException("Usage: CudaBenchmark EXE NEW_OUTPUT_DIR quick|full");
-        Path exe=Path.of(args[0]), out=Path.of(args[1]);boolean quick=args[2].equals("quick");if(!quick&&!args[2].equals("full"))throw new IllegalArgumentException("Unknown profile");
-        Files.createDirectories(out.getParent()==null?Path.of("."):out.getParent());Files.createDirectory(out);
-        int[] sizes=quick?new int[]{1000,10000,100000}:new int[]{1000,10000,100000,1000000};int[] blocks=quick?new int[]{128,256,512}:new int[]{32,128,256,512,1024};int[] grids=quick?new int[]{0,20}:new int[]{0,20,80};int warm=2,repeats=5;
+        if (args.length != 3) {
+            throw new IllegalArgumentException("Usage: CudaBenchmark EXE NEW_OUTPUT_DIR quick|full|block-tuning");
+        }
+        Path exe = Path.of(args[0]);
+        Path out = Path.of(args[1]);
+        int[] sizes, blocks, grids;
+        switch (args[2]) {
+            case "quick" -> {
+                sizes = new int[]{1000, 10000, 100000};
+                blocks = new int[]{128, 256, 512};
+                grids = new int[]{0, 20};
+            }
+            case "full" -> {
+                sizes = new int[]{1000, 10000, 100000, 1000000};
+                blocks = new int[]{32, 128, 256, 512, 1024};
+                grids = new int[]{0, 20, 80};
+            }
+            case "block-tuning" -> {
+                sizes = new int[]{1000000};
+                blocks = new int[]{32, 64, 128, 256, 512, 1024};
+                grids = new int[]{0};
+            }
+            default -> throw new IllegalArgumentException("Unknown profile: " + args[2]);
+        }
+        Files.createDirectories(out.getParent() == null ? Path.of(".") : out.getParent());
+        Files.createDirectory(out);
+        int warm = 2, repeats = 5;
         try(var raw=Files.newBufferedWriter(out.resolve("raw.csv"));var summary=Files.newBufferedWriter(out.resolve("median.csv"))){
             raw.write("records,block,requested_grid,actual_grid,iteration,cpu_ms,gpu_end_to_end_ms,h2d_ms,kernel_ms,d2h_ms,init_ms,native_ms,encoding_ms,process_ms,global_detection_ms,equivalent\n");
             summary.write("records,block,requested_grid,cpu_median_ms,gpu_median_ms,speedup,gpu_records_per_second,median_transfer_ms,transfer_fraction_of_end_to_end\n");

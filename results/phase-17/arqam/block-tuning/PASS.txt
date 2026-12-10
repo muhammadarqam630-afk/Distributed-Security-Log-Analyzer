@@ -1,0 +1,1 @@
+Every measured and warm-up run matched the sequential security reference.
