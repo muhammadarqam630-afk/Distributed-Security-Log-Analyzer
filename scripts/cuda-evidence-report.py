@@ -1,0 +1,178 @@
+"""Generate a CUDA comparison report from archived measurements."""
+
+import argparse
+import csv
+import json
+import math
+from collections import defaultdict
+from html import escape
+from pathlib import Path
+from statistics import median
+
+
+STAGES = ("upload_ms", "kernel_ms", "download_ms", "native_ms")
+
+
+def read_rows(path):
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.DictReader(source))
+    if not rows:
+        raise ValueError(f"No measurements in {path}")
+    return rows
+
+
+def measurement(row, field):
+    value = float(row[field])
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"Invalid measurement for {field}")
+    return value
+
+
+def paired_stream_medians(rows):
+    trials = defaultdict(dict)
+    for row in rows:
+        key = (int(row["records"]), int(row["trial"]))
+        stream = int(row["streams"])
+        if min(key) < 1 or stream not in (1, 2) or stream in trials[key]:
+            raise ValueError("Invalid or duplicate stream trial")
+        trials[key][stream] = tuple(measurement(row, stage) for stage in STAGES)
+    groups = defaultdict(list)
+    for (records, trial), pair in trials.items():
+        if pair.keys() != {1, 2}:
+            raise ValueError(f"Unpaired stream trial for {records} records, trial {trial}")
+        for stream, timings in pair.items():
+            groups[records, stream].append(timings)
+    return [
+        (records, stream, len(timings), *(median(values) for values in zip(*timings)))
+        for (records, stream), timings in sorted(groups.items())
+    ]
+
+
+def table(headers, rows):
+    heading = "".join(f"<th scope='col'>{escape(label)}</th>" for label in headers)
+    body = "".join(
+        "<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in row) + "</tr>"
+        for row in rows
+    )
+    return f"<table><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def matched_gpu_runs(rows, environment):
+    runs = defaultdict(dict)
+    for row in rows:
+        if row["engine"] not in ("CUDA", "SEQUENTIAL"):
+            continue
+        engine = row["engine"]
+        key = (int(row["records"]), row["dataset_sha256"], row["threshold"], row["timing_scope"])
+        if row["environment"] != environment or row["comparison_status"] != "MATCHED" or engine in runs[key]:
+            raise ValueError("Mixed environments, unmatched results, or duplicate engine summary")
+        runs[key][engine] = row
+    for (records, _, _, scope), engines in sorted(runs.items()):
+        if engines.keys() != {"CUDA", "SEQUENTIAL"}:
+            raise ValueError(f"Incomplete CPU/GPU comparison for {records} records")
+        cpu, gpu = engines["SEQUENTIAL"], engines["CUDA"]
+        if cpu["security_sha256"] != gpu["security_sha256"]:
+            raise ValueError(f"Security fingerprint mismatch for {records} records")
+        yield (records, scope, f"{measurement(cpu, 'median_ms'):.4f}",
+               f"{measurement(gpu, 'median_ms'):.4f}",
+               f"{measurement(gpu, 'records_per_second'):,.0f}")
+
+
+def generate(evidence, profiling=None):
+    streams = paired_stream_medians(read_rows(evidence / "stream-comparison/trials.csv"))
+    blocks = []
+    for row in read_rows(evidence / "block-tuning/median.csv"):
+        blocks.append((
+            int(row["records"]), int(row["block"]), int(row["requested_grid"]) or "Automatic",
+            *(f"{measurement(row, field):,.3f}" for field in
+              ("cpu_median_ms", "gpu_median_ms", "speedup", "gpu_records_per_second")),
+        ))
+
+    stream_table = table(
+        ("Records", "Streams", "Trials", "Host to device (ms)", "Kernel (ms)",
+         "Device to host (ms)", "Native process (ms)"),
+        ((records, stream, count, *(f"{value:,.4f}" for value in times))
+         for records, stream, count, *times in streams),
+    )
+    block_table = table(
+        ("Records", "Threads per block", "Grid", "CPU median (ms)", "GPU median (ms)",
+         "CPU/GPU speedup", "GPU records/s"), blocks,
+    )
+    validation = evidence / "final-validation"
+    environment = json.loads((validation / "environment.json").read_text(encoding="utf-8-sig"))
+    matched = list(matched_gpu_runs(read_rows(validation / "seven-engine-summary.csv"),
+                                   environment["environment"]))
+    if not matched:
+        raise ValueError("Missing matched CPU/GPU validation runs")
+    matched_table = table(("Records", "Timing scope", "CPU median (ms)", "GPU median (ms)",
+                           "GPU records/s"), matched)
+    utilization = ""
+    if profiling is not None:
+        profile_rows = read_rows(profiling)
+        utilization_table = table(
+            ("Records", "Device", "Samples", "Median utilization (%)", "Peak utilization (%)",
+             "Peak memory used (MiB)"),
+            ((int(row["records"]), row["device_name"], int(row["samples"]),
+              *(measurement(row, field) for field in
+                ("median_gpu_percent", "peak_gpu_percent", "peak_memory_used_mib")))
+             for row in profile_rows),
+        )
+        utilization = ("<h2>Device utilization and memory use</h2>"
+                       "<p>Separate Phase 20 device-wide samples. Sampling may miss short spikes.</p>"
+                       + utilization_table)
+    maximum = max(row[4] for row in streams) or 1
+    kernel_chart = "".join(
+        f"<div class='bar'><span>{records:,} records, {stream} stream(s)</span>"
+        f"<meter min='0' max='{maximum}' value='{kernel}'></meter>"
+        f"<span>{kernel:.4f} ms</span></div>"
+        for records, stream, _, _, kernel, _, _ in streams
+    )
+    return f"""<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSLA CUDA execution evidence</title>
+<style>
+body {{ font: 16px system-ui; margin: 2rem auto; max-width: 70rem; padding: 0 1rem; color: #142033; }}
+table {{ border-collapse: collapse; }} th, td {{ padding: .5rem; border: 1px solid #cbd5e1; text-align: right; }}
+th {{ background: #e9f0f8; }} .bar {{ display: grid; grid-template-columns: 15rem 1fr 7rem; gap: .5rem; }}
+meter {{ width: 100%; }}
+</style>
+<h1>DSLA CUDA execution evidence</h1>
+<p>Published Phase 17 measurements from Arqam's GPU host.
+Device inventory: {escape(environment["gpu"])}.</p>
+<h2>One versus two streams</h2>
+<p>CUDA event times are accumulated across chunks. Stages can overlap.
+Native process time includes host-side work.</p>
+{stream_table}
+<h3>Median kernel event time</h3>
+{kernel_chart}
+<h2>Block size and CPU comparison</h2>
+<p>End-to-end medians for automatic grid selection. This timing scope differs
+from individual CUDA event measurements.</p>
+{block_table}
+<h2>Matched security results</h2>
+<p>Each CPU/GPU comparison uses the same dataset, threshold, timing scope,
+host, and resulting security fingerprint.</p>
+{matched_table}
+{utilization}
+<h2>Measurement limits</h2>
+<p>These inputs contain no controlled pinned-versus-pageable trial, explicit
+grid-size sweep, or per-kernel utilization measurement.</p>
+</html>
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("evidence", type=Path, help="Published Phase 17 Arqam evidence directory")
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--gpu-summary", type=Path, help="Optional Phase 20 GPU profiling summary CSV")
+    args = parser.parse_args()
+    try:
+        report = generate(args.evidence, args.gpu_summary)
+        args.output.write_text(report, encoding="utf-8")
+    except (OSError, ValueError, KeyError) as error:
+        parser.exit(1, f"Cannot generate CUDA evidence report: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
