@@ -12,6 +12,33 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopUiTest {
+    @Test void threatFiltersCombineSeverityRuleAndSearch() throws Exception {
+        var snapshot = new ReportSnapshot(2, 2, 0, 2, 0, 2, 1, List.of(
+                new ReportSnapshot.Alert("HIGH", "PASSWORD_SPRAY", "Target: 192.0.2.1"),
+                new ReportSnapshot.Alert("HIGH", "TARGETED_ACCOUNT", "Target: alice")), "");
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new ThreatPanel();
+            panel.update(snapshot);
+            var controls = (javax.swing.JPanel) panel.getComponent(0);
+            var search = (javax.swing.JTextField) controls.getComponent(1);
+            var severity = (javax.swing.JComboBox<?>) controls.getComponent(2);
+            var rule = (javax.swing.JComboBox<?>) controls.getComponent(3);
+            var tabs = (javax.swing.JTabbedPane) panel.getComponent(1);
+            var alerts = (javax.swing.JSplitPane) tabs.getComponentAt(0);
+            var table = (JTable) ((JScrollPane) alerts.getTopComponent()).getViewport().getView();
+
+            assertEquals(2, table.getRowCount());
+            severity.setSelectedItem("LOW");
+            assertEquals(0, table.getRowCount());
+            severity.setSelectedItem("HIGH");
+            rule.setSelectedItem("PASSWORD_SPRAY");
+            assertEquals(1, table.getRowCount());
+            search.setText("alice");
+            assertEquals(0, table.getRowCount());
+            search.setText("192.0.2.1");
+            assertEquals(1, table.getRowCount());
+        });
+    }
     @Test void threatSummariesGroupCombinedTargetsAndClearOnNextRun() throws Exception {
         var alerts = List.of(
                 new ReportSnapshot.Alert("HIGH", "SUCCESS_AFTER_FAILURES",
