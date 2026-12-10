@@ -10,10 +10,30 @@ static void check(cudaError_t e,const char* op){if(e!=cudaSuccess) throw std::ru
 #define CUDA(x) check((x),#x)
 template<class T> struct Device {T* p=nullptr; explicit Device(size_t n){if(n) CUDA(cudaMalloc(reinterpret_cast<void**>(&p),n*sizeof(T)));} ~Device(){if(p) cudaFree(p);} Device(const Device&)=delete; Device& operator=(const Device&)=delete;};
 struct Event {cudaEvent_t e{}; Event(){CUDA(cudaEventCreate(&e));} ~Event(){cudaEventDestroy(e);} Event(const Event&)=delete; Event& operator=(const Event&)=delete;};
+template<class T>
+struct PinnedBuffer {
+    T* data = nullptr;
+
+    explicit PinnedBuffer(size_t count) {
+        if (count) CUDA(cudaMallocHost(reinterpret_cast<void**>(&data), count * sizeof(T)));
+    }
+
+    ~PinnedBuffer() {
+        if (data) cudaFreeHost(data);
+    }
+
+    PinnedBuffer(const PinnedBuffer&) = delete;
+    PinnedBuffer& operator=(const PinnedBuffer&) = delete;
+};
+
 struct Stream {
     cudaStream_t handle{};
     Stream() { CUDA(cudaStreamCreateWithFlags(&handle, cudaStreamNonBlocking)); }
-    ~Stream() { cudaStreamDestroy(handle); }
+    ~Stream() {
+        // Drain queued work before buffers are released during error unwinding.
+        cudaStreamSynchronize(handle);
+        cudaStreamDestroy(handle);
+    }
     Stream(const Stream&) = delete;
     Stream& operator=(const Stream&) = delete;
 };
@@ -55,6 +75,8 @@ int main(int argc,char** argv){try{
  if (n) {
      Device<Record> records(n);
      Device<unsigned> dc(3), di(in.ips), du(in.users);
+     PinnedBuffer<Record> staging(n);
+     std::copy(in.rows.begin(), in.rows.end(), staging.data);
      Stream stream;
      StageTiming initialization, upload, analysis, download;
      initialization.record(stream.handle, [&] {
@@ -63,7 +85,7 @@ int main(int argc,char** argv){try{
          if (in.users) CUDA(cudaMemsetAsync(du.p, 0, in.users * sizeof(unsigned), stream.handle));
      });
      upload.record(stream.handle, [&] {
-         CUDA(cudaMemcpyAsync(records.p, in.rows.data(), n * sizeof(Record),
+         CUDA(cudaMemcpyAsync(records.p, staging.data, n * sizeof(Record),
                               cudaMemcpyHostToDevice, stream.handle));
      });
      analysis.record(stream.handle, [&] {
