@@ -1,0 +1,4 @@
+[HIGH] BRUTE_FORCE_BURST | Target: 192.0.2.1 | alice | Failed attempts: 2 | Repeated failed logins within the configured live window
+[HIGH] SUCCESS_AFTER_FAILURES | Target: 192.0.2.1 | alice | Failed attempts: 2 | Risk score: 70 | Successful login after repeated failures from the same IP
+[HIGH] PASSWORD_SPRAY | Target: 192.0.2.1 | Distinct accounts: 2 | Risk score: 60 | Failed logins from one IP against multiple accounts
+MonitorSnapshot[successful=1, failed=3, invalid=1, late=0, alerts=3, windowSuccessful=1, windowFailed=3, capacityEvictions=0, eventTime=2026-12-10T00:00:03]

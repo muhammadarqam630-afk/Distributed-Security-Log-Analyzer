@@ -50,12 +50,24 @@ final class LogFileFollower implements AutoCloseable {
             throw new IOException("Log path must be a regular file");
         }
         Object currentIdentity = identityOf(current);
-        if (channel != null && !identity.equals(currentIdentity)) {
-            int remaining = read(onLine, onRejectedLine);
-            if (remaining > 0) {
-                return remaining;
+        if (channel != null) {
+            long offset = channel.position();
+            boolean sameOpenContent = hasSameAnchor(channel, offset);
+            boolean changed = !identity.equals(currentIdentity)
+                    || (current.fileKey() == null && !pathHasSameAnchor(offset));
+            if (changed) {
+                if (sameOpenContent) {
+                    int remaining = read(onLine, onRejectedLine);
+                    if (remaining > 0) {
+                        return remaining;
+                    }
+                }
+                close();
+            } else if (channel.size() < offset || !sameOpenContent) {
+                channel.position(0);
+                framer.reset();
+                anchorSize = 0;
             }
-            close();
         }
         if (channel == null) {
             if (!openIfUnchanged(currentIdentity)) {
@@ -72,11 +84,6 @@ final class LogFileFollower implements AutoCloseable {
                 channel.position(end);
                 skipInitialContents = false;
             }
-        }
-        if (channel.size() < channel.position() || !hasSameAnchor()) {
-            channel.position(0);
-            framer.reset();
-            anchorSize = 0;
         }
         return read(onLine, onRejectedLine);
     }
@@ -125,14 +132,25 @@ final class LogFileFollower implements AutoCloseable {
         return Math.max(0, size);
     }
 
-    private boolean hasSameAnchor() throws IOException {
+    private boolean pathHasSameAnchor(long offset) throws IOException {
         if (anchorSize == 0) {
             return true;
         }
-        long start = channel.position() - anchorSize;
+        try (var current = FileChannel.open(path, StandardOpenOption.READ)) {
+            return hasSameAnchor(current, offset);
+        } catch (NoSuchFileException rotated) {
+            return false;
+        }
+    }
+
+    private boolean hasSameAnchor(FileChannel source, long offset) throws IOException {
+        if (anchorSize == 0) {
+            return true;
+        }
+        long start = offset - anchorSize;
         anchorCheck.clear().limit(anchorSize);
         while (anchorCheck.hasRemaining()) {
-            if (channel.read(anchorCheck, start + anchorCheck.position()) <= 0) {
+            if (source.read(anchorCheck, start + anchorCheck.position()) <= 0) {
                 return false;
             }
         }
