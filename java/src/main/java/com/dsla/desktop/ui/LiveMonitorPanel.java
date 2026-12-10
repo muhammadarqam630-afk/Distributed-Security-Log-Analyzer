@@ -5,6 +5,7 @@ import com.dsla.streaming.MonitorConfiguration;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -27,6 +28,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JButton stop = Theme.button("Stop", false);
     private final JButton browse = Theme.button("Browse", false);
     private final JCheckBox pauseDisplay = new JCheckBox("Pause display");
+    private final JComboBox<String> startPosition = new JComboBox<>(new String[]{"Read existing rows", "Follow new rows"});
     private final LiveEventTable events = new LiveEventTable();
     private final LiveAlertTable alerts = new LiveAlertTable();
     private final Timer refresh = new Timer(250, event -> render());
@@ -43,7 +45,7 @@ final class LiveMonitorPanel extends JPanel {
         tabs.addTab("Authentication events", Theme.scroll(events));
         tabs.addTab("Security alerts", Theme.scroll(alerts));
         var controls = Theme.panel(new java.awt.GridLayout(2, 1));
-        controls.add(Theme.flow(source, browse));
+        controls.add(Theme.flow(source, browse, startPosition));
         controls.add(Theme.flow(start, stop, pauseDisplay));
         add(controls, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
@@ -81,7 +83,12 @@ final class LiveMonitorPanel extends JPanel {
         events.update(List.of());
         alerts.update(List.of());
         totals.setText("No events processed");
-        var opened = new LiveDesktopSession(MonitorConfiguration.defaults(path));
+        var defaults = MonitorConfiguration.defaults(path);
+        var position = startPosition.getSelectedIndex() == 0
+                ? MonitorConfiguration.StartPosition.BEGINNING : MonitorConfiguration.StartPosition.END;
+        var opened = new LiveDesktopSession(new MonitorConfiguration(path, defaults.threshold(), defaults.window(),
+                defaults.retainedEvents(), defaults.queueCapacity(), defaults.pollInterval(),
+                defaults.correlationWindows(), position));
         session = opened;
         stopping = false;
         start.setEnabled(false);
@@ -89,6 +96,7 @@ final class LiveMonitorPanel extends JPanel {
         pauseDisplay.setEnabled(true);
         source.setEnabled(false);
         browse.setEnabled(false);
+        startPosition.setEnabled(false);
         status.setText("Starting file monitor.");
         refresh.start();
         opened.completion().whenComplete((ignored, failure) ->
@@ -114,6 +122,7 @@ final class LiveMonitorPanel extends JPanel {
         stop.setEnabled(false);
         source.setEnabled(true);
         browse.setEnabled(true);
+        startPosition.setEnabled(true);
         pauseDisplay.setEnabled(false);
         status.setText(failure == null ? "Monitoring stopped." : "Monitoring stopped after a file or processing error.");
     }
