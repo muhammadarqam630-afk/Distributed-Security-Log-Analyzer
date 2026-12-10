@@ -1,5 +1,6 @@
 package com.dsla.streaming;
 
+import com.dsla.detection.DetectionWindows;
 import com.dsla.parser.AuthenticationLogDecoder.Attempt;
 import org.junit.jupiter.api.Test;
 
@@ -76,6 +77,21 @@ class LiveThreatAnalyzerTest {
         } finally {
             workers.shutdownNow();
         }
+    }
+
+    @Test
+    void expiresEachCorrelationRuleUsingItsOwnWindow() {
+        var windows = new DetectionWindows(Duration.ofSeconds(3), Duration.ofSeconds(2),
+                Duration.ofSeconds(10));
+        var detector = new LiveThreatAnalyzer(2, Duration.ofMinutes(1), 20, windows);
+        detector.accept(failure(0));
+        detector.accept(failure(1));
+        assertTrue(detector.accept(new Attempt(START.plusSeconds(4), "192.0.2.1", "bob", "FAILED"))
+                .alerts().isEmpty());
+        assertTrue(detector.accept(new Attempt(START.plusSeconds(5), "192.0.2.1", "alice", "SUCCESS"))
+                .alerts().isEmpty());
+        var result = detector.accept(new Attempt(START.plusSeconds(6), "192.0.2.2", "alice", "FAILED"));
+        assertEquals("DISTRIBUTED_BRUTE_FORCE", result.alerts().get(0).getRule());
     }
 
     private static Attempt failure(int second) {

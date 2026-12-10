@@ -1,6 +1,7 @@
 package com.dsla.streaming;
 
 import com.dsla.detection.AlertRisk;
+import com.dsla.detection.DetectionWindows;
 import com.dsla.model.SecurityAlert;
 import com.dsla.parser.AuthenticationLogDecoder.Attempt;
 
@@ -34,15 +35,19 @@ final class LiveThreatAnalyzer {
     private LocalDateTime latest;
 
     LiveThreatAnalyzer(int threshold, Duration window, int capacity) {
+        this(threshold, window, capacity, DetectionWindows.uniform(window));
+    }
+
+    LiveThreatAnalyzer(int threshold, Duration window, int capacity, DetectionWindows windows) {
         if (threshold < 1 || threshold > capacity) {
             throw new IllegalArgumentException("Threshold must be within window capacity");
         }
         this.threshold = threshold;
         failures = new SlidingIndex<>(window, capacity);
-        recovery = new SlidingIndex<>(window, capacity);
-        spray = new DistinctFailureDetector(window, capacity, threshold, Attempt::ip, Attempt::username,
+        recovery = new SlidingIndex<>(windows.recovery(), capacity);
+        spray = new DistinctFailureDetector(windows.passwordSpray(), capacity, threshold, Attempt::ip, Attempt::username,
                 AlertRisk.Signal.PASSWORD_SPRAY, "Failed logins from one IP against multiple accounts");
-        distributed = new DistinctFailureDetector(window, capacity, threshold, Attempt::username, Attempt::ip,
+        distributed = new DistinctFailureDetector(windows.distributedBruteForce(), capacity, threshold, Attempt::username, Attempt::ip,
                 AlertRisk.Signal.DISTRIBUTED_BRUTE_FORCE, "Failed logins against one account from multiple IPs");
     }
 

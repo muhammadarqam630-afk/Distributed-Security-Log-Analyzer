@@ -1,15 +1,25 @@
 package com.dsla.streaming;
 
+import com.dsla.detection.DetectionWindows;
+
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Objects;
 
 public record MonitorConfiguration(Path path, int threshold, Duration window,
-                                   int retainedEvents, int queueCapacity, Duration pollInterval) {
+                                   int retainedEvents, int queueCapacity, Duration pollInterval,
+                                   DetectionWindows correlationWindows) {
+    public MonitorConfiguration(Path path, int threshold, Duration window,
+                                int retainedEvents, int queueCapacity, Duration pollInterval) {
+        this(path, threshold, window, retainedEvents, queueCapacity, pollInterval,
+                DetectionWindows.uniform(window));
+    }
+
     public MonitorConfiguration {
         Objects.requireNonNull(path, "Log path");
         Objects.requireNonNull(window, "Window");
         Objects.requireNonNull(pollInterval, "Poll interval");
+        Objects.requireNonNull(correlationWindows, "Correlation windows");
         if (threshold < 1 || retainedEvents < threshold || retainedEvents > 1_000_000
                 || queueCapacity < 1 || queueCapacity > 65_536
                 || window.isNegative() || window.isZero()
