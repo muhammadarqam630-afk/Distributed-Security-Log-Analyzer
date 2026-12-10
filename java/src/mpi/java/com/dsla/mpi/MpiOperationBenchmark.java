@@ -7,6 +7,7 @@ import java.util.Locale;
 
 /** MPJ microbenchmark with rank-level timing and payload checks. */
 public final class MpiOperationBenchmark {
+    private static volatile long computeResult;
     private MpiOperationBenchmark() {}
 
     public static void main(String[] args) throws Exception {
@@ -29,7 +30,7 @@ public final class MpiOperationBenchmark {
             if (rank == 0) System.out.println("operation,ranks,rank,elements,run,elapsed_ns");
 
             for (String operation : new String[]{"broadcast", "scatter", "gather", "reduce", "allreduce",
-                    "blocking_pair", "nonblocking_pair"}) {
+                    "blocking_pair", "nonblocking_pair", "blocking_compute_pair", "nonblocking_compute_pair"}) {
                 if (operation.endsWith("_pair") && ranks != 2) continue;
                 for (int run = -warmups; run < runs; run++) {
                     Arrays.fill(local, rank + 1);
@@ -46,7 +47,7 @@ public final class MpiOperationBenchmark {
                         case "gather" -> MPI.COMM_WORLD.Gather(local, 0, count, MPI.INT, root, 0, count, MPI.INT, 0);
                         case "reduce" -> MPI.COMM_WORLD.Reduce(local, 0, output, 0, count, MPI.INT, MPI.SUM, 0);
                         case "allreduce" -> MPI.COMM_WORLD.Allreduce(local, 0, output, 0, count, MPI.INT, MPI.SUM);
-                        case "blocking_pair" -> {
+                        case "blocking_pair", "blocking_compute_pair" -> {
                             if (rank == 0) {
                                 MPI.COMM_WORLD.Send(local, 0, count, MPI.INT, 1, 51);
                                 MPI.COMM_WORLD.Recv(output, 0, count, MPI.INT, 1, 51);
@@ -54,10 +55,12 @@ public final class MpiOperationBenchmark {
                                 MPI.COMM_WORLD.Recv(output, 0, count, MPI.INT, 0, 51);
                                 MPI.COMM_WORLD.Send(local, 0, count, MPI.INT, 0, 51);
                             }
+                            if (operation.equals("blocking_compute_pair")) computeResult = independentWork(count);
                         }
-                        case "nonblocking_pair" -> {
+                        case "nonblocking_pair", "nonblocking_compute_pair" -> {
                             var receive = MPI.COMM_WORLD.Irecv(output, 0, count, MPI.INT, 1 - rank, 52);
                             var send = MPI.COMM_WORLD.Isend(local, 0, count, MPI.INT, 1 - rank, 52);
+                            if (operation.equals("nonblocking_compute_pair")) computeResult = independentWork(count);
                             receive.Wait();
                             send.Wait();
                         }
@@ -97,5 +100,13 @@ public final class MpiOperationBenchmark {
     private static boolean gathered(int[] payload, int count) {
         for (int i = 0; i < payload.length; i++) if (payload[i] != i / count + 1) return false;
         return true;
+    }
+
+    private static long independentWork(int elements) {
+        long value = elements;
+        for (int i = 0; i < elements * 8; i++) {
+            value = Long.rotateLeft(value ^ i, 9) * 31 + i;
+        }
+        return value;
     }
 }
