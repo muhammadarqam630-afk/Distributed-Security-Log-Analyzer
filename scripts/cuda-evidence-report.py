@@ -71,6 +71,15 @@ def table(headers, rows):
     return f"<table><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table>"
 
 
+def chart(rows, unit):
+    maximum = max(value for _, value in rows) or 1
+    return "".join(
+        f"<div class='bar'><span>{escape(label)}</span>"
+        f"<meter min='0' max='{maximum}' value='{value}'></meter>"
+        f"<span>{value:,.4f} {escape(unit)}</span></div>" for label, value in rows
+    )
+
+
 def stream_deltas(rows):
     pairs = defaultdict(dict)
     for row in rows:
@@ -197,13 +206,9 @@ def generate(evidence, profiling=None):
         utilization = ("<h2>Device utilization and memory use</h2>"
                        "<p>Separate Phase 20 device-wide samples. Sampling may miss short spikes.</p>"
                        + utilization_table)
-    maximum = max(row[4] for row in streams) or 1
-    kernel_chart = "".join(
-        f"<div class='bar'><span>{records:,} records, {stream} stream(s)</span>"
-        f"<meter min='0' max='{maximum}' value='{kernel}'></meter>"
-        f"<span>{kernel:.4f} ms</span></div>"
-        for records, stream, _, _, kernel, _, _ in streams
-    )
+    kernel_chart = chart([(f"{row[0]:,} records, {row[1]} stream(s)", row[4]) for row in streams], "ms")
+    upload_chart = chart([(f"{row[0]:,} records, {row[1]} stream(s)", row[3]) for row in streams], "ms")
+    download_chart = chart([(f"{row[0]:,} records, {row[1]} stream(s)", row[5]) for row in streams], "ms")
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSLA CUDA execution evidence</title>
@@ -232,6 +237,10 @@ Native process time includes host-side work.</p>
         ((label, *item) for label, rows in traces for item in trace_transfers(rows)))}
 <h3>Median kernel event time</h3>
 {kernel_chart}
+<h3>Median host-to-device event time</h3>
+{upload_chart}
+<h3>Median device-to-host event time</h3>
+{download_chart}
 <h2>Block size and CPU comparison</h2>
 <p>End-to-end medians for automatic grid selection. This timing scope differs
 from individual CUDA event measurements.</p>
