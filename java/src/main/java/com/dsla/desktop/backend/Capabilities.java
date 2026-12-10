@@ -21,5 +21,5 @@ public final class Capabilities {
         }catch(IOException e){return "nvidia-smi unavailable: "+e.getMessage();}
         finally{if(p!=null&&p.isAlive())ProcessSupport.stop(p);if(log!=null)try{Files.deleteIfExists(log);}catch(IOException ignored){}}
     }
-    public static String status(Engine engine,Path root,Path exe){return switch(engine){case MPI->mpiReady(root)?"MPJ files present; runtime verified on execution":"MPJ unavailable/unbuilt (run scripts/phase7/build.ps1)";case CUDA->exe!=null&&Files.isRegularFile(exe)?"Native executable present; GPU verified on execution":"CUDA executable missing; NVIDIA host required";case DISTRIBUTED->"Local TCP workers or trusted remote TSV";default->"Available with Java";};}
+    public static String status(Engine engine,Path root,Path exe){return switch(engine){case MPI->mpiReady(root)?"MPJ files present; runtime verified on execution":"MPJ unavailable/unbuilt (run scripts/phase7/build.ps1)";case CUDA->exe!=null&&Files.isRegularFile(exe)?"Native executable present; GPU verified on execution":"CUDA executable missing; NVIDIA host required";case ADVANCED_DETECTION->"60-second detection windows; expected login hours 09:00 to 17:00 (log time)";case DISTRIBUTED->"Local TCP workers or trusted remote TSV";default->"Available with Java";};}
 }

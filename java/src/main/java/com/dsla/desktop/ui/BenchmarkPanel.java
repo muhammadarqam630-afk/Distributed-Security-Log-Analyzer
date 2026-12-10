@@ -10,7 +10,7 @@ import java.util.List;
 
 final class BenchmarkPanel extends JPanel {
     final JButton run=Theme.button("Run selected engines",true),cancel=Theme.button("Cancel",false),export=Theme.button("Export raw CSV",false),importCsv=Theme.button("Open existing CSV",false);
-    final JList<Engine> engines=new JList<>(Engine.values());final JSpinner warmups=new JSpinner(new SpinnerNumberModel(1,0,5,1)),runs=new JSpinner(new SpinnerNumberModel(3,1,10,1));
+    final JList<Engine> engines=new JList<>(java.util.Arrays.stream(Engine.values()).filter(engine -> engine != Engine.ADVANCED_DETECTION).toArray(Engine[]::new));final JSpinner warmups=new JSpinner(new SpinnerNumberModel(1,0,5,1)),runs=new JSpinner(new SpinnerNumberModel(3,1,10,1));
     final JLabel message=Theme.label("Select engines; the sequential reference is always included.",12,false,Theme.MUTED);
     private final JTable results=new JTable(),archive=new JTable();private final ChartPanel chart=new ChartPanel();private final JLabel archiveName=Theme.label("No imported file",12,false,Theme.MUTED);private final JTabbedPane tabs=new JTabbedPane();
     BenchmarkPanel(){super(new BorderLayout(0,12));setOpaque(false);engines.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);engines.setSelectedIndices(new int[]{0,1,2,3,4});engines.setVisibleRowCount(7);engines.setFixedCellHeight(25);

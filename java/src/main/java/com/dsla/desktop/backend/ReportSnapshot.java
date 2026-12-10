@@ -7,9 +7,25 @@ import java.util.regex.*;
 /** Read the existing DSLA report without guessing or manufacturing findings. */
 public record ReportSnapshot(int total,int valid,int successful,int failed,int invalid,int alertCount,
         double analysisMillis,List<Alert> alerts,String report) {
-    public record Alert(String severity,String rule,String details){}
+    public record Alert(String severity,String rule,String details){
+        private static final Pattern FIELDS = Pattern.compile(
+                "^Target: (.*?) \\| (?:Failed attempts|Distinct accounts|Distinct IPs): [0-9]+"
+                        + "(?: \\| Risk score: (100|[0-9]{1,2}))? \\| ");
+
+        public OptionalInt riskScore() {
+            Matcher matcher = FIELDS.matcher(details);
+            return matcher.find() && matcher.group(2) != null
+                    ? OptionalInt.of(Integer.parseInt(matcher.group(2))) : OptionalInt.empty();
+        }
+
+        public Optional<String> target() {
+            Matcher matcher = FIELDS.matcher(details);
+            return matcher.find() ? Optional.of(matcher.group(1)) : Optional.empty();
+        }
+    }
     public ReportSnapshot { alerts=List.copyOf(alerts); }
     public static ReportSnapshot parse(String report)throws IOException{
+        report = report.replace("\r\n", "\n");
         int total=count(report,"Total Logs"),valid=count(report,"Valid Logs"),success=count(report,"Successful Logins"),failed=count(report,"Failed Logins"),invalid=count(report,"Invalid Logs"),count=count(report,"Total Alerts");
         if((long)success+failed!=valid||(long)valid+invalid!=total)throw new IOException("Inconsistent report totals");
         String time=field(report,"Execution Time");double ms;
