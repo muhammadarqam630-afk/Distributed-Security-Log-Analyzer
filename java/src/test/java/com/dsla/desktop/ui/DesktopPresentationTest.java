@@ -8,6 +8,16 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopPresentationTest {
+    @Test void analysisFormKeepsDesktopEngineChoices() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var form = new AnalysisForm(java.nio.file.Path.of(".").toAbsolutePath());
+            assertEquals(com.dsla.desktop.backend.Engine.MULTITHREADED, form.engine.getSelectedItem());
+            assertEquals(com.dsla.desktop.backend.Engine.values().length, form.engine.getItemCount());
+            form.engine.setSelectedItem(com.dsla.desktop.backend.Engine.ADVANCED_DETECTION);
+            assertEquals(com.dsla.desktop.backend.Engine.ADVANCED_DETECTION, form.engine.getSelectedItem());
+        });
+    }
+
     @Test void liveEventsShowLateDispositionAndStayReadOnly() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var table = new LiveEventTable();
