@@ -205,7 +205,10 @@ def generate(evidence, profiling=None):
         )
         utilization = ("<h2>Device utilization and memory use</h2>"
                        "<p>Separate Phase 20 device-wide samples. Sampling may miss short spikes.</p>"
-                       + utilization_table)
+                       + utilization_table
+                       + "<h3>Peak sampled device memory</h3>"
+                       + chart([(f"{int(row['records']):,} records", measurement(row, "peak_memory_used_mib"))
+                                for row in profile_rows], "MiB"))
     kernel_chart = chart([(f"{row[0]:,} records, {row[1]} stream(s)", row[4]) for row in streams], "ms")
     upload_chart = chart([(f"{row[0]:,} records, {row[1]} stream(s)", row[3]) for row in streams], "ms")
     download_chart = chart([(f"{row[0]:,} records, {row[1]} stream(s)", row[5]) for row in streams], "ms")
