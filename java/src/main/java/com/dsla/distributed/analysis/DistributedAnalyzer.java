@@ -72,6 +72,7 @@ public final class DistributedAnalyzer {
     }
 
     public DistributedConfiguration configuration() { return configuration; }
+    public DistributedScheduler.Progress progress() { return scheduler.progress(); }
 
     public DistributedExecutionResult execute(List<LogEntry> logs) throws IOException, InterruptedException {
         return execute(logs, 0);
