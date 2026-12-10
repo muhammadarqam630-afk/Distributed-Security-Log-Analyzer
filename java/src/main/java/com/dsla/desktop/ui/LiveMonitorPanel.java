@@ -13,6 +13,11 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.Timer;
 import javax.swing.SwingUtilities;
+import javax.swing.RowFilter;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.TableModel;
+import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,6 +37,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JComboBox<String> startPosition = new JComboBox<>(new String[]{"Read existing rows", "Follow new rows"});
     private final LiveEventTable events = new LiveEventTable();
     private final LiveAlertTable alerts = new LiveAlertTable();
+    private final JTextField eventSearch = Theme.text("");
     private final ChartPanel windowChart = new ChartPanel();
     private final Timer refresh = new Timer(250, event -> render());
     private LiveDesktopSession session;
@@ -45,7 +51,9 @@ final class LiveMonitorPanel extends JPanel {
         source.setColumns(28);
         source.getAccessibleContext().setAccessibleName("Authentication CSV file");
         var tabs = new JTabbedPane();
-        tabs.addTab("Authentication events", Theme.scroll(events));
+        eventSearch.setColumns(18);
+        eventSearch.getAccessibleContext().setAccessibleName("Search recent authentication events");
+        tabs.addTab("Authentication events", searchable(events, eventSearch, this::filterEvents));
         tabs.addTab("Security alerts", Theme.scroll(alerts));
         var window = Theme.card(new BorderLayout(0, 8));
         window.add(Theme.label("Accepted logins in the 60-second event-time window", 13, true, Theme.TEXT), BorderLayout.NORTH);
@@ -68,6 +76,26 @@ final class LiveMonitorPanel extends JPanel {
         pauseDisplay.setEnabled(false);
         pauseDisplay.setToolTipText("Pause screen updates while ingestion and detection continue.");
         pauseDisplay.addActionListener(event -> render());
+    }
+
+    private static JPanel searchable(javax.swing.JTable table, JTextField search, Runnable update) {
+        var panel = Theme.panel(new BorderLayout(0, 4));
+        panel.add(Theme.flow(Theme.label("Search", 13, false, Theme.MUTED), search), BorderLayout.NORTH);
+        panel.add(Theme.scroll(table), BorderLayout.CENTER);
+        search.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent event) { update.run(); }
+            @Override public void removeUpdate(DocumentEvent event) { update.run(); }
+            @Override public void changedUpdate(DocumentEvent event) { update.run(); }
+        });
+        return panel;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void filterEvents() {
+        var sorter = (TableRowSorter<TableModel>) events.getRowSorter();
+        String query = eventSearch.getText().strip();
+        sorter.setRowFilter(query.isEmpty() ? null
+                : RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(query)));
     }
 
     private void chooseFile() {
