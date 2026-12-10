@@ -31,6 +31,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JLabel totals = Theme.label("No events processed", 13, true, Theme.TEXT);
     private final JLabel notification = Theme.label("", 13, true, Theme.GOLD);
     private final JLabel targets = Theme.label("", 13, false, Theme.MUTED);
+    private final JLabel delivery = Theme.label("", 13, false, Theme.MUTED);
     private final JButton start = Theme.button("Start monitoring", true);
     private final JButton stop = Theme.button("Stop", false);
     private final JButton browse = Theme.button("Browse", false);
@@ -83,7 +84,7 @@ final class LiveMonitorPanel extends JPanel {
         var footer = Theme.panel(new BorderLayout(0, 6));
         footer.add(totals, BorderLayout.NORTH);
         footer.add(Theme.flow(notification, targets), BorderLayout.CENTER);
-        footer.add(status, BorderLayout.SOUTH);
+        footer.add(Theme.flow(status, delivery), BorderLayout.SOUTH);
         add(footer, BorderLayout.SOUTH);
         browse.addActionListener(event -> chooseFile());
         start.addActionListener(event -> start());
@@ -152,6 +153,7 @@ final class LiveMonitorPanel extends JPanel {
         totals.setText("No events processed");
         notification.setText("");
         targets.setText("");
+        delivery.setText("");
         latestAlertSequence = 0;
         windowChart.setBars(List.of(), "Waiting for authentication events.");
         threatChart.setBars(List.of(), "Waiting for security alerts.");
@@ -202,6 +204,9 @@ final class LiveMonitorPanel extends JPanel {
     private void render() {
         if (session == null) return;
         var view = session.snapshot();
+        delivery.setText("Queue " + view.queueSize() + " · Backpressure " + view.backpressure()
+                + " · Capacity evictions " + view.statistics().capacityEvictions()
+                + " · Recent rows per table capped at " + LiveDesktopSession.DISPLAY_LIMIT);
         if (!stopping) {
             status.setText(view.sourcePresent() ? "Following the selected file." : "Waiting for the selected file.");
             status.setForeground(view.sourcePresent() ? Theme.GREEN : Theme.GOLD);
