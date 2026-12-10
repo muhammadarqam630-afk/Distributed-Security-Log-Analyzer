@@ -34,6 +34,20 @@ class MessageCodecTest {
         assertEquals(task, MessageCodec.readTask(new ByteArrayInputStream(encodeTask(task))));
     }
 
+    @Test
+    void validatesHeartbeatWorkerIdentifiersBeforeWritingFrames() throws Exception {
+        var output = new ByteArrayOutputStream();
+        var nonce = UUID.randomUUID();
+        for (String invalid : java.util.Arrays.asList(null, "", "a\nb", "x".repeat(65))) {
+            assertThrows(ProtocolException.class,
+                    () -> MessageCodec.writeHeartbeatResponse(output, nonce, invalid));
+        }
+        assertEquals(0, output.size());
+        MessageCodec.writeHeartbeatResponse(output, nonce, "worker-01");
+        assertEquals(new MessageCodec.HeartbeatResponse(nonce, "worker-01"),
+                MessageCodec.readHeartbeatResponse(new ByteArrayInputStream(output.toByteArray())));
+    }
+
     private DistributedTask task(
             ProcessingMode mode) {
 

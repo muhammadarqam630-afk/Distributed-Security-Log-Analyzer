@@ -111,6 +111,7 @@ public final class MessageCodec {
 
     public static void writeHeartbeatResponse(OutputStream output, UUID nonce, String workerId)
             throws IOException {
+        require(isHeartbeatWorkerId(workerId), "Invalid heartbeat worker identifier");
         writeFrame(output, ProtocolConstants.HEARTBEAT_RESPONSE, encodePayload(data -> {
             writeUuid(data, nonce);
             writeString(data, workerId);
@@ -122,12 +123,16 @@ public final class MessageCodec {
         try (DataInputStream data = payloadInput(payload)) {
             UUID nonce = readUuid(data);
             String workerId = readString(data);
-            require(!workerId.isBlank(), "Heartbeat response has no worker identifier");
+            require(isHeartbeatWorkerId(workerId), "Invalid heartbeat worker identifier");
             requireExhausted(data);
             return new HeartbeatResponse(nonce, workerId);
         } catch (EOFException truncated) {
             throw new ProtocolException("Truncated heartbeat response", truncated);
         }
+    }
+
+    private static boolean isHeartbeatWorkerId(String value) {
+        return value != null && value.matches("[A-Za-z0-9._-]{1,64}");
     }
 
     public static WorkerRequest readWorkerRequest(InputStream input) throws IOException {
