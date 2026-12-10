@@ -30,6 +30,7 @@ public final class LogMonitor implements AutoCloseable {
     private final Thread consumer = new Thread(this::analyze, "dsla-log-analysis");
     private volatile MonitorSnapshot snapshot = new MonitorSnapshot(0, 0, 0, 0, 0, 0, 0, 0, null);
     private volatile boolean producerDone;
+    private volatile boolean sourcePresent;
     private Throwable producerFailure;
 
     private LogMonitor(MonitorConfiguration config, Consumer<MonitorAlert> alerts, Consumer<MonitorEvent> events) {
@@ -64,6 +65,8 @@ public final class LogMonitor implements AutoCloseable {
         return queue.size();
     }
 
+    public boolean sourcePresent() { return sourcePresent; }
+
     public long backpressureEvents() {
         return backpressureEvents.get();
     }
@@ -95,6 +98,7 @@ public final class LogMonitor implements AutoCloseable {
                         enqueue(record);
                     }
                 }, () -> enqueue(new StreamingCsvDecoder.Record(null, false)));
+                sourcePresent = follower.sourcePresent();
                 if (bytes == 0) {
                     stopping.await(config.pollInterval().toMillis(), TimeUnit.MILLISECONDS);
                 }
