@@ -10,6 +10,7 @@ import java.util.*;
 
 final class ThreatPanel extends JPanel {
     private static final String ALL_RULES = "All detection rules";
+    private static final String ALL_SEVERITIES = "All severities";
     private final JComboBox<String> rule = new JComboBox<>(new String[]{ALL_RULES});
     private final DefaultTableModel model=new DefaultTableModel(new String[]{"Severity","Rule","Risk score","Details"},0){@Override public Class<?> getColumnClass(int column){return column==2?Integer.class:String.class;}@Override public boolean isCellEditable(int r,int c){return false;}};
     private final ThreatSummaryPanel summaries = new ThreatSummaryPanel();
@@ -18,6 +19,14 @@ final class ThreatPanel extends JPanel {
         search.setColumns(25);search.getAccessibleContext().setAccessibleName("Filter threats by text");add(Theme.flow(Theme.label("Filter",13,true,Theme.MUTED),search,severity,rule,count),BorderLayout.NORTH);detail.setLineWrap(true);detail.setWrapStyleWord(true);detail.setRows(4);JSplitPane split=new JSplitPane(JSplitPane.VERTICAL_SPLIT,Theme.scroll(table),Theme.scroll(detail));split.setResizeWeight(.82);split.setBorder(null);JTabbedPane views=new JTabbedPane();views.addTab("Alerts",split);views.addTab("Target summaries",summaries);add(views,BorderLayout.CENTER);
         severity.getAccessibleContext().setAccessibleName("Filter alerts by severity");
         rule.getAccessibleContext().setAccessibleName("Filter alerts by detection rule");
+        JButton clear = Theme.button("Clear filters", false);
+        clear.addActionListener(event -> {
+            search.setText("");
+            severity.setSelectedItem(ALL_SEVERITIES);
+            rule.setSelectedItem(ALL_RULES);
+            search.requestFocusInWindow();
+        });
+        ((JPanel) getComponent(0)).add(clear);
         table.getColumnModel().getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable source, Object value,
@@ -50,7 +59,7 @@ final class ThreatPanel extends JPanel {
             levels.add(alert.severity());
             rules.add(alert.rule());
         }
-        updateChoices(severity, "All severities", levels);
+        updateChoices(severity, ALL_SEVERITIES, levels);
         updateChoices(rule, ALL_RULES, rules);
         detail.setText("");
         filter();
