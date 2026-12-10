@@ -67,6 +67,11 @@ public final class DesktopFrame extends JFrame {
     private void importCsv(){if(busy)return;JFileChooser picker=new JFileChooser(root.resolve("results").toFile());picker.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("CSV evidence","csv"));if(picker.showOpenDialog(this)!=JFileChooser.APPROVE_OPTION)return;Path path=picker.getSelectedFile().toPath();try{benchmark.imported(CsvTable.read(path),path);status.setText("Loaded archived evidence · original data unchanged");}catch(IOException e){fail(e);}}
     boolean isBusy(){return busy;}RunController.Result latestResult(){return latest;}DesktopBenchmark.Result benchmarkResult(){return lastBenchmark;}
     void smokeClickAnalysis(Engine engine){form.engine.setSelectedItem(engine);navigate("Log analysis");form.run.doClick();}
+    void smokeClickAnalysis(Engine engine, Path dataset, int threshold) {
+        form.dataset.setText(dataset.toString());
+        form.threshold.setValue(threshold);
+        smokeClickAnalysis(engine);
+    }
     void smokeClickBenchmark(){benchmark.engines.setSelectedIndices(new int[]{0,1});benchmark.warmups.setValue(1);benchmark.runs.setValue(2);navigate("Benchmarks");benchmark.run.doClick();}
     String visibleReport(){return report.getText();}
 }
