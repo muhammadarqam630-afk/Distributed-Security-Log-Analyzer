@@ -10,6 +10,15 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBoundaryTest {
+    @Test void workerSnapshotReplacesPreviousObservation() throws Exception {
+        var progress = new com.dsla.distributed.scheduler.DistributedScheduler.Progress(1, 0, 0, 0, 0, 0);
+        var first = new WorkerSnapshot(java.time.Instant.EPOCH, java.util.List.of(), progress, 1, 0, false);
+        var second = new WorkerSnapshot(java.time.Instant.EPOCH.plusSeconds(1), java.util.List.of(), progress, 2, 0, true);
+        WorkerSnapshotFile.write(folder, first);
+        WorkerSnapshotFile.write(folder, second);
+        assertEquals(second, WorkerSnapshotFile.read(folder.resolve(WorkerSnapshotFile.NAME)));
+    }
+
     @Test void benchmarkExportCarriesScopeAndDoesNotOverwrite() throws IOException {
         var sample = new DesktopBenchmark.Sample(Engine.SEQUENTIAL, 1, 2.5, "input", "output", folder);
         var result = new DesktopBenchmark.Result(java.util.List.of(sample), java.util.List.of(), 3, 2, "input", "output");
