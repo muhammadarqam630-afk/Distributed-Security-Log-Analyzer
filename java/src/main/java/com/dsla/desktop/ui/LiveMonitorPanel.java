@@ -38,6 +38,7 @@ final class LiveMonitorPanel extends JPanel {
     private final LiveEventTable events = new LiveEventTable();
     private final LiveAlertTable alerts = new LiveAlertTable();
     private final JTextField eventSearch = Theme.text("");
+    private final JComboBox<String> eventStatus = new JComboBox<>(new String[]{"All statuses", "SUCCESS", "FAILED"});
     private final ChartPanel windowChart = new ChartPanel();
     private final Timer refresh = new Timer(250, event -> render());
     private LiveDesktopSession session;
@@ -53,7 +54,9 @@ final class LiveMonitorPanel extends JPanel {
         var tabs = new JTabbedPane();
         eventSearch.setColumns(18);
         eventSearch.getAccessibleContext().setAccessibleName("Search recent authentication events");
-        tabs.addTab("Authentication events", searchable(events, eventSearch, this::filterEvents));
+        tabs.addTab("Authentication events", searchable(events, eventSearch, this::filterEvents, eventStatus));
+        eventStatus.addActionListener(event -> filterEvents());
+        eventStatus.getAccessibleContext().setAccessibleName("Filter authentication status");
         tabs.addTab("Security alerts", Theme.scroll(alerts));
         var window = Theme.card(new BorderLayout(0, 8));
         window.add(Theme.label("Accepted logins in the 60-second event-time window", 13, true, Theme.TEXT), BorderLayout.NORTH);
@@ -78,9 +81,10 @@ final class LiveMonitorPanel extends JPanel {
         pauseDisplay.addActionListener(event -> render());
     }
 
-    private static JPanel searchable(javax.swing.JTable table, JTextField search, Runnable update) {
+    private static JPanel searchable(javax.swing.JTable table, JTextField search, Runnable update,
+                                     javax.swing.JComponent extra) {
         var panel = Theme.panel(new BorderLayout(0, 4));
-        panel.add(Theme.flow(Theme.label("Search", 13, false, Theme.MUTED), search), BorderLayout.NORTH);
+        panel.add(Theme.flow(Theme.label("Search", 13, false, Theme.MUTED), search, extra), BorderLayout.NORTH);
         panel.add(Theme.scroll(table), BorderLayout.CENTER);
         search.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent event) { update.run(); }
@@ -93,9 +97,17 @@ final class LiveMonitorPanel extends JPanel {
     @SuppressWarnings("unchecked")
     private void filterEvents() {
         var sorter = (TableRowSorter<TableModel>) events.getRowSorter();
-        String query = eventSearch.getText().strip();
-        sorter.setRowFilter(query.isEmpty() ? null
-                : RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(query)));
+        sorter.setRowFilter(combinedFilter(eventSearch, eventStatus, 3));
+    }
+
+    private static RowFilter<TableModel, Integer> combinedFilter(JTextField search, JComboBox<String> choice, int column) {
+        var filters = new java.util.ArrayList<RowFilter<TableModel, Integer>>();
+        String query = search.getText().strip();
+        if (!query.isEmpty()) filters.add(RowFilter.regexFilter("(?iu)" + java.util.regex.Pattern.quote(query)));
+        if (choice.getSelectedIndex() > 0) {
+            filters.add(RowFilter.regexFilter("^" + java.util.regex.Pattern.quote((String) choice.getSelectedItem()) + "$", column));
+        }
+        return filters.isEmpty() ? null : RowFilter.andFilter(filters);
     }
 
     private void chooseFile() {
