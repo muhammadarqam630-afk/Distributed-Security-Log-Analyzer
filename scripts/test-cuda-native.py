@@ -42,6 +42,10 @@ def main():
                 print(f'PASS pipeline boundary records={n}', flush=True)
             results.append(check(exe, p, rows, 7, 5, 256, 0, streams=1))
             print(f'PASS single-stream reference records={len(rows)}', flush=True)
+            n = chunk + 1
+            rows = [(1, 2, k, n - 1 - k) if k % 3 else (1, 1, -1, -1) for k in range(n)]
+            results.append(check(exe, p, rows, n, n, 256, 0))
+            print(f'PASS sparse high-cardinality histograms records={n}', flush=True)
         for invalid in ('BAD 0 0 0\n','DSLA_CUDA_V1 1 1 1\n1 2 2 0\n','DSLA_CUDA_V1 1 0 0\n','DSLA_CUDA_V1 0 0 0\nextra','DSLA_CUDA_V1 2000001 0 0\n'):
             p.write_text(invalid,encoding='ascii'); assert run(exe,p,256,0).returncode!=0
         p.write_text('DSLA_CUDA_V1 0 0 0\n',encoding='ascii'); assert run(exe,p,33,0).returncode!=0
