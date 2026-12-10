@@ -1,0 +1,2 @@
+# Preserve the CRLF bytes used in the archived Windows dataset hashes.
+n*/input.csv text eol=crlf

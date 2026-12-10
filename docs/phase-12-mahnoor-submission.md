@@ -5,7 +5,7 @@
 3. Review the generated `documentation/traceability.md` and `documentation/results.md`. A completed script is not a guarantee that every original instructor requirement has been met. Specifically, check MPI LAN execution, full CUDA evidence normalization, matched timing scope, and existing Phase 6 omissions. Do not claim a seven-engine matched comparison if the traceability report is partial.
 4. Save actual execution screenshots for the final run if required, and commit them by explicit filenames. Screenshots must be genuine. The generated PowerPoint is based on the observed evidence and may be supplemented with actual screenshots. No screenshot is synthesized.
 5. Push `mahnoor/phase-8-12-finalization` and create one PR into `main`; Arqam reviews and merges using a merge commit. Keep shared README changes coordinated; link the final session report after review. No existing README is overwritten automatically.
-6. On both computers synchronize `main` with `git pull --ff-only origin main`, verify identical `git rev-parse HEAD`, run `mvn -f java/pom.xml clean test`, record actual test count, and check `git status`. Count `git rev-list --count HEAD` and `git shortlog -sne HEAD`. The 1,000-commit target is a requirement, not a reason to fabricate changes. Report actual count and any shortfall.
+6. On both computers synchronize `main` with `git pull --ff-only origin main`, verify identical `git rev-parse HEAD`, run `mvn -f java/pom.xml clean test`, record actual test count, and check `git status`. Count `git rev-list --count HEAD` and `git shortlog -sne HEAD`. The 1001-commit target is a requirement, not a reason to fabricate changes. Report actual count and any shortfall.
 
 ## Demo sequence
 
