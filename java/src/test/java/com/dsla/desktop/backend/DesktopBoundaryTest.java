@@ -10,6 +10,12 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBoundaryTest {
+    @Test void rejectsOversizedWorkerTelemetry() throws IOException {
+        Path file = folder.resolve(WorkerSnapshotFile.NAME);
+        Files.writeString(file, "x".repeat(32769));
+        assertThrows(IOException.class, () -> WorkerSnapshotFile.read(file));
+    }
+
     @Test void workerSnapshotReplacesPreviousObservation() throws Exception {
         var progress = new com.dsla.distributed.scheduler.DistributedScheduler.Progress(1, 0, 0, 0, 0, 0);
         var first = new WorkerSnapshot(java.time.Instant.EPOCH, java.util.List.of(), progress, 1, 0, false);
