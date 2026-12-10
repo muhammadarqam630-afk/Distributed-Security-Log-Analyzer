@@ -83,6 +83,8 @@ filter.addEventListener("change", () => {{
     }}
 }});
 </script>
+<p>CPU divided by available processors over the measured interval.</p>
+{engine_chart(read(root / "profile-rtx4050/jvm-summary.csv"), "JVM process CPU utilization", "cpu_median_percent", "%")}
 </html>
 """
 
