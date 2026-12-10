@@ -32,6 +32,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JComboBox<String> startPosition = new JComboBox<>(new String[]{"Read existing rows", "Follow new rows"});
     private final LiveEventTable events = new LiveEventTable();
     private final LiveAlertTable alerts = new LiveAlertTable();
+    private final ChartPanel windowChart = new ChartPanel();
     private final Timer refresh = new Timer(250, event -> render());
     private LiveDesktopSession session;
     private boolean stopping;
@@ -46,6 +47,10 @@ final class LiveMonitorPanel extends JPanel {
         var tabs = new JTabbedPane();
         tabs.addTab("Authentication events", Theme.scroll(events));
         tabs.addTab("Security alerts", Theme.scroll(alerts));
+        var window = Theme.card(new BorderLayout(0, 8));
+        window.add(Theme.label("Accepted logins in the 60-second event-time window", 13, true, Theme.TEXT), BorderLayout.NORTH);
+        window.add(windowChart, BorderLayout.CENTER);
+        tabs.addTab("Window activity", window);
         var controls = Theme.panel(new java.awt.GridLayout(2, 1));
         controls.add(Theme.flow(source, browse, startPosition));
         controls.add(Theme.flow(start, stop, pauseDisplay));
@@ -88,6 +93,7 @@ final class LiveMonitorPanel extends JPanel {
         totals.setText("No events processed");
         notification.setText("");
         latestAlertSequence = 0;
+        windowChart.setBars(List.of(), "Waiting for authentication events.");
         var defaults = MonitorConfiguration.defaults(path);
         var position = startPosition.getSelectedIndex() == 0
                 ? MonitorConfiguration.StartPosition.BEGINNING : MonitorConfiguration.StartPosition.END;
@@ -144,6 +150,10 @@ final class LiveMonitorPanel extends JPanel {
             return;
         }
         var stats = view.statistics();
+        windowChart.setBars(List.of(
+                new ChartPanel.Bar("Successful", stats.windowSuccessful(), Theme.GREEN, Integer.toString(stats.windowSuccessful())),
+                new ChartPanel.Bar("Failed", stats.windowFailed(), Theme.RED, Integer.toString(stats.windowFailed()))),
+                "No accepted events in the window.");
         totals.setText("Accepted logins " + (stats.successful() + stats.failed()) + " · Successful "
                 + stats.successful() + " · Failed " + stats.failed() + " · Invalid " + stats.invalid()
                 + " · Late " + stats.late() + " · Alerts " + stats.alerts());
