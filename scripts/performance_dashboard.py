@@ -95,6 +95,12 @@ def render(root, baseline=None):
     profiling_environment = json.loads((root / "profile-rtx4050/environment.json").read_text(encoding="utf-8-sig"))
     mpi = [row for row in rows if row["engine"] == "MPI" and row["median_non_compute_residual_ns"]]
     mpi_chart = bars(mpi, "median_non_compute_residual_ns", lambda row: row["records"] + " records", "ns") if mpi else ""
+    scaling = "".join(
+        f"<h3>{escape(engine)}</h3>" + bars(sorted((row for row in rows if row["engine"] == engine),
+                                                 key=lambda row: int(row["records"])),
+                                          "median_ms", lambda row: f"{int(row['records']):,} records", "ms")
+        for engine in sorted({row["engine"] for row in rows})
+    )
     options = "".join(f"<option value='{size}'>{size:,} records</option>"
                       for size in sorted({int(row["records"]) for row in rows + profiles}))
     return f"""<!doctype html>
@@ -126,6 +132,8 @@ Profiling: {escape(profiling_environment["environment"])} · {escape(profiling_e
 <p>Efficiency divides speedup by configured units. Units can be threads, ranks, workers or a GPU.</p>
 {engine_chart(rows, "Efficiency per configured unit", "efficiency", "ratio")}
 {engine_chart(rows, "Throughput by engine", "records_per_second", "records/s")}
+<h2>Elapsed time across dataset sizes</h2>
+{scaling}
 <h2>MPI non-compute residual</h2>
 <p>End-to-end residual beyond the slowest rank compute interval, including costs besides communication.</p>
 {mpi_chart}
