@@ -29,6 +29,7 @@ final class LiveMonitorPanel extends JPanel {
     private final LiveAlertTable alerts = new LiveAlertTable();
     private final Timer refresh = new Timer(250, event -> render());
     private LiveDesktopSession session;
+    private boolean stopping;
 
     LiveMonitorPanel(Path root) {
         super(new BorderLayout(0, 10));
@@ -74,6 +75,7 @@ final class LiveMonitorPanel extends JPanel {
         totals.setText("No events processed");
         var opened = new LiveDesktopSession(MonitorConfiguration.defaults(path));
         session = opened;
+        stopping = false;
         start.setEnabled(false);
         stop.setEnabled(true);
         source.setEnabled(false);
@@ -86,6 +88,7 @@ final class LiveMonitorPanel extends JPanel {
 
     void requestStop() {
         if (session != null) {
+            stopping = true;
             stop.setEnabled(false);
             status.setText("Stopping after queued events are processed.");
             session.requestStop();
@@ -107,6 +110,10 @@ final class LiveMonitorPanel extends JPanel {
     private void render() {
         if (session == null) return;
         var view = session.snapshot();
+        if (!stopping) {
+            status.setText(view.sourcePresent() ? "Following the selected file." : "Waiting for the selected file.");
+            status.setForeground(view.sourcePresent() ? Theme.GREEN : Theme.GOLD);
+        }
         var stats = view.statistics();
         totals.setText("Accepted logins " + (stats.successful() + stats.failed()) + " · Successful "
                 + stats.successful() + " · Failed " + stats.failed() + " · Invalid " + stats.invalid()
