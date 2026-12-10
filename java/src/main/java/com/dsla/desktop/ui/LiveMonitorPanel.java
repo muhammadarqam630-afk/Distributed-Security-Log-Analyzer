@@ -30,6 +30,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JLabel status = Theme.label("Choose an authentication CSV.", 13, false, Theme.MUTED);
     private final JLabel totals = Theme.label("No events processed", 13, true, Theme.TEXT);
     private final JLabel notification = Theme.label("", 13, true, Theme.GOLD);
+    private final JLabel targets = Theme.label("", 13, false, Theme.MUTED);
     private final JButton start = Theme.button("Start monitoring", true);
     private final JButton stop = Theme.button("Stop", false);
     private final JButton browse = Theme.button("Browse", false);
@@ -76,7 +77,7 @@ final class LiveMonitorPanel extends JPanel {
         add(tabs, BorderLayout.CENTER);
         var footer = Theme.panel(new BorderLayout(0, 6));
         footer.add(totals, BorderLayout.NORTH);
-        footer.add(notification, BorderLayout.CENTER);
+        footer.add(Theme.flow(notification, targets), BorderLayout.CENTER);
         footer.add(status, BorderLayout.SOUTH);
         add(footer, BorderLayout.SOUTH);
         browse.addActionListener(event -> chooseFile());
@@ -145,6 +146,7 @@ final class LiveMonitorPanel extends JPanel {
         alerts.update(List.of());
         totals.setText("No events processed");
         notification.setText("");
+        targets.setText("");
         latestAlertSequence = 0;
         windowChart.setBars(List.of(), "Waiting for authentication events.");
         var defaults = MonitorConfiguration.defaults(path);
@@ -212,6 +214,7 @@ final class LiveMonitorPanel extends JPanel {
                 + " · Late " + stats.late() + " · Alerts " + stats.alerts());
         events.update(view.events());
         alerts.update(view.alerts());
+        updateTargets(view.alerts());
         if (!view.alerts().isEmpty()) {
             var newest = view.alerts().get(view.alerts().size() - 1);
             if (newest.sequence() > latestAlertSequence) {
@@ -221,5 +224,27 @@ final class LiveMonitorPanel extends JPanel {
                         + newest.alert().getSeverity() + " " + newest.alert().getRule());
             }
         }
+    }
+
+    private void updateTargets(List<com.dsla.streaming.MonitorAlert> observations) {
+        var sources = new java.util.HashSet<String>();
+        var accounts = new java.util.HashSet<String>();
+        for (var observation : observations) {
+            var alert = observation.alert();
+            String target = alert.getTarget();
+            switch (alert.getRule()) {
+                case "PASSWORD_SPRAY" -> sources.add(target);
+                case "DISTRIBUTED_BRUTE_FORCE", "UNUSUAL_LOGIN_TIME" -> accounts.add(target);
+                case "BRUTE_FORCE_BURST", "SUCCESS_AFTER_FAILURES" -> {
+                    int split = target.indexOf(" | ");
+                    if (split > 0) {
+                        sources.add(target.substring(0, split));
+                        accounts.add(target.substring(split + 3));
+                    }
+                }
+                default -> { }
+            }
+        }
+        targets.setText("Recent alert targets · Source IPs " + sources.size() + " · Accounts " + accounts.size());
     }
 }
