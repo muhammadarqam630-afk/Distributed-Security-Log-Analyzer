@@ -3,6 +3,7 @@
 import argparse
 import csv
 import math
+from statistics import median
 from html import escape
 from pathlib import Path
 
@@ -49,7 +50,27 @@ def workload_table(rows):
                   for key, workers in sorted(groups.items()) for counts in [list(workers.values())]))
 
 
-def render(sweep, workload=None):
+def optimized_table(rows):
+    groups = {}
+    for row in rows:
+        key = (row["dataset_sha256"], row["threshold"], int(row["threads_limit"]), int(row["batch_size"]))
+        trial = int(row["run"])
+        sample = (int(row["workers_used"]), int(row["sequential_ns"]), int(row["parallel_ns"]))
+        trials = groups.setdefault(key, {})
+        if trial < 1 or trial in trials or min(sample) < 1 or sample[0] > key[2]:
+            raise ValueError("Invalid or duplicate optimized detector trial")
+        trials[trial] = sample
+    comparisons = []
+    for (dataset, threshold, threads, batch), trials in sorted(groups.items()):
+        workers, sequential, parallel = zip(*trials.values())
+        baseline, optimized = median(sequential), median(parallel)
+        comparisons.append((dataset, threshold, threads, batch, max(workers), len(trials),
+                            f"{baseline / 1e6:.3f}", f"{optimized / 1e6:.3f}", f"{baseline / optimized:.3f}"))
+    return table(("Dataset SHA-256", "Threshold", "Thread limit", "Batch", "Max workers", "Trials",
+                  "Sequential (ms)", "Parallel (ms)", "Speedup"), comparisons)
+
+
+def render(sweep, workload=None, optimized=None):
     if any(row["security_equivalence"] != "PASS" for row in sweep):
         raise ValueError("Sweep contains unverified security results")
     columns = ("requested_parallelism", "mode", "workers", "median_ms", "speedup",
@@ -73,6 +94,10 @@ def render(sweep, workload=None):
     workload_section = "" if workload is None else (
         "<h2>Worker distribution</h2><p>Static assignments and observed worker counts "
         "are reported separately by measurement type.</p>" + workload_table(workload))
+    optimized_section = "" if optimized is None else (
+        "<h2>Original and optimized advanced detection</h2>"
+        "<p>Paired parsed-to-global trials from the optimized detector benchmark.</p>"
+        + optimized_table(optimized))
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><title>DSLA parallel evaluation</title>
 <style>
@@ -91,6 +116,7 @@ Timing scope: parsed records through completed global detection.</p>
 {speedup}
 {heap_section}
 {workload_section}
+{optimized_section}
 </html>
 """
 
@@ -100,6 +126,8 @@ if __name__ == "__main__":
     parser.add_argument("sweep", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--workload", type=Path)
+    parser.add_argument("--optimized", type=Path)
     args = parser.parse_args()
     workload = read_csv(args.workload) if args.workload else None
-    args.output.write_text(render(read_csv(args.sweep), workload), encoding="utf-8")
+    optimized = read_csv(args.optimized) if args.optimized else None
+    args.output.write_text(render(read_csv(args.sweep), workload, optimized), encoding="utf-8")
