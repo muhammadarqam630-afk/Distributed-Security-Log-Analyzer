@@ -10,6 +10,7 @@ public final class AnalysisRunnable implements Runnable {
 
     private final int partitionId;
     private final List<LogEntry> records;
+    private final boolean validateFields;
 
     private final AtomicBoolean started =
             new AtomicBoolean(false);
@@ -22,6 +23,11 @@ public final class AnalysisRunnable implements Runnable {
             int partitionId,
             List<LogEntry> records) {
 
+        this(partitionId, records, false);
+    }
+
+    AnalysisRunnable(int partitionId, List<LogEntry> records, boolean validateFields) {
+
         if (partitionId < 0) {
             throw new IllegalArgumentException(
                     "Partition ID cannot be negative"
@@ -30,6 +36,7 @@ public final class AnalysisRunnable implements Runnable {
 
         this.partitionId = partitionId;
         this.records = List.copyOf(records);
+        this.validateFields = validateFields;
     }
 
     @Override
@@ -45,7 +52,8 @@ public final class AnalysisRunnable implements Runnable {
 
             result = PartialAnalysisResult.analyze(
                     partitionId,
-                    records
+                    records,
+                    validateFields
             );
 
         } catch (Throwable error) {

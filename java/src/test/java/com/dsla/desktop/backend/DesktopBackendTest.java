@@ -3,6 +3,12 @@ package com.dsla.desktop.backend;
 import java.nio.file.*;
 import java.io.*;
 import java.util.*;
+import com.dsla.forkjoin.ForkJoinAnalyzer;
+import com.dsla.model.LogEntry;
+import com.dsla.mpi.MpiSecurity;
+import com.dsla.parallel.MultithreadedAnalyzer;
+import com.dsla.producerconsumer.ProducerConsumerAnalyzer;
+import com.dsla.sequential.SequentialAnalyzer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
@@ -54,6 +60,52 @@ class DesktopBackendTest {
         assertEquals(4L, result.snapshot().alerts().stream().filter(alert -> alert.riskScore().isPresent()).count());
     }
     @Test void medianPreservesInputAndRejectsBadTime(){double[] data={8,2,4,6};assertEquals(5,DesktopBenchmark.median(data));assertArrayEquals(new double[]{8,2,4,6},data);assertThrows(IllegalArgumentException.class,()->DesktopBenchmark.median(new double[]{Double.NaN}));}
+    @Test void parallelSecurityCombinesFailuresAcrossWorkersAndPreservesInvalidCounts() throws Exception {
+        var logs = List.of(
+                new LogEntry("2026-12-10 00:00:11", "ip", "user", "FAILED"),
+                new LogEntry("2026-02-30 00:00:00", "ip", "user", "FAILED"),
+                new LogEntry("2026-12-10 00:00:12", "ip", "user", "SUCCESS"),
+                new LogEntry("bad-date", "ip", "user", "SUCCESS"),
+                new LogEntry("2026-12-10 00:00:10", "ip", "user", "FAILED"));
+        var expected = new SequentialAnalyzer(2).analyze(logs, 1);
+        assertEquals(3, expected.getInvalidLogs());
+        assertEquals(3, expected.getAlerts().size());
+        for (var mode : MultithreadedAnalyzer.WorkerMode.values()) {
+            MpiSecurity.requireMatch(expected, new MultithreadedAnalyzer(2, mode).analyzeSecurity(logs, 1, 2));
+        }
+        for (var mode : ProducerConsumerAnalyzer.BufferMode.values()) {
+            MpiSecurity.requireMatch(expected, new ProducerConsumerAnalyzer(2, 2, mode).analyzeSecurity(logs, 1, 2));
+        }
+        MpiSecurity.requireMatch(expected, new ForkJoinAnalyzer(2, 1, 2).analyze(logs, 1));
+    }
+    @Test void batchedAnalysisMatchesUnbatchedAlertsWithUnsortedCrossBatchFailures() throws Exception {
+        Path input = dir.resolve("large-style.csv");
+        Files.writeString(input, """
+                timestamp,ip,username,status
+                2026-12-10 00:01:00,ip,user,FAILED
+                bad-date,ip,user,FAILED
+                2026-12-10 00:00:00,ip,user,FAILED
+                2026-12-10 00:10:00,other,account,FAILED
+                2026-12-10 00:00:59,ip,user,FAILED
+                malformed row
+                2026-12-10 00:01:00,ip,user,FAILED
+                2026-12-10 00:10:01,other,account,FAILED
+                2026-12-10 00:10:02,other,account,FAILED
+                2026-12-10 00:00:02,ip,other,SUCCESS
+                """);
+        var reader = new com.dsla.reader.LogReader();
+        var logs = reader.readLogs(input.toString());
+        var expected = new SequentialAnalyzer(3).analyze(logs, reader.getInvalidRecords());
+        assertEquals(4, expected.getAlerts().stream().filter(a -> a.getRule().equals("BRUTE_FORCE_BURST"))
+                .mapToInt(a -> a.getFailedAttempts()).max().orElseThrow());
+        for (Engine engine : List.of(Engine.SEQUENTIAL, Engine.MULTITHREADED, Engine.PRODUCER_CONSUMER, Engine.FORK_JOIN)) {
+            var request = new RunRequest(engine, input, 2, 2, 1, 3, 1, 2, 60, null, null, 256, "py");
+            MpiSecurity.requireMatch(expected, LargeDatasetAnalysis.run(request, dir, 2));
+        }
+        try (var files = Files.list(dir)) {
+            assertEquals(List.of(input), files.toList());
+        }
+    }
     @Test void duplicateWorkerEndpointsRejected()throws Exception{Path p=dir.resolve("workers.tsv");Files.writeString(p,"a\t127.0.0.1\t9000\t1\nb\t127.0.0.1\t9000\t1\n");assertThrows(IOException.class,()->LocalWorkers.read(p));}
     @Test void workerConfigAcceptsBomAndComments()throws Exception{Path p=dir.resolve("workers.tsv");Files.writeString(p,"\uFEFF# config\na\t127.0.0.1\t9000\t1\n");assertEquals(1,LocalWorkers.read(p).size());assertEquals("a",LocalWorkers.read(p).get(0).id());}
     @Test void reportParserUsesExistingGenerator()throws Exception{var r=new com.dsla.model.AnalysisResult();r.incrementSuccessfulLogins();r.incrementInvalidLogs();String text=new com.dsla.report.ReportGenerator().generateReport(r);var result=ReportSnapshot.parse(text);assertEquals(2,result.total());assertEquals(1,result.valid());assertEquals(1,result.invalid());assertEquals(0,result.alertCount());}

@@ -9,7 +9,7 @@ import javax.swing.border.EmptyBorder;
 final class AnalysisForm extends JPanel {
     final JComboBox<Engine> engine=new JComboBox<>(Engine.values());
     final JTextField dataset=Theme.text(""),workerFile=Theme.text(""),cudaExe=Theme.text(""),python=Theme.text(System.getenv().getOrDefault("DSLA_PYTHON","python"));
-    final JSpinner threads=spin(4,1,16),ranks=spin(4,1,16),workers=spin(2,1,4),threshold=spin(5,1,1000000),chunk=spin(1024,1,4096),queue=spin(128,1,65536),timeout=spin(180,10,1800);
+    final JSpinner threads=spin(4,1,16),ranks=spin(4,1,16),workers=spin(2,1,4),threshold=spin(5,1,1000000),chunk=spin(1024,1,4096),queue=spin(128,1,65536),timeout=spin(1800,10,1800);
     final JComboBox<Integer> block=new JComboBox<>(new Integer[]{32,64,128,256,512,1024});final JCheckBox external=new JCheckBox("Use existing worker TSV (trusted network only)");
     final JLabel capability=Theme.label("",12,false,Theme.MUTED);final JButton run=Theme.button("Run security analysis",true),cancel=Theme.button("Cancel",false);
     private final Path root;private final JPanel options=new JPanel(new GridBagLayout());private final JButton datasetBrowse=Theme.button("Browse…",false),workerBrowse=Theme.button("Browse…",false),cudaBrowse=Theme.button("Browse…",false),sample=Theme.button("Use sample CSV",false);

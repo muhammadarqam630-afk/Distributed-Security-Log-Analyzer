@@ -2,6 +2,7 @@
 package com.dsla.parallel;
 
 import com.dsla.model.LogEntry;
+import com.dsla.detection.GlobalThreatAnalysis;
 import com.dsla.model.AnalysisResult;
 
 import java.util.ArrayList;
@@ -45,6 +46,12 @@ public final class MultithreadedAnalyzer {
             List<LogEntry> logs)
             throws InterruptedException {
 
+        return analyzePartials(logs, false);
+    }
+
+    private List<PartialAnalysisResult> analyzePartials(List<LogEntry> logs, boolean validateFields)
+            throws InterruptedException {
+
         List<List<LogEntry>> partitions =
                 LogPartitioner.partition(
                         logs,
@@ -72,7 +79,8 @@ public final class MultithreadedAnalyzer {
                 AnalysisRunnable worker =
                         new AnalysisRunnable(
                                 i,
-                                partitions.get(i)
+                                partitions.get(i),
+                                validateFields
                         );
 
                 Thread thread = new Thread(
@@ -104,7 +112,8 @@ public final class MultithreadedAnalyzer {
                 workers.add(
                         new AnalysisThread(
                                 i,
-                                partitions.get(i)
+                                partitions.get(i),
+                                validateFields
                         )
                 );
             }
@@ -156,6 +165,13 @@ public final class MultithreadedAnalyzer {
                 analyzePartials(logs),
                 failureThreshold
         );
+    }
+
+    public AnalysisResult analyzeSecurity(List<LogEntry> logs, int readerInvalid, int failureThreshold)
+            throws InterruptedException {
+        var merged = ResultMerger.mergeStatistics(analyzePartials(logs, true));
+        return GlobalThreatAnalysis.finish(merged.records(), readerInvalid, merged.successfulLogins(),
+                merged.failedLogins(), merged.failuresByIp(), merged.failuresByUsername(), failureThreshold);
     }
 
     public int getRequestedThreads() {

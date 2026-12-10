@@ -18,7 +18,7 @@ final class ChartPanel extends JPanel {
         getAccessibleContext().setAccessibleDescription(description);
         repaint();
     }
-    private static final Font CHART_FONT = new Font("SansSerif", Font.PLAIN, 12);
+    private static final Font CHART_FONT = Theme.font(12, false);
 
     @Override public String getToolTipText(MouseEvent event) {
         if (bars.isEmpty()) return null;

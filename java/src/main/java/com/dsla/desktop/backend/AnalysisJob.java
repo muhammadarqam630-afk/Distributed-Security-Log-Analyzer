@@ -30,30 +30,25 @@ public final class AnalysisJob {
         String inputHash=ComparisonMain.sha(r.dataset());
         System.out.println("Engine: "+r.engine()+" | Dataset: "+r.dataset());
         String report,digest;
-        if(r.engine()==Engine.MPI){
+        if (r.engine()!=Engine.ADVANCED_DETECTION && LargeDatasetAnalysis.applies(r.dataset())) {
+            AnalysisResult actual=LargeDatasetAnalysis.run(r,out,LargeDatasetAnalysis.BATCH_RECORDS);
+            report=new ReportGenerator().generateReport(actual);
+            digest=MpiSecurity.digest(actual);
+        }else if(r.engine()==Engine.MPI){
             var evidence=new MpiProcessAdapter().execute(Path.of("."),r.python(),new MpiProcessAdapter.Request(r.dataset(),out.resolve("mpi"),r.ranks(),r.threshold(),0,1,Duration.ofSeconds(Math.max(2,r.timeoutSeconds()-2))));
             report=Files.readString(evidence.output().resolve("security.txt"));digest=evidence.securitySha256();
             if(!inputHash.equals(evidence.datasetSha256()))throw new IllegalStateException("MPI dataset changed");
             System.out.println("MPI adapter verified "+evidence.ranks()+" ranks; multicore deployment.");
         }else{
-            LogReader reader=new LogReader();List<LogEntry> logs=List.copyOf(reader.readLogs(r.dataset().toString()));int invalid=reader.getInvalidRecords();
-            AnalysisResult actual;long start=System.nanoTime();
-            switch(r.engine()){
-                case SEQUENTIAL -> actual=new SequentialAnalyzer(r.threshold()).analyze(logs,invalid);
-                case ADVANCED_DETECTION -> actual=SequentialAnalyzer.withAdvancedDetection(r.threshold(),
-                        DetectionWindows.uniform(Duration.ofSeconds(60)),
-                        new LoginHours(LocalTime.of(9,0),LocalTime.of(17,0))).analyze(logs,invalid);
-                case MULTITHREADED -> {actual=new MultithreadedAnalyzer(r.threads()).analyze(logs,r.threshold());addInvalid(actual,invalid);}
-                case PRODUCER_CONSUMER -> {actual=new ProducerConsumerAnalyzer(r.threads(),r.queue()).analyze(logs,r.threshold());addInvalid(actual,invalid);}
-                case FORK_JOIN -> actual=new ForkJoinAnalyzer(r.threads(),r.chunk(),r.threshold()).analyze(logs,invalid);
-                case DISTRIBUTED -> {
-                    if(r.workerFile()==null){try(var workers=new LocalWorkers(out,r.workers())){actual=MonitoredWorkerRun.execute(r,logs,invalid,workers.list(),out,System.out);}}
-                    else actual=externalWorkers(r,logs,invalid,out);
+            LogReader reader=new LogReader();List<LogEntry> logs=Collections.unmodifiableList(reader.readLogs(r.dataset().toString()));int invalid=reader.getInvalidRecords();
+            AnalysisResult actual;
+            if (r.engine()==Engine.DISTRIBUTED && r.workerFile()==null) {
+                try (var workers=new LocalWorkers(out,r.workers())) {
+                    actual=runEngine(r,logs,invalid,workers.list(),out);
                 }
-                case CUDA -> actual=new CudaAnalyzer(new CudaConfiguration(r.cudaExecutable(),r.cudaBlock(),0,r.threshold(),Duration.ofSeconds(Math.max(1,r.timeoutSeconds()-2)))).execute(logs,invalid).securityResult();
-                default -> throw new AssertionError(r.engine());
+            } else {
+                actual=runEngine(r,logs,invalid,List.of(),out);
             }
-            long elapsed=System.nanoTime()-start;
             AnalysisResult expected=new SequentialAnalyzer(r.threshold()).analyze(logs,invalid);
             digest=MpiSecurity.digest(actual);
             if (r.engine() == Engine.ADVANCED_DETECTION) {
@@ -67,8 +62,7 @@ public final class AnalysisJob {
                 MpiSecurity.requireMatch(expected,actual);
                 if(!digest.equals(MpiSecurity.digest(expected)))throw new IllegalStateException("Complete security fingerprint mismatch");
             }
-            // Desktop analysis interval includes local worker startup/cleanup when automatically deployed.
-            actual.setExecutionTimeNanos(elapsed);actual.setExecutionMode(r.engine().toString());report=new ReportGenerator().generateReport(actual);
+            actual.setExecutionMode(r.engine().toString());report=new ReportGenerator().generateReport(actual);
         }
         if(!inputHash.equals(ComparisonMain.sha(r.dataset())))throw new IllegalStateException("Dataset changed during execution");
         ReportSnapshot snapshot=ReportSnapshot.parse(report.replace("\r\n","\n"));
@@ -77,7 +71,31 @@ public final class AnalysisJob {
         try(var writer=Files.newBufferedWriter(out.resolve("verified.properties"),StandardOpenOption.CREATE_NEW)){meta.store(writer,"Verified complete security findings");}
         System.out.println("DSLA_DESKTOP_ANALYSIS_PASS engine="+r.engine().name()+" records="+snapshot.total()+" alerts="+snapshot.alertCount());
     }
-    private static void addInvalid(AnalysisResult result,int invalid){for(int i=0;i<invalid;i++)result.incrementInvalidLogs();}
+    static AnalysisResult runEngine(RunRequest r,List<LogEntry> logs,int invalid,List<Worker> workers,Path out)
+            throws Exception {
+        long start=System.nanoTime();
+        AnalysisResult actual=switch(r.engine()){
+            case SEQUENTIAL -> new SequentialAnalyzer(r.threshold()).analyze(logs,invalid);
+            case ADVANCED_DETECTION -> SequentialAnalyzer.withAdvancedDetection(r.threshold(),
+                    DetectionWindows.uniform(Duration.ofSeconds(60)),
+                    new LoginHours(LocalTime.of(9,0),LocalTime.of(17,0))).analyze(logs,invalid);
+            case MULTITHREADED -> new MultithreadedAnalyzer(r.threads()).analyzeSecurity(logs,invalid,r.threshold());
+            case PRODUCER_CONSUMER -> new ProducerConsumerAnalyzer(r.threads(),r.queue()).analyzeSecurity(logs,invalid,r.threshold());
+            case FORK_JOIN -> new ForkJoinAnalyzer(r.threads(),r.chunk(),r.threshold()).analyze(logs,invalid);
+            case DISTRIBUTED -> r.workerFile()==null
+                    ?MonitoredWorkerRun.execute(r,logs,invalid,workers,out,System.out)
+                    :externalWorkers(r,logs,invalid,out);
+            case CUDA -> {
+                var execution=new CudaAnalyzer(new CudaConfiguration(r.cudaExecutable(),r.cudaBlock(),0,r.threshold(),
+                        Duration.ofSeconds(Math.max(1,r.timeoutSeconds()-2)))).execute(logs,invalid);
+                System.out.println("CUDA batches completed: "+execution.batches());
+                yield execution.securityResult();
+            }
+            case MPI -> throw new IllegalArgumentException("MPI requires a dataset file");
+        };
+        actual.setExecutionTimeNanos(System.nanoTime()-start);
+        return actual;
+    }
     private static AnalysisResult externalWorkers(RunRequest request, List<LogEntry> logs, int invalid, Path directory)
             throws Exception {
         var endpoints = LocalWorkers.read(request.workerFile());

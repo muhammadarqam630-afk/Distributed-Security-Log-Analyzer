@@ -66,7 +66,8 @@ public class ThreatDetector {
         this.loginHours = loginHours;
     }
 
-    private static final Duration BRUTE_FORCE_WINDOW = Duration.ofSeconds(60);
+    public static final int WINDOW_SECONDS = 60;
+    private static final Duration BRUTE_FORCE_WINDOW = Duration.ofSeconds(WINDOW_SECONDS);
 
     private final Map<String, List<LocalDateTime>> loginHistory =
             new TreeMap<>();
@@ -204,44 +205,37 @@ public class ThreatDetector {
         }
     }
 
+    public static void addCountAlerts(AnalysisResult result, int threshold) {
+        addCountAlerts(result.getFailuresByIp(), threshold, "SUSPICIOUS_IP",
+                "Repeated failed logins from one IP", result::addAlert);
+        addCountAlerts(result.getFailuresByUsername(), threshold, "TARGETED_ACCOUNT",
+                "Repeated failed logins against an account", result::addAlert);
+    }
+
     private void detectSuspiciousIPs(Consumer<SecurityAlert> alerts) {
-
-        for (Map.Entry<String, Integer> entry
-                : result.getFailuresByIp().entrySet()) {
-
-            if (entry.getValue() >= failureThreshold) {
-
-                alerts.accept(
-                    new SecurityAlert(
-                        "SUSPICIOUS_IP",
-                        entry.getKey(),
-                        entry.getValue(),
-                        "HIGH",
-                        "Repeated failed logins from one IP"
-                    )
-                );
-            }
-        }
+        addCountAlerts(result.getFailuresByIp(), failureThreshold, "SUSPICIOUS_IP",
+                "Repeated failed logins from one IP", alerts);
     }
 
     private void detectTargetedAccounts(Consumer<SecurityAlert> alerts) {
+        addCountAlerts(result.getFailuresByUsername(), failureThreshold, "TARGETED_ACCOUNT",
+                "Repeated failed logins against an account", alerts);
+    }
 
-        for (Map.Entry<String, Integer> entry
-                : result.getFailuresByUsername().entrySet()) {
+    private static void addCountAlerts(Map<String, Integer> counts, int threshold, String rule,
+            String description, Consumer<SecurityAlert> alerts) {
+        counts.forEach((target, count) -> {
+            if (count >= threshold) alerts.accept(new SecurityAlert(rule, target, count, "HIGH", description));
+        });
+    }
 
-            if (entry.getValue() >= failureThreshold) {
+    public static void addBurstAlert(AnalysisResult result, int threshold, String target, int maximum) {
+        addBurstAlert(result::addAlert, threshold, target, maximum);
+    }
 
-                alerts.accept(
-                    new SecurityAlert(
-                        "TARGETED_ACCOUNT",
-                        entry.getKey(),
-                        entry.getValue(),
-                        "HIGH",
-                        "Repeated failed logins against an account"
-                    )
-                );
-            }
-        }
+    private static void addBurstAlert(Consumer<SecurityAlert> alerts, int threshold, String target, int maximum) {
+        if (maximum >= threshold) alerts.accept(new SecurityAlert("BRUTE_FORCE_BURST", target, maximum, "HIGH",
+                threshold + " or more failures within 60 seconds"));
     }
 
     private void detectBruteForceBursts(Consumer<SecurityAlert> alerts) {
@@ -279,18 +273,7 @@ public class ThreatDetector {
                 );
             }
 
-            if (maximumFailures >= failureThreshold) {
-
-                alerts.accept(
-                    new SecurityAlert(
-                        "BRUTE_FORCE_BURST",
-                        entry.getKey(),
-                        maximumFailures,
-                        "HIGH",
-                        "failureThreshold + \" or more failures within 60 seconds\""
-                    )
-                );
-            }
+            addBurstAlert(alerts, failureThreshold, entry.getKey(), maximumFailures);
         }
     }
 

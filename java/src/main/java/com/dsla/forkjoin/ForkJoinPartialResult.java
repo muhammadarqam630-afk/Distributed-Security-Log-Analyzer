@@ -2,11 +2,7 @@
 package com.dsla.forkjoin;
 
 import com.dsla.model.LogEntry;
-
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
+import com.dsla.detection.GlobalThreatAnalysis;
 
 import java.util.List;
 import java.util.Map;
@@ -23,11 +19,6 @@ public record ForkJoinPartialResult(
         int invalidLogs,
         Map<String, Integer> failuresByIp,
         Map<String, Integer> failuresByUsername) {
-
-    private static final DateTimeFormatter FORMATTER =
-            DateTimeFormatter
-                    .ofPattern("uuuu-MM-dd HH:mm:ss")
-                    .withResolverStyle(ResolverStyle.STRICT);
 
     public ForkJoinPartialResult {
 
@@ -104,26 +95,7 @@ public record ForkJoinPartialResult(
 
     public static Classification classify(LogEntry log) {
 
-        if (log == null
-                || log.getTimestamp() == null
-                || log.getStatus() == null
-                || log.getIpAddress() == null
-                || log.getIpAddress().trim().isEmpty()
-                || log.getUsername() == null
-                || log.getUsername().trim().isEmpty()) {
-
-            return Classification.INVALID;
-        }
-
-        try {
-
-            LocalDateTime.parse(
-                    log.getTimestamp(),
-                    FORMATTER
-            );
-
-        } catch (DateTimeParseException error) {
-
+        if (!GlobalThreatAnalysis.hasValidFields(log)) {
             return Classification.INVALID;
         }
 

@@ -89,7 +89,9 @@ final class MonitoredWorkerRun {
 
     private static void writeAttempts(Path directory, com.dsla.distributed.scheduler.ScheduleResult schedule)
             throws IOException {
-        try (var writer = Files.newBufferedWriter(directory.resolve("worker-attempts.csv"), StandardOpenOption.CREATE_NEW)) {
+        Path attempts = directory.resolve("worker-attempts.csv");
+        if (Files.exists(attempts)) attempts = Files.createTempFile(directory, "worker-attempts-", ".csv");
+        try (var writer = Files.newBufferedWriter(attempts)) {
             writer.write("task_index,attempt,worker,previous_worker,outcome,elapsed_ns\n");
             int previousTask = -1;
             String previousWorker = "";
