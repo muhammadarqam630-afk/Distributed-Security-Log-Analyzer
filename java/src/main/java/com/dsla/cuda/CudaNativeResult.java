@@ -45,7 +45,36 @@ public record CudaNativeResult(ForkJoinPartialResult statistics, int gridSize, i
     }
     private static int integer(String s) {int i=Integer.parseInt(s);if(i<0) throw new IllegalArgumentException("Negative result count");return i;}
     private static Map<String,Integer> map(String line,List<String> names) {
-        var t=tokens(line,names.size());var result=new HashMap<String,Integer>();
-        for(int i=0;i<t.length;i++){int count=integer(t[i]);if(count>0) result.put(names.get(i),count);}return result;
+        if (line == null) {
+            throw new IllegalArgumentException("Missing histogram");
+        }
+        var result = new HashMap<String, Integer>();
+        int index = 0;
+        for (String name : names) {
+            while (index < line.length() && Character.isWhitespace(line.charAt(index))) {
+                index++;
+            }
+            int start = index;
+            while (index < line.length() && !Character.isWhitespace(line.charAt(index))) {
+                index++;
+            }
+            if (start == index) {
+                throw new IllegalArgumentException("Missing histogram count");
+            }
+            int count = Integer.parseInt(line, start, index, 10);
+            if (count < 0) {
+                throw new IllegalArgumentException("Negative result count");
+            }
+            if (count > 0) {
+                result.put(name, count);
+            }
+        }
+        while (index < line.length() && Character.isWhitespace(line.charAt(index))) {
+            index++;
+        }
+        if (index != line.length()) {
+            throw new IllegalArgumentException("Unexpected histogram count");
+        }
+        return result;
     }
 }
