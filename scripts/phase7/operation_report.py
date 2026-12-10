@@ -67,6 +67,26 @@ def table(headings, rows):
     return f"<table><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table>"
 
 
+def compute_comparison(summary):
+    groups = defaultdict(dict)
+    for operation, ranks, count, _, latency in summary:
+        if operation.endswith("_compute_pair"):
+            groups[ranks, count][operation] = latency
+    rows = []
+    for (ranks, count), timings in sorted(groups.items()):
+        if timings.keys() != {"blocking_compute_pair", "nonblocking_compute_pair"}:
+            raise ValueError("Incomplete independent-compute comparison")
+        blocking = timings["blocking_compute_pair"]
+        nonblocking = timings["nonblocking_compute_pair"]
+        rows.append((ranks, count, f"{blocking:.2f}", f"{nonblocking:.2f}", f"{blocking - nonblocking:.2f}"))
+    if not rows:
+        return ""
+    return ("<h2>Independent computation during exchanges</h2>"
+            "<p>Identical local work runs after the blocking exchange or before waiting on the "
+            "non-blocking requests. The difference is an elapsed-time observation.</p>"
+            + table(("Ranks", "Ints per rank", "Blocking (µs)", "Non-blocking (µs)", "Difference (µs)"), rows))
+
+
 def render(operations, archived):
     summary = operation_medians(read_rows(operations))
     operation_table = table(("Operation", "Ranks", "Ints per rank", "Trials", "Median slowest rank (µs)"),
@@ -99,6 +119,7 @@ th {{ background: #eaf1fa; }} meter {{ width: 10rem; }}
 trial, then the median across trials. Payload checks and synchronization
 before each call are outside the timing interval.</p>
 {operation_table}
+{compute_comparison(summary)}
 <h2>Archived DSLA scaling</h2>
 <p>Arqam's local multicore measurements. Strong scaling fixes total records.
 Weak scaling fixes records per rank.</p>
