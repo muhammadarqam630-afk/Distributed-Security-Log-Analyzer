@@ -36,6 +36,22 @@ def table(headings, rows):
     return f"<table><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table>"
 
 
+def bars(rows, field, label, unit):
+    values = [(label(row), number(row, field)) for row in rows]
+    maximum = max(value for _, value in values) or 1
+    return "<ul>" + "".join(
+        f"<li>{escape(name)} <meter min='0' max='{maximum}' value='{value}'></meter> "
+        f"{value:,.3f} {escape(unit)}</li>" for name, value in values) + "</ul>"
+
+
+def engine_chart(rows, title, field, unit):
+    groups = []
+    for size in sorted({int(row["records"]) for row in rows}):
+        group = [row for row in rows if int(row["records"]) == size]
+        groups.append(f"<h3>{size:,} records</h3>" + bars(group, field, lambda row: row["engine"], unit))
+    return f"<h2>{escape(title)}</h2>" + "".join(groups)
+
+
 def render(root):
     rows = read(root / "compatibility/seven-engine-summary.csv")
     return f"""<!doctype html>
@@ -49,6 +65,7 @@ th {{ background: #eaf2fb; }} meter {{ width: 12rem; }}
 <h1>DSLA performance dashboard</h1>
 <h2>Matched processing-engine comparison</h2>
 {comparison(rows)}
+{engine_chart(rows, "Median elapsed time by engine", "median_ms", "ms")}
 </html>
 """
 
