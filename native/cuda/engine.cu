@@ -114,6 +114,20 @@ __global__ void analyze(const Record* rows, int n, unsigned* counts,
         }
     }
 }
+
+constexpr int chunkCapacity = 262144;
+
+static int automaticGrid(int records, int block, const cudaDeviceProp& properties) {
+    constexpr int waves = 2;
+    int activeBlocksPerMultiprocessor = 0;
+    CUDA(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
+        &activeBlocksPerMultiprocessor, analyze, block, 0));
+    const int availableWork = (std::min(records, chunkCapacity) + block - 1) / block;
+    const int residentBlocks = activeBlocksPerMultiprocessor * properties.multiProcessorCount;
+    return std::max(1, std::min({availableWork, waves * residentBlocks, 65535,
+                                 properties.maxGridSize[0]}));
+}
+
 int main(int argc,char** argv){try{
  auto start=std::chrono::steady_clock::now();
  if(argc!=4) throw std::runtime_error("usage: dsla_cuda INPUT BLOCK GRID (0=automatic)");
@@ -121,10 +135,10 @@ int main(int argc,char** argv){try{
  auto in=dsla::read_input(argv[1]); int n=static_cast<int>(in.rows.size());
  CUDA(cudaSetDevice(0)); cudaDeviceProp prop{}; CUDA(cudaGetDeviceProperties(&prop,0));
  if(block>prop.maxThreadsPerBlock) throw std::runtime_error("block exceeds device limit");
- if(!grid) grid=std::min(65535,std::max(1,(n+block-1)/block)); if(grid>prop.maxGridSize[0]) throw std::runtime_error("grid exceeds device limit");
+ if (!grid) grid = automaticGrid(n, block, prop);
+ if (grid > prop.maxGridSize[0]) throw std::runtime_error("grid exceeds device limit");
  std::vector<unsigned> ips(in.ips),users(in.users); unsigned counts[3]={}; float h2d=0,kernel=0,d2h=0,init=0;
  if (n) {
-     constexpr int chunkCapacity = 262144;
      const int capacity = std::min(n, chunkCapacity);
      Device<Record> records(capacity), nextRecords(n > capacity ? capacity : 0);
      Device<unsigned> dc(3), di(in.ips), du(in.users);
