@@ -4,9 +4,13 @@ import com.dsla.desktop.backend.ReportSnapshot;
 
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.JButton;
+import javax.swing.JPanel;
 import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 
 /** Groups reported findings by target without adding together overlapping failed logins. */
 final class ThreatSummaryPanel extends JTabbedPane {
@@ -24,8 +28,12 @@ final class ThreatSummaryPanel extends JTabbedPane {
     private final DefaultTableModel addresses = model("IP address");
 
     ThreatSummaryPanel() {
-        addTab("Suspicious accounts", table(accounts));
-        addTab("IP threat summary", table(addresses));
+        this(null);
+    }
+
+    ThreatSummaryPanel(Consumer<String> openAlerts) {
+        addTab("Suspicious accounts", table(accounts, openAlerts));
+        addTab("IP threat summary", table(addresses, openAlerts));
     }
 
     void update(ReportSnapshot snapshot) {
@@ -77,10 +85,22 @@ final class ThreatSummaryPanel extends JTabbedPane {
         };
     }
 
-    private static javax.swing.JScrollPane table(DefaultTableModel model) {
+    private static java.awt.Component table(DefaultTableModel model, Consumer<String> openAlerts) {
         JTable table = new JTable(model);
         Theme.table(table);
         table.getColumnModel().getColumn(2).setPreferredWidth(500);
-        return Theme.scroll(table);
+        var scroll = Theme.scroll(table);
+        if (openAlerts == null) return scroll;
+        var panel = new JPanel(new BorderLayout());
+        var investigate = Theme.button("Search alerts for selected target", false);
+        investigate.setEnabled(false);
+        table.getSelectionModel().addListSelectionListener(event -> investigate.setEnabled(table.getSelectedRow() >= 0));
+        investigate.addActionListener(event -> {
+            int selected = table.getSelectedRow();
+            if (selected >= 0) openAlerts.accept((String) model.getValueAt(table.convertRowIndexToModel(selected), 0));
+        });
+        panel.add(scroll, BorderLayout.CENTER);
+        panel.add(Theme.flow(investigate), BorderLayout.SOUTH);
+        return panel;
     }
 }

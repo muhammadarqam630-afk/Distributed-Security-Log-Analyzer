@@ -14,10 +14,11 @@ final class ThreatPanel extends JPanel {
     private final JCheckBox scoredOnly = new JCheckBox("Scored alerts only");
     private final JComboBox<String> rule = new JComboBox<>(new String[]{ALL_RULES});
     private final DefaultTableModel model=new DefaultTableModel(new String[]{"Severity","Rule","Risk score","Details"},0){@Override public Class<?> getColumnClass(int column){return column==2?Integer.class:String.class;}@Override public boolean isCellEditable(int r,int c){return false;}};
-    private final ThreatSummaryPanel summaries = new ThreatSummaryPanel();
+    private final JTabbedPane views = new JTabbedPane();
+    private final ThreatSummaryPanel summaries = new ThreatSummaryPanel(this::investigateTarget);
     private final JTable table=new JTable(model);private final JTextField search=Theme.text("");private final JComboBox<String> severity=new JComboBox<>(new String[]{"All severities"});private final JLabel count=Theme.label("No analysis loaded",13,false,Theme.MUTED);private final JTextArea detail=Theme.area();
     ThreatPanel(){super(new BorderLayout(0,12));setOpaque(false);Theme.table(table);table.getColumnModel().getColumn(0).setPreferredWidth(90);table.getColumnModel().getColumn(1).setPreferredWidth(210);table.getColumnModel().getColumn(2).setPreferredWidth(100);table.getColumnModel().getColumn(3).setPreferredWidth(620);table.getColumnModel().getColumn(2).setHeaderRenderer((t,value,selected,focused,row,column)->{ JComponent header=(JComponent)t.getTableHeader().getDefaultRenderer().getTableCellRendererComponent(t,value,selected,focused,row,column);header.setToolTipText("Detection score from 0 to 100. Legacy alerts may have no score.");return header; });
-        search.setColumns(25);search.getAccessibleContext().setAccessibleName("Filter threats by text");add(Theme.flow(Theme.label("Filter",13,true,Theme.MUTED),search,severity,rule,count),BorderLayout.NORTH);detail.setLineWrap(true);detail.setWrapStyleWord(true);detail.setRows(4);JSplitPane split=new JSplitPane(JSplitPane.VERTICAL_SPLIT,Theme.scroll(table),Theme.scroll(detail));split.setResizeWeight(.82);split.setBorder(null);JTabbedPane views=new JTabbedPane();views.addTab("Alerts",split);views.addTab("Target summaries",summaries);add(views,BorderLayout.CENTER);
+        search.setColumns(25);search.getAccessibleContext().setAccessibleName("Filter threats by text");add(Theme.flow(Theme.label("Filter",13,true,Theme.MUTED),search,severity,rule,count),BorderLayout.NORTH);detail.setLineWrap(true);detail.setWrapStyleWord(true);detail.setRows(4);JSplitPane split=new JSplitPane(JSplitPane.VERTICAL_SPLIT,Theme.scroll(table),Theme.scroll(detail));split.setResizeWeight(.82);split.setBorder(null);views.addTab("Alerts",split);views.addTab("Target summaries",summaries);add(views,BorderLayout.CENTER);
         severity.getAccessibleContext().setAccessibleName("Filter alerts by severity");
         rule.getAccessibleContext().setAccessibleName("Filter alerts by detection rule");
         JButton clear = Theme.button("Clear filters", false);
@@ -56,6 +57,15 @@ final class ThreatPanel extends JPanel {
         table.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) showSelectedFinding();
         });
+    }
+
+    private void investigateTarget(String target) {
+        severity.setSelectedItem(ALL_SEVERITIES);
+        rule.setSelectedItem(ALL_RULES);
+        scoredOnly.setSelected(false);
+        search.setText(target);
+        filter();
+        views.setSelectedIndex(0);
     }
 
     private void showSelectedFinding() {
