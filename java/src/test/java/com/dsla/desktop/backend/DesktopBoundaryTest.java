@@ -10,6 +10,13 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBoundaryTest {
+    @Test void processTailIsBoundedAndAllowsMissingLogs() throws IOException {
+        Path log = folder.resolve("console.txt");
+        assertEquals("", ProcessSupport.tail(log, 10));
+        Files.writeString(log, "abcdefghij12345");
+        assertEquals("[Earlier output omitted]\n12345", ProcessSupport.tail(log, 5));
+    }
+
     @Test void rejectsOversizedWorkerTelemetry() throws IOException {
         Path file = folder.resolve(WorkerSnapshotFile.NAME);
         Files.writeString(file, "x".repeat(32769));
