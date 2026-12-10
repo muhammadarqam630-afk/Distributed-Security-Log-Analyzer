@@ -106,6 +106,11 @@ def render(operations, archived):
                       "Point-to-point calls (µs)", "Scatter and reductions (µs)"),
                      rank_medians(read_rows(archived / "allocations.csv"),
                                   read_rows(archived / "communication.csv")))
+    frames = read_rows(archived / "message-size-summary.csv")
+    frame_table = table(("Frame cap (bytes)", "Largest frame (bytes)", "Ranks", "Records", "Median (ms)"),
+                        ((int(row["max_task_bytes"]), int(row["observed_max_task_bytes"]),
+                          int(row["ranks"]), int(row["records"]), f"{int(row['median_mpi_ns']) / 1e6:.3f}")
+                         for row in frames))
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><title>DSLA MPI benchmark report</title>
 <style>
@@ -128,6 +133,9 @@ Weak scaling fixes records per rank.</p>
 <p>Each row shows rank-local medians from the scaling trials. The compute and
 communication intervals can overlap across ranks.</p>
 {workload}
+<h2>Task frame-size experiment</h2>
+<p>Archived timings at fixed workload and rank count, grouped by configured byte budget.</p>
+{frame_table}
 </html>
 """
 
