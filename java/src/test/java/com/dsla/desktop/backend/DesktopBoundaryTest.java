@@ -10,6 +10,15 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBoundaryTest {
+    @Test void benchmarkExportCarriesScopeAndDoesNotOverwrite() throws IOException {
+        var sample = new DesktopBenchmark.Sample(Engine.SEQUENTIAL, 1, 2.5, "input", "output", folder);
+        var result = new DesktopBenchmark.Result(java.util.List.of(sample), java.util.List.of(), 3, 2, "input", "output");
+        Path destination = folder.resolve("benchmark.csv");
+        result.export(destination);
+        assertTrue(Files.readString(destination).contains("SEQUENTIAL,1,3,2,desktop_child_end_to_end,2.500000,input,output"));
+        assertThrows(java.nio.file.FileAlreadyExistsException.class, () -> result.export(destination));
+    }
+
     @Test void rejectsNonFiniteElapsedTime() {
         String report = new com.dsla.report.ReportGenerator().generateReport(new com.dsla.model.AnalysisResult());
         String broken = report.replaceAll("Execution Time: .*", "Execution Time: Infinity ms");
