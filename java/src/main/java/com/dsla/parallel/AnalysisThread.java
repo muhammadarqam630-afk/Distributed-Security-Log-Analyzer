@@ -13,11 +13,17 @@ public final class AnalysisThread extends Thread {
             int partitionId,
             List<LogEntry> records) {
 
+        this(partitionId, records, false);
+    }
+
+    AnalysisThread(int partitionId, List<LogEntry> records, boolean validateFields) {
+
         super("dsla-thread-" + partitionId);
 
         this.worker = new AnalysisRunnable(
                 partitionId,
-                records
+                records,
+                validateFields
         );
     }
 

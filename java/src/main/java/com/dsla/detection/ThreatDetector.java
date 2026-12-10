@@ -30,13 +30,7 @@ public ThreatDetector(int failureThreshold) {
     this.failureThreshold = failureThreshold;
 }
 
-    private static final int WINDOW_SECONDS = 60;
-
-    private final Map<String, Integer> ipFailures =
-            new TreeMap<>();
-
-    private final Map<String, Integer> usernameFailures =
-            new TreeMap<>();
+    public static final int WINDOW_SECONDS = 60;
 
     private final Map<String, List<LocalDateTime>> loginHistory =
             new TreeMap<>();
@@ -73,16 +67,6 @@ public ThreatDetector(int failureThreshold) {
 
             result.recordFailure(ip, username);
 
-            ipFailures.put(
-                ip,
-                ipFailures.getOrDefault(ip, 0) + 1
-            );
-
-            usernameFailures.put(
-                username,
-                usernameFailures.getOrDefault(username, 0) + 1
-            );
-
             String key = ip + " | " + username;
 
             loginHistory
@@ -114,43 +98,26 @@ public ThreatDetector(int failureThreshold) {
         }
     }
 
-    private void detectSuspiciousIPs() {
-
-        for (Map.Entry<String, Integer> entry
-                : ipFailures.entrySet()) {
-
-            if (entry.getValue() >= failureThreshold) {
-
-                result.addAlert(
-                    new SecurityAlert(
-                        "SUSPICIOUS_IP",
-                        entry.getKey(),
-                        entry.getValue(),
-                        "HIGH",
-                        "Repeated failed logins from one IP"
-                    )
-                );
-            }
-        }
+    public static void addCountAlerts(AnalysisResult result, int threshold) {
+        addCountAlerts(result, result.getFailuresByIp(), threshold,
+                "SUSPICIOUS_IP", "Repeated failed logins from one IP");
+        addCountAlerts(result, result.getFailuresByUsername(), threshold,
+                "TARGETED_ACCOUNT", "Repeated failed logins against an account");
     }
 
-    private void detectTargetedAccounts() {
-
-        for (Map.Entry<String, Integer> entry
-                : usernameFailures.entrySet()) {
-
-            if (entry.getValue() >= failureThreshold) {
-
-                result.addAlert(
-                    new SecurityAlert(
-                        "TARGETED_ACCOUNT",
-                        entry.getKey(),
-                        entry.getValue(),
-                        "HIGH",
-                        "Repeated failed logins against an account"
-                    )
-                );
+    private static void addCountAlerts(AnalysisResult result, Map<String, Integer> counts,
+            int threshold, String rule, String description) {
+        counts.forEach((target, count) -> {
+            if (count >= threshold) {
+                result.addAlert(new SecurityAlert(rule, target, count, "HIGH", description));
             }
+        });
+    }
+
+    public static void addBurstAlert(AnalysisResult result, int threshold, String target, int maximum) {
+        if (maximum >= threshold) {
+            result.addAlert(new SecurityAlert("BRUTE_FORCE_BURST", target, maximum, "HIGH",
+                    threshold + " or more failures within 60 seconds"));
         }
     }
 
@@ -189,18 +156,7 @@ public ThreatDetector(int failureThreshold) {
                 );
             }
 
-            if (maximumFailures >= failureThreshold) {
-
-                result.addAlert(
-                    new SecurityAlert(
-                        "BRUTE_FORCE_BURST",
-                        entry.getKey(),
-                        maximumFailures,
-                        "HIGH",
-                        failureThreshold + " or more failures within 60 seconds"
-                    )
-                );
-            }
+            addBurstAlert(result, failureThreshold, entry.getKey(), maximumFailures);
         }
     }
 
@@ -208,9 +164,7 @@ public ThreatDetector(int failureThreshold) {
 
         if (!finished) {
 
-            detectSuspiciousIPs();
-
-            detectTargetedAccounts();
+            addCountAlerts(result, failureThreshold);
 
             detectBruteForceBursts();
 

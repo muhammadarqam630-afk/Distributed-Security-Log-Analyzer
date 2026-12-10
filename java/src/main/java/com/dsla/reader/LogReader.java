@@ -40,15 +40,7 @@ public class LogReader {
                 return logs;
             }
 
-            header = header.replace("\uFEFF", "").trim();
-
-            if (!header.equalsIgnoreCase(
-                    "timestamp,ip,username,status")) {
-
-                throw new IOException(
-                    "Invalid CSV header: " + header
-                );
-            }
+            requireHeader(header);
 
             String line;
 
@@ -76,5 +68,12 @@ public class LogReader {
         }
 
         return logs;
+    }
+
+    public static void requireHeader(String header) throws IOException {
+        String normalized = header.replace("\uFEFF", "").trim();
+        if (!normalized.equalsIgnoreCase("timestamp,ip,username,status")) {
+            throw new IOException("Invalid CSV header: " + normalized);
+        }
     }
 }

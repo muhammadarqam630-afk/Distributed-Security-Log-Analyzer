@@ -2,6 +2,7 @@
 package com.dsla.producerconsumer;
 
 import com.dsla.model.LogEntry;
+import com.dsla.detection.GlobalThreatAnalysis;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,6 +16,7 @@ public final class LogConsumer {
     private final int consumerId;
 
     private final LogBuffer buffer;
+    private final boolean validateFields;
 
     private final AtomicBoolean started =
             new AtomicBoolean(false);
@@ -25,6 +27,11 @@ public final class LogConsumer {
             int consumerId,
             LogBuffer buffer) {
 
+        this(consumerId, buffer, false);
+    }
+
+    LogConsumer(int consumerId, LogBuffer buffer, boolean validateFields) {
+
         if (consumerId < 0) {
             throw new IllegalArgumentException(
                     "Consumer ID cannot be negative"
@@ -34,6 +41,7 @@ public final class LogConsumer {
         this.consumerId = consumerId;
 
         this.buffer = Objects.requireNonNull(buffer);
+        this.validateFields = validateFields;
     }
 
     public void consume()
@@ -71,7 +79,11 @@ public final class LogConsumer {
 
             processed.add(message);
 
-            if (log.isSuccessfulLogin()) {
+            if (validateFields && !GlobalThreatAnalysis.hasValidFields(log)) {
+
+                other++;
+
+            } else if (log.isSuccessfulLogin()) {
 
                 successful++;
 

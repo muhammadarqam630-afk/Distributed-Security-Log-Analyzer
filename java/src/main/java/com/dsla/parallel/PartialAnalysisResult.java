@@ -2,6 +2,7 @@
 package com.dsla.parallel;
 
 import com.dsla.model.LogEntry;
+import com.dsla.detection.GlobalThreatAnalysis;
 
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,11 @@ public final class PartialAnalysisResult {
             int partitionId,
             List<LogEntry> records) {
 
+        return analyze(partitionId, records, false);
+    }
+
+    static PartialAnalysisResult analyze(int partitionId, List<LogEntry> records, boolean validateFields) {
+
         if (partitionId < 0) {
             throw new IllegalArgumentException(
                     "Partition ID cannot be negative"
@@ -77,7 +83,11 @@ public final class PartialAnalysisResult {
                 );
             }
 
-            if (log.isSuccessfulLogin()) {
+            if (validateFields && !GlobalThreatAnalysis.hasValidFields(log)) {
+
+                other++;
+
+            } else if (log.isSuccessfulLogin()) {
 
                 successful++;
 

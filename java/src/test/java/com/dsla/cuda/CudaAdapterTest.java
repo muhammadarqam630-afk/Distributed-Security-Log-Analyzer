@@ -25,6 +25,13 @@ class CudaAdapterTest {
     @Test void invalidThreshold(){assertThrows(IllegalArgumentException.class,()->new CudaConfiguration(dir,256,0,0,Duration.ofSeconds(1)));}
     @Test void completeEquivalence() throws Exception {var logs=logs();var a=new CudaAnalyzer(config(),this::simulated).execute(logs,2);new ResultValidator().requireMatch(new SequentialAnalyzer().analyze(logs,2),a.securityResult());assertEquals(3,a.securityResult().getTotalAlerts());assertEquals(10,a.securityResult().getTotalLogs());}
     @Test void empty() throws Exception {var a=new CudaAnalyzer(config(),this::simulated).execute(List.of(),3);assertEquals(3,a.securityResult().getInvalidLogs());}
+    @Test void combinesCountsAndDetectsAlertsAcrossBatches() throws Exception {
+        var input=logs();
+        var result=new CudaAnalyzer(config(),this::simulated,3).execute(input,2);
+        assertEquals(3,result.batches());
+        assertEquals(input.size(),result.nativeResult().statistics().totalLogs());
+        new ResultValidator().requireMatch(new SequentialAnalyzer().analyze(input,2),result.securityResult());
+    }
     @Test void missingExecutable(){assertThrows(IOException.class,()->new CudaAnalyzer(config()).execute(logs(),0));}
     @Test void negativeReaderCount(){assertThrows(IllegalArgumentException.class,()->new CudaAnalyzer(config(),this::simulated).execute(logs(),-1));}
     @Test void duplicateRows() throws Exception {var l=Collections.nCopies(7,row("2026-12-08 00:00:00","a","u","FAILED"));var a=new CudaAnalyzer(config(),this::simulated).execute(l,0);assertEquals(7,a.securityResult().getFailedLogins());}

@@ -20,12 +20,23 @@ public final class RunController {
     private final Path root;
     public RunController(Path root){this.root=root.toAbsolutePath().normalize();if(!Files.isRegularFile(this.root.resolve("java/pom.xml")))throw new IllegalArgumentException("Launch from the DSLA repository root.");}
     public Result execute(RunRequest request,Cancellation cancel,Consumer<String> console)throws Exception{
+        cancel.check();
+        if(request.engine()==Engine.MPI)request=request.withPython(resolveMpiPython(request.python()));
+        return executePrepared(request,cancel,console);
+    }
+    String resolveMpiPython(String command)throws IOException,InterruptedException{
+        if(!Capabilities.mpiReady(root))throw new IOException("MPJ prerequisites missing; build MPI first.");
+        return ProcessSupport.resolvePython(command);
+    }
+    Result executePrepared(RunRequest request,Cancellation cancel,Consumer<String> console)throws Exception{
         Objects.requireNonNull(cancel);Objects.requireNonNull(console);cancel.check();
-        if(request.engine()==Engine.MPI&&!Capabilities.mpiReady(root))throw new IOException("MPJ prerequisites missing; build MPI first. No fallback.");
         Path runs=root.resolve("java/target/dsla-desktop-runs");Files.createDirectories(runs);
         Path dir=Files.createTempDirectory(runs,"run-");Path input=dir.resolve("request.properties"),log=dir.resolve("console.txt");
-        request.save(input);String hash=ComparisonMain.sha(request.dataset());cancel.check();long start=System.nanoTime();
-        Process p=new ProcessBuilder(ProcessSupport.javaCommand("-Xmx1024m",AnalysisJob.class.getName(),input.toString())).directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        request.save(input);String hash=ComparisonMain.sha(request.dataset());
+        // Parsed records and engine buffers take more space than their CSV representation.
+        String heap=Files.size(request.dataset())>=128L*1024*1024?"-Xmx3g":"-Xmx1g";
+        cancel.check();long start=System.nanoTime();
+        Process p=new ProcessBuilder(ProcessSupport.javaCommand(heap,AnalysisJob.class.getName(),input.toString())).directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         Set<ProcessHandle> known=new LinkedHashSet<>();boolean published=false;
         try{
             while(!p.waitFor(150,TimeUnit.MILLISECONDS)){
@@ -33,8 +44,13 @@ public final class RunController {
                 cancel.check();if(System.nanoTime()-start>request.timeoutSeconds()*1_000_000_000L)throw new IOException("Analysis timed out. See "+log);
                 console.accept(ProcessSupport.tail(log,24000));
             }
-            cancel.check();console.accept(ProcessSupport.tail(log,24000));
-            if(p.exitValue()!=0||!Files.isRegularFile(dir.resolve("verified.properties")))throw new IOException("Engine failed (exit "+p.exitValue()+"). See execution console and "+log);
+            cancel.check();String output=ProcessSupport.tail(log,24000);console.accept(output);
+            if(p.exitValue()!=0||!Files.isRegularFile(dir.resolve("verified.properties"))){
+                if(output.contains("java.lang.OutOfMemoryError: Java heap space")){
+                    throw new IOException("Analysis ran out of Java heap while processing "+request.dataset().getFileName()+" ("+heap+"). See "+log);
+                }
+                throw new IOException(request.engine()+" failed (exit "+p.exitValue()+"). See execution console and "+log);
+            }
             Properties meta=new Properties();try(var reader=Files.newBufferedReader(dir.resolve("verified.properties"))){meta.load(reader);}
             Path report=dir.resolve("security.txt");String digest=meta.getProperty("security_sha256","");
             if(!request.engine().name().equals(meta.getProperty("engine"))||!hash.equals(meta.getProperty("dataset_sha256"))||!hash.equals(ComparisonMain.sha(request.dataset()))||!String.valueOf(request.threshold()).equals(meta.getProperty("threshold"))||!digest.matches("[a-f0-9]{64}")||!ComparisonMain.sha(report).equals(meta.getProperty("report_sha256")))throw new IOException("Result metadata mismatch");
