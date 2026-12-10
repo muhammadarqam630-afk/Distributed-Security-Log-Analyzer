@@ -51,7 +51,35 @@ final class ThreatPanel extends JPanel {
             }
         });
         rule.addActionListener(event -> filter());
-        search.getDocument().addDocumentListener(new DocumentListener(){public void insertUpdate(DocumentEvent e){filter();}public void removeUpdate(DocumentEvent e){filter();}public void changedUpdate(DocumentEvent e){filter();}});severity.addActionListener(e->filter());table.getSelectionModel().addListSelectionListener(e->{int index=table.getSelectedRow();if(index<0)detail.setText("");else{int row=table.convertRowIndexToModel(index);detail.setText(model.getValueAt(row,0)+" · "+model.getValueAt(row,1)+"\n"+model.getValueAt(row,3)+riskExplanation((Integer)model.getValueAt(row,2)));detail.setCaretPosition(0);}});
+        search.getDocument().addDocumentListener(new DocumentListener(){public void insertUpdate(DocumentEvent e){filter();}public void removeUpdate(DocumentEvent e){filter();}public void changedUpdate(DocumentEvent e){filter();}});
+        severity.addActionListener(e -> filter());
+        table.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) showSelectedFinding();
+        });
+    }
+
+    private void showSelectedFinding() {
+        int selected = table.getSelectedRow();
+        if (selected < 0) {
+            detail.setText("");
+            return;
+        }
+        int row = table.convertRowIndexToModel(selected);
+        String detectionRule = (String) model.getValueAt(row, 1);
+        detail.setText(model.getValueAt(row, 0) + " · " + detectionRule + "\n"
+                + model.getValueAt(row, 3) + riskExplanation((Integer) model.getValueAt(row, 2))
+                + patternExplanation(detectionRule));
+        detail.setCaretPosition(0);
+    }
+
+    private static String patternExplanation(String detectionRule) {
+        return switch (detectionRule) {
+            case "PASSWORD_SPRAY" -> "\nPattern: one source attempted multiple accounts within the configured window.";
+            case "DISTRIBUTED_BRUTE_FORCE" -> "\nPattern: multiple source IPs failed to sign in to the same account.";
+            case "SUCCESS_AFTER_FAILURES" -> "\nPattern: a successful login followed repeated failures for the same source and account.";
+            case "UNUSUAL_LOGIN_TIME" -> "\nPattern: a successful login occurred outside the configured login hours.";
+            default -> "";
+        };
     }
     void update(ReportSnapshot snapshot) {
         summaries.update(snapshot);
