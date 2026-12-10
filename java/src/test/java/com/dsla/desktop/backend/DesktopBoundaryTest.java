@@ -10,6 +10,13 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopBoundaryTest {
+    @Test void rejectsNonsequentialAlertNumbers() {
+        var result = new com.dsla.model.AnalysisResult();
+        result.addAlert(new com.dsla.model.SecurityAlert("RULE", "alice", 1, "HIGH", "test"));
+        String report = new com.dsla.report.ReportGenerator().generateReport(result);
+        assertThrows(IOException.class, () -> ReportSnapshot.parse(report.replace("1. [HIGH]", "2. [HIGH]")));
+    }
+
     @Test void preservesExistingRequestWhenSavingAgain() throws Exception {
         var input = Files.createFile(folder.resolve("with spaces.csv"));
         var request = new RunRequest(Engine.SEQUENTIAL, input, 1, 1, 1, 1, 1, 1, 10, null, null, 32, "python");
