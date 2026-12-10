@@ -19,7 +19,7 @@ public final class LogMonitor implements AutoCloseable {
     private static final int MAX_LINE_BYTES = 8192;
     private static final int MAX_BATCH = 64;
     private final MonitorConfiguration config;
-    private final Consumer<SecurityAlert> alerts;
+    private final Consumer<MonitorAlert> alerts;
     private final ArrayBlockingQueue<StreamingCsvDecoder.Record> queue;
     private final CountDownLatch stopping = new CountDownLatch(1);
     private final CompletableFuture<Void> finished = new CompletableFuture<>();
@@ -29,13 +29,18 @@ public final class LogMonitor implements AutoCloseable {
     private volatile boolean producerDone;
     private Throwable producerFailure;
 
-    private LogMonitor(MonitorConfiguration config, Consumer<SecurityAlert> alerts) {
+    private LogMonitor(MonitorConfiguration config, Consumer<MonitorAlert> alerts) {
         this.config = Objects.requireNonNull(config);
         this.alerts = Objects.requireNonNull(alerts);
         queue = new ArrayBlockingQueue<>(config.queueCapacity());
     }
 
     public static LogMonitor start(MonitorConfiguration config, Consumer<SecurityAlert> alerts) {
+        Objects.requireNonNull(alerts);
+        return startWithEvents(config, event -> alerts.accept(event.alert()));
+    }
+
+    public static LogMonitor startWithEvents(MonitorConfiguration config, Consumer<MonitorAlert> alerts) {
         var monitor = new LogMonitor(config, alerts);
         monitor.producer.start();
         monitor.consumer.start();
@@ -98,6 +103,7 @@ public final class LogMonitor implements AutoCloseable {
         var statistics = new LiveStatistics(config.window(), config.retainedEvents());
         var rules = Executors.newFixedThreadPool(3);
         var batch = new ArrayList<StreamingCsvDecoder.Record>(MAX_BATCH);
+        long alertSequence = 0;
         try {
             while (!producerDone || !queue.isEmpty()) {
                 var record = queue.poll(50, TimeUnit.MILLISECONDS);
@@ -110,14 +116,16 @@ public final class LogMonitor implements AutoCloseable {
                         .map(StreamingCsvDecoder.Record::attempt).toList();
                 var results = detector.acceptBatch(attempts,
                         attempts.size() < 2 ? Runnable::run : rules).iterator();
-                var pendingAlerts = new ArrayList<SecurityAlert>();
+                var pendingAlerts = new ArrayList<MonitorAlert>();
                 for (var item : batch) {
                     if (item.invalid()) {
                         statistics.recordInvalid();
                     } else {
                         var result = results.next();
                         statistics.accept(item.attempt(), result);
-                        pendingAlerts.addAll(result.alerts());
+                        for (var alert : result.alerts()) {
+                            pendingAlerts.add(new MonitorAlert(++alertSequence, item.attempt().timestamp(), alert));
+                        }
                     }
                 }
                 snapshot = statistics.snapshot(detector.capacityEvictions());

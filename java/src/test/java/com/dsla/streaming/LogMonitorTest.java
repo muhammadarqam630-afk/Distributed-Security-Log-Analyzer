@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -46,5 +47,28 @@ class LogMonitorTest {
         var monitor = LogMonitor.start(MonitorConfiguration.defaults(directory), alert -> {});
         assertThrows(CompletionException.class, monitor::close);
         assertTrue(monitor.completion().toCompletableFuture().isCompletedExceptionally());
+    }
+
+    @Test
+    void deliversOrderedAlertEnvelopesWithTheirSourceTimes() throws Exception {
+        Path path = directory.resolve("auth.log");
+        Files.writeString(path, """
+                2026-12-10 00:00:00,192.0.2.1,alice,FAILED
+                2026-12-10 00:00:01,192.0.2.1,alice,FAILED
+                2026-12-10 00:00:02,192.0.2.1,alice,SUCCESS
+                """);
+        var output = new LinkedBlockingQueue<MonitorAlert>();
+        var config = new MonitorConfiguration(path, 2, Duration.ofMinutes(1), 10, 3,
+                Duration.ofMillis(2));
+        try (var monitor = LogMonitor.startWithEvents(config, output::add)) {
+            var first = output.poll(5, TimeUnit.SECONDS);
+            var second = output.poll(5, TimeUnit.SECONDS);
+            assertNotNull(first);
+            assertNotNull(second);
+            assertEquals(1, first.sequence());
+            assertEquals(2, second.sequence());
+            assertEquals(LocalDateTime.of(2026, 12, 10, 0, 0, 2), second.eventTime());
+            assertEquals("SUCCESS_AFTER_FAILURES", second.alert().getRule());
+        }
     }
 }
