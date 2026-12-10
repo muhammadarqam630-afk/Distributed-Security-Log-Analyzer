@@ -8,6 +8,7 @@ import math
 from collections import defaultdict
 from html import escape
 from pathlib import Path
+import re
 from statistics import median
 
 
@@ -114,6 +115,8 @@ def matched_gpu_runs(rows, environment):
             continue
         engine = row["engine"]
         key = (int(row["records"]), row["dataset_sha256"], row["threshold"], row["timing_scope"])
+        if key[0] < 1 or not re.fullmatch(r"[a-f0-9]{64}", key[1]) or not key[3]:
+            raise ValueError("Missing dataset fingerprint or timing scope")
         if row["environment"] != environment or row["comparison_status"] != "MATCHED" or engine in runs[key]:
             raise ValueError("Mixed environments, unmatched results, or duplicate engine summary")
         runs[key][engine] = row
@@ -121,7 +124,7 @@ def matched_gpu_runs(rows, environment):
         if engines.keys() != {"CUDA", "SEQUENTIAL"}:
             raise ValueError(f"Incomplete CPU/GPU comparison for {records} records")
         cpu, gpu = engines["SEQUENTIAL"], engines["CUDA"]
-        if cpu["security_sha256"] != gpu["security_sha256"]:
+        if not re.fullmatch(r"[a-f0-9]{64}", cpu["security_sha256"]) or cpu["security_sha256"] != gpu["security_sha256"]:
             raise ValueError(f"Security fingerprint mismatch for {records} records")
         yield (records, scope, f"{measurement(cpu, 'median_ms'):.4f}",
                f"{measurement(gpu, 'median_ms'):.4f}",

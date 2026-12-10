@@ -28,12 +28,12 @@ class CudaEvidenceReportTest(unittest.TestCase):
         self.assertIn("<td>1470.0</td>", output)
 
     def test_rejects_security_fingerprint_disagreement(self):
-        row = dict(records="1000", dataset_sha256="input", threshold="5",
+        row = dict(records="1000", dataset_sha256="a" * 64, threshold="5",
                    timing_scope="parsed_to_global", environment="test", comparison_status="MATCHED")
         with self.assertRaisesRegex(ValueError, "fingerprint mismatch"):
             list(REPORT["matched_gpu_runs"]([
-                dict(row, engine="SEQUENTIAL", security_sha256="one"),
-                dict(row, engine="CUDA", security_sha256="two"),
+                dict(row, engine="SEQUENTIAL", security_sha256="b" * 64),
+                dict(row, engine="CUDA", security_sha256="c" * 64),
             ], "test"))
 
 
