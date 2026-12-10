@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -69,6 +70,35 @@ class LogMonitorTest {
             assertEquals(2, second.sequence());
             assertEquals(LocalDateTime.of(2026, 12, 10, 0, 0, 2), second.eventTime());
             assertEquals("SUCCESS_AFTER_FAILURES", second.alert().getRule());
+        }
+    }
+
+    @Test
+    void reportsQueuePressureWithoutDroppingInput() throws Exception {
+        Path path = directory.resolve("auth.log");
+        Files.writeString(path, "2026-12-10 00:00:00,192.0.2.1,alice,FAILED\n".repeat(100));
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var config = new MonitorConfiguration(path, 1, Duration.ofMinutes(1), 100, 1,
+                Duration.ofMillis(2));
+        try (var monitor = LogMonitor.start(config, alert -> {
+            entered.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        })) {
+            try {
+                assertTrue(entered.await(5, TimeUnit.SECONDS));
+                assertTrue(monitor.backpressureEvents() > 0 || monitor.queuedRecords() == 1);
+                monitor.requestStop();
+            } finally {
+                release.countDown();
+            }
+            monitor.completion().toCompletableFuture().get(5, TimeUnit.SECONDS);
+            assertEquals(100, monitor.snapshot().failed());
+            assertTrue(monitor.backpressureEvents() > 0);
         }
     }
 }

@@ -11,6 +11,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /** A single-file monitor with queue backpressure and an immutable snapshot API. */
@@ -23,6 +24,7 @@ public final class LogMonitor implements AutoCloseable {
     private final ArrayBlockingQueue<StreamingCsvDecoder.Record> queue;
     private final CountDownLatch stopping = new CountDownLatch(1);
     private final CompletableFuture<Void> finished = new CompletableFuture<>();
+    private final AtomicLong backpressureEvents = new AtomicLong();
     private final Thread producer = new Thread(this::readFile, "dsla-log-reader");
     private final Thread consumer = new Thread(this::analyze, "dsla-log-analysis");
     private volatile MonitorSnapshot snapshot = new MonitorSnapshot(0, 0, 0, 0, 0, 0, 0, 0, null);
@@ -49,6 +51,14 @@ public final class LogMonitor implements AutoCloseable {
 
     public MonitorSnapshot snapshot() {
         return snapshot;
+    }
+
+    public int queuedRecords() {
+        return queue.size();
+    }
+
+    public long backpressureEvents() {
+        return backpressureEvents.get();
     }
 
     public CompletionStage<Void> completion() {
@@ -90,6 +100,10 @@ public final class LogMonitor implements AutoCloseable {
     }
 
     private void enqueue(StreamingCsvDecoder.Record record) {
+        if (queue.offer(record)) {
+            return;
+        }
+        backpressureEvents.incrementAndGet();
         try {
             queue.put(record);
         } catch (InterruptedException interrupted) {
