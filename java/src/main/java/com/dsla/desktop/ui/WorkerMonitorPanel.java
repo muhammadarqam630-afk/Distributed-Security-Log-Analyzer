@@ -21,6 +21,7 @@ final class WorkerMonitorPanel extends JPanel {
     };
     private final JTable table = new JTable(model);
     private final JProgressBar taskProgress = new JProgressBar();
+    private final JLabel reliability = Theme.label("", 13, false, Theme.MUTED);
 
     WorkerMonitorPanel() {
         super(new BorderLayout(0, 10));
@@ -33,6 +34,7 @@ final class WorkerMonitorPanel extends JPanel {
         taskProgress.getAccessibleContext().setAccessibleName("Completed tasks");
         header.add(status, BorderLayout.NORTH);
         header.add(taskProgress, BorderLayout.CENTER);
+        header.add(reliability, BorderLayout.SOUTH);
         add(header, BorderLayout.NORTH);
         add(Theme.scroll(table), BorderLayout.CENTER);
     }
@@ -42,6 +44,7 @@ final class WorkerMonitorPanel extends JPanel {
         status.setText("Waiting for the local coordinator.");
         taskProgress.setValue(0);
         taskProgress.setString("Waiting for tasks");
+        reliability.setText("");
     }
 
     void update(WorkerSnapshot snapshot) {
@@ -57,5 +60,8 @@ final class WorkerMonitorPanel extends JPanel {
         taskProgress.setValue(progress.completed());
         taskProgress.setString(progress.completed() + " / " + progress.total()
                 + " tasks completed · " + progress.restored() + " restored from checkpoint");
+        reliability.setText("Probe replies " + snapshot.successfulProbes() + " · Probe failures "
+                + snapshot.failedProbes() + " · Failed task attempts " + progress.failures()
+                + " · Retries " + progress.retries() + " · Worker reassignments " + progress.reassignments());
     }
 }
