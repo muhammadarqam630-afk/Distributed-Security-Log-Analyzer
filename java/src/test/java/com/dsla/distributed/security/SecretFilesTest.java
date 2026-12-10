@@ -15,6 +15,7 @@ class SecretFilesTest {
     void preservesSpacesAndRemovesOneWindowsLineEnding() throws Exception {
         Path file = directory.resolve("password");
         Files.writeString(file, " secret \r\n");
+        TlsFixtures.protect(file);
         assertArrayEquals(" secret ".toCharArray(), SecretFiles.password(file));
     }
 
@@ -23,7 +24,13 @@ class SecretFilesTest {
         Path file = directory.resolve("password");
         for (String invalid : new String[]{"", "one\ntwo", "a".repeat(4097), "abc\0def"}) {
             Files.writeString(file, invalid);
+            TlsFixtures.protect(file);
             assertThrows(IOException.class, () -> SecretFiles.password(file));
         }
+    }
+
+    @Test
+    void rejectsDirectoriesAsPrivateMaterial() {
+        assertThrows(IOException.class, () -> SecretFiles.password(directory));
     }
 }

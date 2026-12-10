@@ -3,6 +3,7 @@ package com.dsla.distributed.security;
 import javax.net.ssl.SSLContext;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.KeyStore;
 import java.security.cert.Certificate;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +23,7 @@ final class TlsFixtures {
         Path store = directory.resolve(name + ".p12");
         Path passwordFile = directory.resolve(name + ".password");
         Files.writeString(passwordFile, PASSWORD);
+        protect(passwordFile);
         String executable = System.getProperty("os.name").startsWith("Windows") ? "keytool.exe" : "keytool";
         Path keytool = Path.of(System.getProperty("java.home"), "bin", executable);
         Path log = directory.resolve(name + ".keytool.txt");
@@ -37,6 +39,7 @@ final class TlsFixtures {
         if (process.exitValue() != 0) {
             throw new IllegalStateException(Files.readString(log));
         }
+        protect(store);
         var keys = KeyStore.getInstance("PKCS12");
         try (var input = Files.newInputStream(store)) {
             keys.load(input, PASSWORD.toCharArray());
@@ -54,5 +57,11 @@ final class TlsFixtures {
             store.store(output, PASSWORD.toCharArray());
         }
         return path;
+    }
+
+    static void protect(Path path) throws java.io.IOException {
+        if (Files.getFileStore(path).supportsFileAttributeView("posix")) {
+            Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rw-------"));
+        }
     }
 }

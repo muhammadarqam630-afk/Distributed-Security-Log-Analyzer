@@ -6,7 +6,9 @@ import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
 import java.util.Arrays;
 
 /** Loads a single UTF-8 password line while preserving significant spaces. */
@@ -15,12 +17,21 @@ final class SecretFiles {
 
     private SecretFiles() {}
 
-    static char[] password(Path file) throws IOException {
-        if (!Files.isRegularFile(file)) {
-            throw new IOException("TLS password file must be a regular file");
+    static void requirePrivate(Path file) throws IOException {
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("TLS private material must be a regular file");
         }
+        var permissions = Files.getFileAttributeView(file, PosixFileAttributeView.class, LinkOption.NOFOLLOW_LINKS);
+        if (permissions != null && permissions.readAttributes().permissions().stream()
+                .anyMatch(permission -> !permission.name().startsWith("OWNER_"))) {
+            throw new IOException("TLS private material must have owner-only permissions");
+        }
+    }
+
+    static char[] password(Path file) throws IOException {
+        requirePrivate(file);
         byte[] bytes;
-        try (var input = Files.newInputStream(file)) {
+        try (var input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             bytes = input.readNBytes(MAX_BYTES + 1);
         }
         if (bytes.length > MAX_BYTES) {

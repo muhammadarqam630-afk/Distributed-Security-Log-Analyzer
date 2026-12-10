@@ -20,6 +20,7 @@ class TlsMaterialTest {
         assertThrows(IOException.class, () -> TlsMaterial.load(identity.store(), identity.password(),
                 empty, identity.password()));
         var wrong = Files.writeString(directory.resolve("wrong"), "incorrect");
+        TlsFixtures.protect(wrong);
         assertThrows(IOException.class, () -> TlsMaterial.load(identity.store(), wrong, trust, identity.password()));
         assertThrows(IOException.class, () -> TlsMaterial.load(identity.store(), identity.password(),
                 identity.store(), identity.password()));

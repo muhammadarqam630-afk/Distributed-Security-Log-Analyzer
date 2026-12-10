@@ -6,6 +6,7 @@ import javax.net.ssl.TrustManagerFactory;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
@@ -23,6 +24,7 @@ public final class TlsMaterial {
         char[] trust = null;
         try {
             trust = SecretFiles.password(trustPassword);
+            SecretFiles.requirePrivate(identityStore);
             var keys = readStore(identityStore, identity);
             var authorities = readStore(trustStore, trust);
             requireIdentity(keys);
@@ -45,11 +47,11 @@ public final class TlsMaterial {
     }
 
     private static KeyStore readStore(Path path, char[] password) throws IOException, GeneralSecurityException {
-        if (!Files.isRegularFile(path)) {
+        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("TLS store must be a regular file");
         }
         byte[] contents;
-        try (var input = Files.newInputStream(path)) {
+        try (var input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
             contents = input.readNBytes(MAX_STORE_BYTES + 1);
         }
         try {
