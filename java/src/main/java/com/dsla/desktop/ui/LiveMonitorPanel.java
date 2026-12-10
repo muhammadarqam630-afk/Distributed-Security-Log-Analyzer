@@ -24,6 +24,7 @@ final class LiveMonitorPanel extends JPanel {
     private final JTextField source = Theme.text("");
     private final JLabel status = Theme.label("Choose an authentication CSV.", 13, false, Theme.MUTED);
     private final JLabel totals = Theme.label("No events processed", 13, true, Theme.TEXT);
+    private final JLabel notification = Theme.label("", 13, true, Theme.GOLD);
     private final JButton start = Theme.button("Start monitoring", true);
     private final JButton stop = Theme.button("Stop", false);
     private final JButton browse = Theme.button("Browse", false);
@@ -34,6 +35,7 @@ final class LiveMonitorPanel extends JPanel {
     private final Timer refresh = new Timer(250, event -> render());
     private LiveDesktopSession session;
     private boolean stopping;
+    private long latestAlertSequence;
 
     LiveMonitorPanel(Path root) {
         super(new BorderLayout(0, 10));
@@ -51,6 +53,7 @@ final class LiveMonitorPanel extends JPanel {
         add(tabs, BorderLayout.CENTER);
         var footer = Theme.panel(new BorderLayout(0, 6));
         footer.add(totals, BorderLayout.NORTH);
+        footer.add(notification, BorderLayout.CENTER);
         footer.add(status, BorderLayout.SOUTH);
         add(footer, BorderLayout.SOUTH);
         browse.addActionListener(event -> chooseFile());
@@ -83,6 +86,8 @@ final class LiveMonitorPanel extends JPanel {
         events.update(List.of());
         alerts.update(List.of());
         totals.setText("No events processed");
+        notification.setText("");
+        latestAlertSequence = 0;
         var defaults = MonitorConfiguration.defaults(path);
         var position = startPosition.getSelectedIndex() == 0
                 ? MonitorConfiguration.StartPosition.BEGINNING : MonitorConfiguration.StartPosition.END;
@@ -144,5 +149,14 @@ final class LiveMonitorPanel extends JPanel {
                 + " · Late " + stats.late() + " · Alerts " + stats.alerts());
         events.update(view.events());
         alerts.update(view.alerts());
+        if (!view.alerts().isEmpty()) {
+            var newest = view.alerts().get(view.alerts().size() - 1);
+            if (newest.sequence() > latestAlertSequence) {
+                long newAlerts = newest.sequence() - latestAlertSequence;
+                latestAlertSequence = newest.sequence();
+                notification.setText("New alerts " + newAlerts + " · Latest "
+                        + newest.alert().getSeverity() + " " + newest.alert().getRule());
+            }
+        }
     }
 }
