@@ -15,6 +15,8 @@ JVM_SUMMARY = (*KEY, "trials", "wall_median_ns", "wall_p95_ns",
 GC_SUMMARY = (*KEY, "collector", "trials", "median_collections", "median_collection_ms")
 NETWORK_SUMMARY = ("scope", "bytes", "trials", "median_rtt_ms", "p95_rtt_ms",
                    "median_roundtrip_payload_mbps")
+GPU_SUMMARY = ("records", "device_index", "device_name", "samples", "median_gpu_percent",
+               "peak_gpu_percent", "peak_memory_used_mib", "median_power_watts")
 
 
 def table(path):
@@ -111,6 +113,27 @@ def summarize_network(root):
                    p95_rtt_ms=percentile(timings, .95), median_roundtrip_payload_mbps=median(throughput))
 
 
+def summarize_gpu(root, jvm_rows):
+    for jvm in jvm_rows:
+        if jvm["engine"] != "CUDA":
+            continue
+        series = {}
+        path = root / f"n{jvm['records']}" / "gpu-samples.csv"
+        for row in table(path):
+            series.setdefault((row["device_index"], row["device_name"]), []).append(row)
+        if not series:
+            raise ValueError(f"No GPU telemetry for CUDA trials: {path}")
+        for (index, name), samples in sorted(series.items()):
+            utilization = [float(row["gpu_percent"]) for row in samples if row["gpu_percent"]]
+            if any(not 0 <= value <= 100 for value in utilization):
+                raise ValueError(f"Invalid utilization sample: {path}")
+            memory = [float(row["memory_used_mib"]) for row in samples if row["memory_used_mib"]]
+            yield dict(records=jvm["records"], device_index=index, device_name=name, samples=len(samples),
+                       median_gpu_percent=median(utilization) if utilization else "",
+                       peak_gpu_percent=max(utilization, default=""), peak_memory_used_mib=max(memory, default=""),
+                       median_power_watts=optional_median(samples, "power_watts"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment", type=Path)
@@ -122,10 +145,13 @@ def main():
     rows = list(summarize_jvm(args.experiment, metadata))
     gc = list(summarize_gc(args.experiment, rows))
     network = list(summarize_network(args.experiment))
+    gpu = list(summarize_gpu(args.experiment, rows))
     args.output.mkdir()
     write_table(args.output / "jvm-summary.csv", JVM_SUMMARY, rows)
     write_table(args.output / "gc-summary.csv", GC_SUMMARY, gc)
     write_table(args.output / "network-summary.csv", NETWORK_SUMMARY, network)
+    if gpu:
+        write_table(args.output / "gpu-summary.csv", GPU_SUMMARY, gpu)
 
 
 if __name__ == "__main__":
