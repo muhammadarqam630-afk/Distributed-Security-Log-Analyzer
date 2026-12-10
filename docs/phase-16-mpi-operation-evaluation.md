@@ -12,6 +12,30 @@ non-blocking exchange posts a receive and send on both ranks before waiting.
 The comparison measures those two exchange patterns. Application
 computation overlap was not isolated by this microbenchmark.
 
+## Independent computation experiment
+
+The [refreshed matrix](../results/phase-16/mahnoor/operations-compute-local.csv)
+contains 380 measured rank observations, including trials that put identical
+local work after the blocking exchange or between the non-blocking post and
+wait. The [operation medians](../results/phase-16/mahnoor/operation-medians.csv)
+report the median of the slowest rank per trial. At 1,024 integers the
+blocking and non-blocking variants measured 387.0 and 474.3 µs. At 16,384
+integers they measured 451.8 and 335.9 µs. These are local elapsed times.
+A lower elapsed time does not establish that the MPI transport progressed
+while the CPU was working.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/phase7/build-operations.ps1
+python scripts/phase7/run_operations.py java/target/operations-compute-local.csv
+python scripts/phase7/operation_report.py java/target/operations-compute-local.csv results/phase-16/arqam java/target/mpi-operation-report.html --lan-evidence results/phase-07/lan-two-pc-20261209-065800 --csv-summary java/target/operation-medians.csv
+python -m unittest discover -s scripts/phase7 -p 'test_*operation*.py'
+```
+
+The latest trials used MPJ Express 0.44 multicore and a Windows JDK 17
+runtime. The report combines the local operation measurements, archived
+scaling and frame-size trials, rank-level workload and communication
+timings, and separate verification of the archived two-host deployment.
+
 ```powershell
 New-Item -Force -ItemType Directory java/target/mpi-operations | Out-Null
 javac --release 17 -cp "$env:MPJ_HOME/lib/mpj.jar" -d java/target/mpi-operations java/src/mpi/java/com/dsla/mpi/MpiOperationBenchmark.java
