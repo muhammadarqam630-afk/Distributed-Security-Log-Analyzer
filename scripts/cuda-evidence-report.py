@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from hashlib import sha256
 import json
 import math
 from collections import defaultdict
@@ -11,6 +12,12 @@ from statistics import median
 
 
 STAGES = ("upload_ms", "kernel_ms", "download_ms", "native_ms")
+EVIDENCE_FILES = (
+    "stream-comparison/trials.csv", "block-tuning/median.csv", "block-tuning/raw.csv",
+    "final-validation/native-correctness.csv", "final-validation/environment.json",
+    "final-validation/seven-engine-summary.csv", "nsight-timeline/one-stream_cuda_gpu_trace.csv",
+    "nsight-timeline/two-streams_cuda_gpu_trace.csv",
+)
 
 
 def read_rows(path):
@@ -196,7 +203,9 @@ def generate(evidence, profiling=None):
     matched_table = table(("Records", "Timing scope", "CPU median (ms)", "GPU median (ms)",
                            "GPU records/s"), matched)
     utilization = ""
+    fingerprint_rows = [(name, sha256((evidence / name).read_bytes()).hexdigest()) for name in EVIDENCE_FILES]
     if profiling is not None:
+        fingerprint_rows.append((profiling.name, sha256(profiling.read_bytes()).hexdigest()))
         profile_rows = read_rows(profiling)
         utilization_table = table(
             ("Records", "Device", "Samples", "Median utilization (%)", "Peak utilization (%)",
@@ -264,6 +273,8 @@ host, and resulting security fingerprint.</p>
 <h2>Measurement limits</h2>
 <p>These inputs contain no controlled pinned-versus-pageable trial, explicit
 grid-size sweep, or per-kernel utilization measurement.</p>
+<h2>Evidence fingerprints</h2>
+{table(("Input", "SHA-256"), fingerprint_rows)}
 </html>
 """
 
