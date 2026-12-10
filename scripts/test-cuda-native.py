@@ -45,7 +45,15 @@ def main():
         for invalid in ('BAD 0 0 0\n','DSLA_CUDA_V1 1 1 1\n1 2 2 0\n','DSLA_CUDA_V1 1 0 0\n','DSLA_CUDA_V1 0 0 0\nextra','DSLA_CUDA_V1 2000001 0 0\n'):
             p.write_text(invalid,encoding='ascii'); assert run(exe,p,256,0).returncode!=0
         p.write_text('DSLA_CUDA_V1 0 0 0\n',encoding='ascii'); assert run(exe,p,33,0).returncode!=0
+        rejected = 6
+        if args.pipeline_boundaries:
+            for block, grid, streams in ((256, 0, 0), (256, 0, 3), (256, 0, "2x"),
+                                         (256, -1, 2), (256, 65536, 2)):
+                process = run(exe, p, block, grid, streams)
+                assert process.returncode != 0 and not process.stdout
+                assert process.stderr.startswith("CUDA ERROR:")
+                rejected += 1
     with out.open('x',newline='',encoding='utf-8') as f:
         w=csv.writer(f);w.writerow(['records','block','grid','success','failed','invalid','h2d_ms','kernel_ms','d2h_ms','init_ms','native_ms']);w.writerows(results)
-    print(f'NATIVE CUDA VALIDATION PASS: {len(results)} successful cases, 6 rejection cases')
+    print(f'NATIVE CUDA VALIDATION PASS: {len(results)} successful cases, {rejected} rejection cases')
 if __name__=='__main__': main()
