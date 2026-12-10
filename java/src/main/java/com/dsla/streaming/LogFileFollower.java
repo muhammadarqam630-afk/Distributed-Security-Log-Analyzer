@@ -8,6 +8,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -16,6 +17,9 @@ final class LogFileFollower implements AutoCloseable {
     private final Path path;
     private final Utf8LogFramer framer;
     private final ByteBuffer buffer;
+    private final byte[] anchor = new byte[64];
+    private final ByteBuffer anchorCheck = ByteBuffer.allocate(anchor.length);
+    private int anchorSize;
     private FileChannel channel;
     private Object identity;
     private boolean skipInitialContents;
@@ -69,9 +73,10 @@ final class LogFileFollower implements AutoCloseable {
                 skipInitialContents = false;
             }
         }
-        if (channel.size() < channel.position()) {
+        if (channel.size() < channel.position() || !hasSameAnchor()) {
             channel.position(0);
             framer.reset();
+            anchorSize = 0;
         }
         return read(onLine, onRejectedLine);
     }
@@ -109,9 +114,29 @@ final class LogFileFollower implements AutoCloseable {
         buffer.clear();
         int size = channel.read(buffer);
         if (size > 0) {
-            framer.accept(buffer.flip(), onLine, onRejectedLine);
+            int newBytes = Math.min(size, anchor.length);
+            int retained = Math.min(anchorSize, anchor.length - newBytes);
+            System.arraycopy(anchor, anchorSize - retained, anchor, 0, retained);
+            buffer.flip();
+            buffer.get(size - newBytes, anchor, retained, newBytes);
+            anchorSize = retained + newBytes;
+            framer.accept(buffer, onLine, onRejectedLine);
         }
         return Math.max(0, size);
+    }
+
+    private boolean hasSameAnchor() throws IOException {
+        if (anchorSize == 0) {
+            return true;
+        }
+        long start = channel.position() - anchorSize;
+        anchorCheck.clear().limit(anchorSize);
+        while (anchorCheck.hasRemaining()) {
+            if (channel.read(anchorCheck, start + anchorCheck.position()) <= 0) {
+                return false;
+            }
+        }
+        return Arrays.equals(anchor, 0, anchorSize, anchorCheck.array(), 0, anchorSize);
     }
 
     @Override
@@ -122,6 +147,7 @@ final class LogFileFollower implements AutoCloseable {
             } finally {
                 channel = null;
                 identity = null;
+                anchorSize = 0;
                 framer.reset();
             }
         }

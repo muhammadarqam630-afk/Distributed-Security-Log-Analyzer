@@ -79,6 +79,19 @@ class LogFileFollowerTest {
         }
     }
 
+    @Test
+    void detectsCopyTruncationWhenReplacementHasAlreadyGrownPastTheOffset() throws Exception {
+        Path path = directory.resolve("auth.log");
+        Files.writeString(path, "old\n");
+        var lines = new ArrayList<String>();
+        try (var follower = new LogFileFollower(path, 4, 64)) {
+            drain(follower, lines);
+            Files.writeString(path, "replacement\nsecond\n");
+            drain(follower, lines);
+            assertEquals(List.of("old", "replacement", "second"), lines);
+        }
+    }
+
     private static void drain(LogFileFollower follower, List<String> lines) throws Exception {
         while (follower.poll(lines::add, () -> fail("rejected line")) > 0) {
             // Keep polling until the follower reaches the current end of the file.
