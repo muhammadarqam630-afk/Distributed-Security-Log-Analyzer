@@ -76,6 +76,18 @@ def regressions(current, reference):
     return table(("Engine", "Records", "Elapsed change (%)", "Screening result"), matched)
 
 
+def export_comparison(root, output):
+    rows = read(root / "compatibility/seven-engine-summary.csv")
+    comparison(rows)
+    fields = ("engine", "records", "dataset_sha256", "security_sha256", "environment",
+              "timing_scope", "units", "unit_kind", "median_ms", "speedup", "efficiency",
+              "records_per_second", "comparison_status")
+    with output.open("x", encoding="utf-8", newline="") as destination:
+        writer = csv.DictWriter(destination, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def render(root, baseline=None):
     rows = read(root / "compatibility/seven-engine-summary.csv")
     profiles = read(root / "profile-rtx4050/jvm-summary.csv")
@@ -145,5 +157,8 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--baseline", type=Path, help="Optional matched comparison CSV from an earlier run")
+    parser.add_argument("--comparison-csv", type=Path, help="Export the matched engine comparison")
     args = parser.parse_args()
     args.output.write_text(render(args.archive, args.baseline), encoding="utf-8")
+    if args.comparison_csv:
+        export_comparison(args.archive, args.comparison_csv)
