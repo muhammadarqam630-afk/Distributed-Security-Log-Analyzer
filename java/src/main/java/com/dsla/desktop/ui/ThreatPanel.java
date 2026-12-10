@@ -18,6 +18,23 @@ final class ThreatPanel extends JPanel {
         search.setColumns(25);search.getAccessibleContext().setAccessibleName("Filter threats by text");add(Theme.flow(Theme.label("Filter",13,true,Theme.MUTED),search,severity,rule,count),BorderLayout.NORTH);detail.setLineWrap(true);detail.setWrapStyleWord(true);detail.setRows(4);JSplitPane split=new JSplitPane(JSplitPane.VERTICAL_SPLIT,Theme.scroll(table),Theme.scroll(detail));split.setResizeWeight(.82);split.setBorder(null);JTabbedPane views=new JTabbedPane();views.addTab("Alerts",split);views.addTab("Target summaries",summaries);add(views,BorderLayout.CENTER);
         severity.getAccessibleContext().setAccessibleName("Filter alerts by severity");
         rule.getAccessibleContext().setAccessibleName("Filter alerts by detection rule");
+        table.getColumnModel().getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable source, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(source, value, selected, focused, row, column);
+                if (!selected && value instanceof String level) {
+                    setForeground(switch (level) {
+                        case "CRITICAL" -> Theme.PURPLE;
+                        case "HIGH" -> Theme.RED;
+                        case "MEDIUM" -> Theme.GOLD;
+                        case "LOW" -> Theme.CYAN;
+                        default -> source.getForeground();
+                    });
+                }
+                return this;
+            }
+        });
         rule.addActionListener(event -> filter());
         search.getDocument().addDocumentListener(new DocumentListener(){public void insertUpdate(DocumentEvent e){filter();}public void removeUpdate(DocumentEvent e){filter();}public void changedUpdate(DocumentEvent e){filter();}});severity.addActionListener(e->filter());table.getSelectionModel().addListSelectionListener(e->{int index=table.getSelectedRow();if(index<0)detail.setText("");else{int row=table.convertRowIndexToModel(index);detail.setText(model.getValueAt(row,0)+" · "+model.getValueAt(row,1)+"\n"+model.getValueAt(row,3)+riskExplanation((Integer)model.getValueAt(row,2)));detail.setCaretPosition(0);}});
     }

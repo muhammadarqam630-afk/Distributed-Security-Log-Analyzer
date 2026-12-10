@@ -15,9 +15,13 @@ final class ChartPanel extends JPanel {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setFont(new Font("SansSerif",Font.PLAIN,12));int width=getWidth(),height=getHeight();
             if(bars.isEmpty()){g.setColor(Theme.MUTED);g.drawString(empty,10,Math.max(24,height/2));return;}
             double max=bars.stream().mapToDouble(Bar::value).filter(Double::isFinite).max().orElse(0);if(max<=0)max=1;
-            int line=Math.max(18,Math.min(58,(height-16)/Math.max(1,bars.size()))),labelWidth=Math.min(180,Math.max(94,width/3)),end=Math.max(labelWidth+3,width-64);int track=Math.max(1,end-labelWidth);FontMetrics fm=g.getFontMetrics();
-            for(int i=0;i<bars.size()&&12+i*line+line/2<height;i++){
-                Bar b=bars.get(i);int y=Math.max(8,(height-line*bars.size())/2)+i*line,base=y+line/2+4;String label=b.label();while(label.length()>1&&fm.stringWidth(label)>labelWidth-12)label=label.substring(0,Math.max(0,label.length()-2))+"…";g.setColor(Theme.MUTED);g.drawString(label,3,base);g.setColor(Theme.FIELD);g.fillRoundRect(labelWidth,y+line/2-7,track,14,7,7);int filled=(int)Math.round(track*Math.max(0,b.value())/max);g.setColor(b.color());if(filled>0)g.fillRoundRect(labelWidth,y+line/2-7,filled,14,7,7);g.setColor(Theme.TEXT);g.drawString(b.display(),end+6,base);
+            FontMetrics fm=g.getFontMetrics();
+            int line=Math.max(fm.getHeight(),Math.min(58,(height-8)/bars.size()));
+            int top=Math.max(4,(height-line*bars.size())/2);
+            int labelWidth=Math.min(205,Math.max(94,width*2/5)),end=Math.max(labelWidth+3,width-64);
+            int track=Math.max(1,end-labelWidth);
+            for(int i=0;i<bars.size()&&top+i*line+line/2+fm.getDescent()+4<=height;i++){
+                Bar b=bars.get(i);int y=top+i*line,base=y+line/2+4;String label=b.label();while(label.length()>1&&fm.stringWidth(label)>labelWidth-12)label=label.substring(0,Math.max(0,label.length()-2))+"…";g.setColor(Theme.MUTED);g.drawString(label,3,base);g.setColor(Theme.FIELD);g.fillRoundRect(labelWidth,y+line/2-7,track,14,7,7);int filled=(int)Math.round(track*Math.max(0,b.value())/max);g.setColor(b.color());if(filled>0)g.fillRoundRect(labelWidth,y+line/2-7,filled,14,7,7);g.setColor(Theme.TEXT);g.drawString(b.display(),end+6,base);
             }
         }finally{g.dispose();}
     }
