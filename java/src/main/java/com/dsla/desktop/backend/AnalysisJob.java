@@ -46,7 +46,7 @@ public final class AnalysisJob {
                 case FORK_JOIN -> actual=new ForkJoinAnalyzer(r.threads(),r.chunk(),r.threshold()).analyze(logs,invalid);
                 case DISTRIBUTED -> {
                     if(r.workerFile()==null){try(var workers=new LocalWorkers(out,r.workers())){actual=MonitoredWorkerRun.execute(r,logs,invalid,workers.list(),out,System.out);}}
-                    else actual=distributed(r,logs,invalid,LocalWorkers.read(r.workerFile()));
+                    else actual=externalWorkers(r,logs,invalid,out);
                 }
                 case CUDA -> actual=new CudaAnalyzer(new CudaConfiguration(r.cudaExecutable(),r.cudaBlock(),0,r.threshold(),Duration.ofSeconds(Math.max(1,r.timeoutSeconds()-2)))).execute(logs,invalid).securityResult();
                 default -> throw new AssertionError(r.engine());
@@ -76,6 +76,14 @@ public final class AnalysisJob {
         System.out.println("DSLA_DESKTOP_ANALYSIS_PASS engine="+r.engine().name()+" records="+snapshot.total()+" alerts="+snapshot.alertCount());
     }
     private static void addInvalid(AnalysisResult result,int invalid){for(int i=0;i<invalid;i++)result.incrementInvalidLogs();}
+    private static AnalysisResult externalWorkers(RunRequest request, List<LogEntry> logs, int invalid, Path directory)
+            throws Exception {
+        var endpoints = LocalWorkers.read(request.workerFile());
+        var tls = com.dsla.distributed.security.TlsSettings.loadEnvironment();
+        if (tls == null) return distributed(request, logs, invalid, endpoints);
+        var client = com.dsla.distributed.coordinator.WorkerClient.secure(3000, 10000, 15000, tls);
+        return MonitoredWorkerRun.execute(request, logs, invalid, endpoints, directory, System.out, client);
+    }
     private static AnalysisResult distributed(RunRequest r,List<LogEntry> logs,int invalid,List<Worker> workers)throws Exception{
         double[] weights=new double[workers.size()];Arrays.fill(weights,1);
         var tasks=DistributedBenchmark.tasks(logs.size(),workers,weights,WorkloadAllocator.Strategy.EQUAL);
