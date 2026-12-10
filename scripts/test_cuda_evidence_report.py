@@ -1,5 +1,6 @@
 import runpy
 import unittest
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 
@@ -10,6 +11,20 @@ PROFILE = SCRIPT.parents[1] / "results/phase-20/arqam/profile-rtx4050/gpu-summar
 
 
 class CudaEvidenceReportTest(unittest.TestCase):
+    def test_measures_published_trace_overlap(self):
+        timeline = EVIDENCE / "nsight-timeline"
+        for mode, expected in (("one-stream", 0), ("two-streams", 9760)):
+            rows = REPORT["read_rows"](timeline / f"{mode}_cuda_gpu_trace.csv")
+            self.assertEqual(expected, REPORT["trace_overlap"](rows))
+
+    def test_exports_all_paired_stream_groups(self):
+        with TemporaryDirectory() as tmp:
+            csv = Path(tmp) / "summary.csv"
+            REPORT["export_stream_summary"](EVIDENCE, csv)
+            groups = REPORT["read_rows"](csv)
+            self.assertEqual(6, len(groups))
+            self.assertEqual({"1", "2"}, {row["streams"] for row in groups})
+
     def test_generates_from_published_gpu_archive(self):
         output = REPORT["generate"](EVIDENCE)
         for label in ("RTX 4050 Laptop GPU", "0.1889 ms", "6141 MiB", "parsed_to_global"):
