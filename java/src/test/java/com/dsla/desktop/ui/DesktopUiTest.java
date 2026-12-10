@@ -14,15 +14,18 @@ import static org.junit.jupiter.api.Assertions.*;
 class DesktopUiTest {
     @Test void threatFiltersCombineSeverityRuleAndSearch() throws Exception {
         var snapshot = new ReportSnapshot(2, 2, 0, 2, 0, 2, 1, List.of(
-                new ReportSnapshot.Alert("HIGH", "PASSWORD_SPRAY", "Target: 192.0.2.1"),
+                new ReportSnapshot.Alert("HIGH", "PASSWORD_SPRAY",
+                        "Target: 192.0.2.1 | Distinct accounts: 3 | Risk score: 65 | Spray"),
                 new ReportSnapshot.Alert("HIGH", "TARGETED_ACCOUNT", "Target: alice")), "");
         SwingUtilities.invokeAndWait(() -> {
             var panel = new ThreatPanel();
             panel.update(snapshot);
             var controls = (javax.swing.JPanel) panel.getComponent(0);
-            var search = (javax.swing.JTextField) controls.getComponent(1);
-            var severity = (javax.swing.JComboBox<?>) controls.getComponent(2);
-            var rule = (javax.swing.JComboBox<?>) controls.getComponent(3);
+            var filters = (javax.swing.JPanel) controls.getComponent(0);
+            var actions = (javax.swing.JPanel) controls.getComponent(1);
+            var search = (javax.swing.JTextField) filters.getComponent(1);
+            var severity = (javax.swing.JComboBox<?>) filters.getComponent(2);
+            var rule = (javax.swing.JComboBox<?>) filters.getComponent(3);
             var tabs = (javax.swing.JTabbedPane) panel.getComponent(1);
             var alerts = (javax.swing.JSplitPane) tabs.getComponentAt(0);
             var table = (JTable) ((JScrollPane) alerts.getTopComponent()).getViewport().getView();
@@ -37,6 +40,16 @@ class DesktopUiTest {
             assertEquals(0, table.getRowCount());
             search.setText("192.0.2.1");
             assertEquals(1, table.getRowCount());
+            var scoredOnly = (javax.swing.JCheckBox) actions.getComponent(0);
+            var clear = (javax.swing.JButton) actions.getComponent(1);
+            clear.doClick();
+            assertEquals(2, table.getRowCount());
+            scoredOnly.doClick();
+            assertEquals(1, table.getRowCount());
+            assertEquals(65, table.getValueAt(0, 2));
+            clear.doClick();
+            assertEquals(2, table.getRowCount());
+            assertFalse(scoredOnly.isSelected());
         });
     }
     @Test void threatSummariesGroupCombinedTargetsAndClearOnNextRun() throws Exception {
@@ -53,6 +66,7 @@ class DesktopUiTest {
             var addresses = (JTable) ((JScrollPane) panel.getComponentAt(1)).getViewport().getView();
             assertEquals("alice", accounts.getValueAt(0, 0));
             assertEquals(2, accounts.getValueAt(0, 1));
+            assertEquals(70, accounts.getValueAt(0, 3));
             assertEquals("192.0.2.1", addresses.getValueAt(0, 0));
             assertEquals(1, addresses.getValueAt(0, 1));
             panel.update(new ReportSnapshot(0, 0, 0, 0, 0, 0, 0, List.of(), ""));
