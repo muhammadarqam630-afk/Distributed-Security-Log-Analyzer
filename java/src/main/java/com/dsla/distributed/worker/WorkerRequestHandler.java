@@ -25,6 +25,8 @@ public final class WorkerRequestHandler {
 
         SUCCESS,
 
+        HEARTBEAT,
+
         TASK_FAILED,
 
         PROTOCOL_REJECTED,
@@ -88,10 +90,13 @@ public final class WorkerRequestHandler {
 
             connection.setTcpNoDelay(true);
 
-            DistributedTask task =
-                    MessageCodec.readTask(
-                            connection.getInputStream()
-                    );
+            var request = MessageCodec.readWorkerRequest(connection.getInputStream());
+            if (request instanceof MessageCodec.HeartbeatRequest heartbeat) {
+                MessageCodec.writeHeartbeatResponse(connection.getOutputStream(), heartbeat.nonce(), workerId);
+                return Outcome.HEARTBEAT;
+            }
+
+            DistributedTask task = ((MessageCodec.TaskRequest) request).task();
 
             taskId = task.taskId();
 

@@ -86,6 +86,56 @@ public final class MessageCodec {
                 ProtocolConstants.TASK_MESSAGE
         );
 
+        return decodeTask(payload);
+    }
+
+    public sealed interface WorkerRequest permits TaskRequest, HeartbeatRequest {}
+
+    public record TaskRequest(DistributedTask task) implements WorkerRequest {}
+
+    public record HeartbeatRequest(UUID nonce) implements WorkerRequest {}
+
+    public record HeartbeatResponse(UUID nonce, String workerId) {}
+
+    public static void writeHeartbeatRequest(OutputStream output, UUID nonce) throws IOException {
+        writeFrame(output, ProtocolConstants.HEARTBEAT_REQUEST, encodePayload(data -> writeUuid(data, nonce)));
+    }
+
+    public static void writeHeartbeatResponse(OutputStream output, UUID nonce, String workerId)
+            throws IOException {
+        writeFrame(output, ProtocolConstants.HEARTBEAT_RESPONSE, encodePayload(data -> {
+            writeUuid(data, nonce);
+            writeString(data, workerId);
+        }));
+    }
+
+    public static HeartbeatResponse readHeartbeatResponse(InputStream input) throws IOException {
+        byte[] payload = readFrame(input, ProtocolConstants.HEARTBEAT_RESPONSE);
+        try (DataInputStream data = payloadInput(payload)) {
+            UUID nonce = readUuid(data);
+            String workerId = readString(data);
+            require(!workerId.isBlank(), "Heartbeat response has no worker identifier");
+            requireExhausted(data);
+            return new HeartbeatResponse(nonce, workerId);
+        } catch (EOFException truncated) {
+            throw new ProtocolException("Truncated heartbeat response", truncated);
+        }
+    }
+
+    public static WorkerRequest readWorkerRequest(InputStream input) throws IOException {
+        Frame frame = readFrame(input, ProtocolConstants.TASK_MESSAGE, ProtocolConstants.HEARTBEAT_REQUEST);
+        if (frame.type() == ProtocolConstants.TASK_MESSAGE) {
+            return new TaskRequest(decodeTask(frame.payload()));
+        }
+
+        try (DataInputStream data = payloadInput(frame.payload())) {
+            UUID nonce = readUuid(data);
+            requireExhausted(data);
+            return new HeartbeatRequest(nonce);
+        }
+    }
+
+    private static DistributedTask decodeTask(byte[] payload) throws IOException {
         try (DataInputStream data =
                      payloadInput(payload)) {
 
@@ -352,9 +402,13 @@ public final class MessageCodec {
         data.flush();
     }
 
-    private static byte[] readFrame(
-            InputStream input,
-            int expectedType)
+    private record Frame(int type, byte[] payload) {}
+
+    private static byte[] readFrame(InputStream input, int expectedType) throws IOException {
+        return readFrame(input, expectedType, expectedType).payload();
+    }
+
+    private static Frame readFrame(InputStream input, int expectedType, int alternateType)
             throws IOException {
 
         DataInputStream data =
@@ -382,7 +436,7 @@ public final class MessageCodec {
                     data.readUnsignedByte();
 
             require(
-                    type == expectedType,
+                    type == expectedType || type == alternateType,
                     "Unexpected message type: " + type
             );
 
@@ -395,11 +449,18 @@ public final class MessageCodec {
                     "Invalid payload length: " + length
             );
 
+            if (type == ProtocolConstants.HEARTBEAT_REQUEST) {
+                require(length == 16, "Invalid heartbeat request length");
+            } else if (type == ProtocolConstants.HEARTBEAT_RESPONSE) {
+                require(length <= 16 + Integer.BYTES + ProtocolConstants.MAX_STRING_BYTES,
+                        "Invalid heartbeat response length");
+            }
+
             byte[] payload = new byte[length];
 
             data.readFully(payload);
 
-            return payload;
+            return new Frame(type, payload);
 
         } catch (EOFException e) {
 
